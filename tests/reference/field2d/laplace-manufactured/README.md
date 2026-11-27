@@ -1,8 +1,10 @@
 # Laplace equation, manufactured solution, P1 convergence order
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-01.
+Status **`active`** since P5-FEM-01 / P5-AI-01: the tool `field2d_convergence` runs
+`jouleon_fem2d::laplace_manufactured_study` (CDT mesh at h₀ with area limit h₀²/2, then uniform
+red refinement, degree-4 quadrature for the error norms). Written as `pending` in P5-VER-01.
 
-## Proposed tool interface
+## Tool interface
 
 `field2d_convergence` with `problem: "laplace_manufactured"`, `element: "p1"` and `h`, the list of
 mesh sizes (m, here the unit square, so dimensionless in effect). The tool solves on a mesh of each

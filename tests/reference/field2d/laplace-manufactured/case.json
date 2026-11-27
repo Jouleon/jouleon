@@ -2,7 +2,7 @@
   "id": "field2d/laplace-manufactured",
   "description": "P1 Laplace solve of the manufactured solution u = sin(πx)·sinh(πy)/sinh(π) on the unit square with Dirichlet data from u; observed orders under uniform refinement: L2 error 2, H1-seminorm (energy) error 1.",
   "source": "manufactured solution and P1 a-priori error theory, README.md, oracle.py (own P1 FEM)",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_convergence",
   "input": {
     "problem": "laplace_manufactured",
