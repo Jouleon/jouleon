@@ -1,9 +1,10 @@
 # Two devices on one heat sink (fixed losses)
 
-Status **`pending`**: P1-CORE-06 builds the thermal network with a shared heat sink in
-`jouleon-core`; no tool exposes it yet. Proposed tool `shared_heatsink_temperatures` (name and fields are a
-proposal; the tool author may rename them and update `case.json`, but not the values). The same
-tool is used by `thermal/shared-heatsink-coupled` and `thermal/shared-heatsink-runaway`.
+Status **`active`**: tool `shared_heatsink_temperatures` (P1-AI-03), core `SharedHeatsink`. With
+fixed losses the tool does one direct linear network solve (no iteration), so rel 1e-12 holds.
+The same tool is used by `thermal/shared-heatsink-coupled` and `thermal/shared-heatsink-runaway`.
+Input and result fields as proposed below (the result also has `id` per device, `t_ambient_c` and
+`total_w`).
 
 ## Proposed tool interface
 

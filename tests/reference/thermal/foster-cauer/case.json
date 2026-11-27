@@ -2,7 +2,7 @@
   "id": "thermal/foster-cauer",
   "description": "Foster -> Cauer conversion of the 3-element network of thermal/foster-step: Cauer element values (exact continued fraction), R_th preserved, and Z_th(t) of the Cauer ladder equal to the Foster Z_th(t).",
   "source": "closed form (continued-fraction network synthesis in exact rational arithmetic), derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "foster_to_cauer",
   "input": {
     "foster": [

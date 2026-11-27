@@ -1,8 +1,7 @@
 # Foster → Cauer conversion
 
-Status **`pending`**: P1-CORE-07 implements the conversion in `jouleon-core`; no tool exposes
-it yet. Proposed tool `foster_to_cauer` (name and fields are a proposal; the tool author may rename
-them and update `case.json`, but not the values).
+Status **`active`**: tool `foster_to_cauer` (P1-AI-03), core `Foster::to_cauer`; `z_th` is computed
+from the Cauer ladder (`Cauer::to_foster`). Input and result fields as proposed below.
 
 ## Proposed tool interface
 

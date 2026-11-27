@@ -2,7 +2,7 @@
   "id": "thermal/foster-step",
   "description": "Transient thermal impedance of a 3-element Foster network: Z_th(t) = sum R_i·(1 - exp(-t/tau_i)) at t = 0, early time, each time constant decade and steady state; R_th = sum R_i.",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "thermal_impedance",
   "input": {
     "foster": [
