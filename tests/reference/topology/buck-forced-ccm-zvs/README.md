@@ -48,7 +48,7 @@ from the waveform, symmetric switching rule applied, root finder for T_j).
 ## Change history
 
 - Issue #42 (P1-CORE-09), **model change per #42**: the buck model adopted the symmetric
-  hard/soft switching rule (decided by Lukas). Changed expected values (old → new):
+  hard/soft switching rule (issue #42). Changed expected values (old → new):
   `/low_side/switching_w` 0 → 0.3072 W (now rel 1e-9 instead of abs 1e-12),
   `/low_side/conduction_w` 0.030955168 → 0.031105770 W, `/low_side/t_j_c` 40.077388 →
   40.845764 °C, `/total_w` 0.963020739 → 1.270371341 W. High-side values are unchanged.
