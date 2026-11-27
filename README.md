@@ -39,6 +39,7 @@ and the resulting thermal behaviour of the system.
 The implementation strategy (Rust core, Flutter app, architecture and roadmap) is in
 [docs/strategy.md](docs/strategy.md) (German). Build instructions are in
 [docs/development.md](docs/development.md).
+Coding agents (multi-agent workflow, roles, verification) start at [AGENTS.md](AGENTS.md).
 
 ## Status
 

@@ -1,0 +1,38 @@
+# CI gates (role `integrator`)
+
+What must be green before a PR merges, and what the integrator does with contract files.
+
+## Gates on every PR (`.github/workflows/ci.yml`)
+
+| Gate | Command | Blocks merge |
+|------|---------|--------------|
+| Format | `cargo fmt --all --check` | yes |
+| Lint | `cargo clippy --all-targets -- -D warnings` | yes |
+| Tests (Linux, Windows, macOS) | `cargo test` (includes unit, verification and reference cases) | yes |
+| Mobile type check | `cargo check --target aarch64-linux-android / aarch64-apple-ios` for core, library, ffi | yes |
+| Python bindings | `cargo clippy -p jouleon-py -- -D warnings` | yes |
+
+`scripts/check.sh` runs the first three locally with the same flags.
+
+## Planned gates (integrator adds them when the matching phase starts)
+
+| Gate | When | Note |
+|------|------|------|
+| `jouleon check tests/reference` | P1-VER-01 | CLI runner; same cases as the Rust test, plus a readable report |
+| Nightly `cargo test -- --ignored` | first slow test | slow verification, FEM convergence studies, benchmarks |
+| `cargo deny check licenses` | before the first external dependency beyond serde/clap | blocks GPL/LGPL/AGPL |
+| WASM check `cargo check --target wasm32-unknown-unknown -p jouleon-core` | phase 1 | keeps the core portable |
+| `flutter analyze` + `flutter test` | first app task with platform folders | needs Flutter in CI |
+| `pytest` for `jouleon-py` | phase 3 | maturin build in CI |
+
+## Integrator duties
+
+1. **Contract files.** Review every change to the files listed in `AGENTS.md`. Workspace
+   `Cargo.toml` members, `Cargo.lock` regeneration and CI changes are done by the integrator or
+   explicitly named in a task.
+2. **Merge order.** When two ready PRs touch the same crate, merge the one lower in the dependency
+   graph first and ask the other to rebase. API-change tasks go before tasks that use the new API.
+3. **Flaky tests.** A test that fails intermittently is a bug: open a task, don't re-run until green.
+4. **Keep `docs/agents/` current.** When a convention changes in practice, update the docs in the
+   same PR or a follow-up.
+5. **Never merge yourself.** Lukas merges. The integrator approves and reports what is ready.

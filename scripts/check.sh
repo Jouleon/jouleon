@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Verification gate for humans and agents. Mirrors the Rust job in .github/workflows/ci.yml.
+#
+#   scripts/check.sh                     full gate: fmt, clippy -D warnings, all tests
+#   scripts/check.sh --quick -p <crate>  fmt + tests for the named crates only (repeat -p)
+#   scripts/check.sh --mobile            also type-check core/library/ffi for Android and iOS
+#                                        (needs: rustup target add aarch64-linux-android aarch64-apple-ios)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+quick=0
+mobile=0
+pkgs=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --quick) quick=1 ;;
+    --mobile) mobile=1 ;;
+    -p) shift; pkgs+=("-p" "$1") ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+step() { printf '\n==> %s\n' "$*"; }
+
+step "cargo fmt --check"
+cargo fmt --all --check
+
+if [[ $quick -eq 1 ]]; then
+  step "cargo test ${pkgs[*]:-(workspace)}"
+  cargo test "${pkgs[@]}"
+  echo; echo "quick check passed (run scripts/check.sh without --quick before handoff)"
+  exit 0
+fi
+
+step "cargo clippy --all-targets -D warnings"
+cargo clippy --all-targets -- -D warnings
+
+step "cargo test"
+cargo test
+
+# Reference cases (tests/reference) run through the CLI once `jouleon check` exists (task P1-VER-01).
+if cargo run -q -p jouleon-cli -- --help 2>/dev/null | grep -q '^  check'; then
+  step "jouleon check tests/reference"
+  cargo run -q -p jouleon-cli -- check tests/reference
+fi
+
+if [[ $mobile -eq 1 ]]; then
+  for t in aarch64-linux-android aarch64-apple-ios; do
+    step "cargo check --target $t"
+    cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
+  done
+fi
+
+echo; echo "all checks passed"
