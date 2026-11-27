@@ -12,7 +12,11 @@ name = "jouleon"
 path = "src/main.rs"
 
 [dependencies]
+jouleon-ai = { workspace = true }
 jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-mcp = { workspace = true }
 clap = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
