@@ -21,6 +21,21 @@ and the resulting thermal behaviour of the system.
 | 3 | **E**lectro-thermal **O**rchestrated **N**umerics | Electrical and thermal solvers that run together |
 | 4 | **E**nergy **O**f **N**ets | The energy lost in circuit networks |
 
+## Vision
+
+- **Runs everywhere:** one tool for Windows, Linux and macOS on the desktop, and
+  Android and iOS on mobile devices.
+- **Local first:** simulations, models and data stay on your device. No cloud
+  account is needed to calculate losses.
+- **AI features:** an assistant helps to set up circuits, choose components and
+  interpret loss and temperature results.
+- **MCP interface:** Jouleon exposes its models and solvers through the
+  [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
+  other tools can run simulations and read results.
+
+The implementation strategy (architecture and programming language) is in work and
+will be linked here.
+
 ## Status
 
 Early development. More to follow.
