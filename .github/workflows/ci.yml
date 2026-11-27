@@ -57,17 +57,17 @@ jobs:
       - run: cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library
 
   msrv:
-    name: MSRV (Rust 1.80, core + library)
+    name: MSRV (Rust 1.88, whole workspace)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.80"
+          toolchain: "1.88"
       - uses: Swatinem/rust-cache@v2
-      # rust-version = "1.80" in the workspace. Only core and library are held to it for now:
-      # the locked clap (clap_lex 1.x, edition 2024) needs Rust >= 1.85 for jouleon-cli.
-      - run: cargo check --locked --all-targets -p jouleon-core -p jouleon-library
+      # rust-version = "1.88" in the workspace (rmcp 3.x declares 1.88, clap_lex 1.x needs
+      # edition 2024 / 1.85). The whole default workspace is held to it.
+      - run: cargo check --locked --all-targets
 
   deny:
     name: cargo-deny (licences, advisories, bans, sources)

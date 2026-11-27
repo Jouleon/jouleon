@@ -12,7 +12,7 @@ What must be green before a PR merges, and what the integrator does with contrac
 | Mobile type check | `cargo check --target aarch64-linux-android / aarch64-apple-ios` for core, library, ffi | yes |
 | Python bindings | `cargo clippy -p jouleon-py -- -D warnings` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
-| MSRV | `cargo +1.80 check --locked --all-targets -p jouleon-core -p jouleon-library` | yes |
+| MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace; `rust-version = "1.88"`) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 
 `scripts/check.sh` runs the first three locally with the same flags; `--mobile`, `--wasm` and
