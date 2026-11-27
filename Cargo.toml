@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/jouleon-core",
+    "crates/jouleon-library",
+    "crates/jouleon-io",
+    "crates/jouleon-ai",
+    "crates/jouleon-mcp",
+    "crates/jouleon-ffi",
+    "crates/jouleon-cli",
+    "crates/jouleon-py",
+]
+# jouleon-py needs a Python toolchain (maturin); it is built separately.
+default-members = [
+    "crates/jouleon-core",
+    "crates/jouleon-library",
+    "crates/jouleon-io",
+    "crates/jouleon-ai",
+    "crates/jouleon-mcp",
+    "crates/jouleon-ffi",
+    "crates/jouleon-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/lki1354/Jouleon"
+rust-version = "1.80"
+
+[workspace.dependencies]
+jouleon-core = { path = "crates/jouleon-core" }
+jouleon-library = { path = "crates/jouleon-library" }
+jouleon-io = { path = "crates/jouleon-io" }
+jouleon-ai = { path = "crates/jouleon-ai" }
+jouleon-mcp = { path = "crates/jouleon-mcp" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
