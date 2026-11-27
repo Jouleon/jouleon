@@ -3,7 +3,7 @@
   "description": "Two devices with temperature-dependent losses P_i = P_fixed,i + P_c25,i·(1 + alpha_i·(T_j,i - 25 °C)) on one heat sink. The multi-device electro-thermal fixed point is solved exactly as a linear 2x2 system (I - M·D)·theta = M·q.",
   "source": "closed form (linear algebra), derivation in README.md, oracle.py",
   "status": "pending",
-  "tool": "shared_heatsink",
+  "tool": "shared_heatsink_temperatures",
   "input": {
     "t_ambient": 40.0,
     "r_th_sink_ambient": 0.4,

@@ -30,9 +30,9 @@ Owner: the `physics-verifier` role.
 | `thermal/foster-step` | pending | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | pending | `thermal_step_response` | single RC step response |
 | `thermal/foster-cauer` | pending | `foster_to_cauer` | exact Cauer elements, R_th and Z_th(t) preserved |
-| `thermal/shared-heatsink` | pending | `shared_heatsink` | 2 devices on one sink, fixed losses |
-| `thermal/shared-heatsink-coupled` | pending | `shared_heatsink` | multi-device electro-thermal fixed point |
-| `thermal/shared-heatsink-runaway` | pending | `shared_heatsink` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
+| `thermal/shared-heatsink` | pending | `shared_heatsink_temperatures` | 2 devices on one sink, fixed losses |
+| `thermal/shared-heatsink-coupled` | pending | `shared_heatsink_temperatures` | multi-device electro-thermal fixed point |
+| `thermal/shared-heatsink-runaway` | pending | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
 
 Tool names and fields of pending cases are proposals written before the tools exist. The PR that
 adds a tool may rename fields (and then updates `input` and the JSON pointers of the case), but
