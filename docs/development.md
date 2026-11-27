@@ -59,3 +59,13 @@ python -c "import jouleon; print(jouleon.buck_losses(48, 12, 20, 200e3, i_ripple
 
 Siehe [app/README.md](../app/README.md). Die Plattform-Ordner und der generierte
 Brücken-Code entstehen einmalig mit `flutter create` und `flutter_rust_bridge_codegen`.
+
+## Arbeit mit mehreren Agenten
+
+Regeln für Coding-Agenten stehen in [AGENTS.md](../AGENTS.md) (Claude Code liest sie über
+`CLAUDE.md`). Rollen, Zuständigkeiten, Ablauf und Backlog: [docs/agents/README.md](agents/README.md).
+Prüfschritt vor jeder Übergabe:
+
+```bash
+scripts/check.sh            # fmt, clippy, alle Tests inkl. Referenzfälle in tests/reference/
+```

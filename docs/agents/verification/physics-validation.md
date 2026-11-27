@@ -1,0 +1,101 @@
+# Physics validation (role `physics-verifier`)
+
+Owned paths: `tests/reference/**`, `tests/oracle/**`. Read-only everywhere else.
+
+The physics-verifier is the independent check that Jouleon computes the right numbers. It
+(1) writes reference cases with independently derived results, (2) reviews every PR that changes
+physics with the [review checklist](review-checklist.md), and (3) keeps the catalogue below growing
+ahead of the implementation (cases with `"status": "pending"`).
+
+## Principles
+
+1. **Independence.** Expected values come from closed forms, literature, measurements or another
+   solver, never from Jouleon. Write the derivation down. If you used a script, commit it as
+   `oracle.py` (NumPy/SciPy only, no Jouleon import).
+2. **Check the model, not only the code.** Is the formula valid for the stated range (CCM vs. DCM,
+   δ vs. conductor size, linear vs. saturated)? Are assumptions stated in the doc comment?
+3. **Units and dimensions.** Every formula is dimensionally consistent; peak vs. RMS phasors, °C vs.
+   K, per-unit-length vs. total are explicit.
+4. **Convergence, not single numbers,** for anything discretised (time step, mesh): the error must
+   fall at the expected order when refining.
+5. **Conservation.** Energy and charge balances close within the solver tolerance.
+
+## Tolerances
+
+| Kind of check | Typical tolerance | Reason to write down |
+|---------------|-------------------|----------------------|
+| Closed-form arithmetic in the model (mode 1) | rel 1e-9 … 1e-12 | floating point only |
+| Iterative solution (fixed point, Newton) | ≥ 10 × the solver stop criterion | stop criterion |
+| Time integration | from a dt study: error ratio ≈ 2^p when halving dt (p = 2 for trapezoidal/BDF2) | method order |
+| FEM at default mesh vs. exact solution | 0.5 % (static), 1 % (eddy current up to h/δ = 10) | discretisation |
+| FEM convergence order (P1) | L2 order 2 ± 0.2, energy order 1 ± 0.2 | theory |
+| Literature approximation formulas (e.g. microstrip) | accuracy of the formula, typically 1–2 % | formula accuracy |
+| Other solvers (FEMM, Elmer, GetDP) | 1–2 % | their mesh and model differences |
+| Measurements | stated measurement uncertainty plus model error, typically 5–10 % | uncertainty budget |
+
+## Case catalogue
+
+Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`.
+
+### Losses and topologies (mode 1, phase 0–1)
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ✓ `topology/buck-48v-12v-20a-si` | RMS split, linear E_sw scaling, T_j fixed point | closed form, see its README |
+| ○ `topology/buck-zero-ripple` | ΔI = 0: I_rms,HS = I·√D | closed form |
+| ○ `topology/buck-runaway` | R_th·P_c0·α ≥ 1 → error, not a number | tool error |
+| ○ `topology/half-bridge-m0` | Symmetric half bridge: equal device losses | symmetry |
+| ○ `topology/b6-spwm-igbt` | IGBT/diode conduction, sine PWM: P_T = U_CE0·Î·(1/(2π) + m·cosφ/8) + r_CE·Î²·(1/8 + m·cosφ/(3π)); P_D = U_F0·Î·(1/(2π) − m·cosφ/8) + r_F·Î²·(1/8 − m·cosφ/(3π)); switching P_T,sw = f_sw·(E_on+E_off)·(Î/(π·I_ref))·(U_dc/U_ref) | standard application-note formulas |
+| ○ `losses/steinmetz-ige-sine` | iGSE with sinusoidal B equals the original Steinmetz equation P_v = k·f^α·B̂^β | identity |
+| ○ `losses/dowell-foil` | Winding factor F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ), φ1 = Δ·(sinh 2Δ + sin 2Δ)/(cosh 2Δ − cos 2Δ), φ2 = Δ·(sinh Δ − sin Δ)/(cosh Δ + cos Δ) | Dowell 1966 |
+| ○ `losses/copper-tc` | ρ(T) = ρ20·(1 + 0.00393·(T − 20 °C)) for copper | material data |
+
+### Thermal
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ○ `thermal/foster-step` | Z_th(t) = Σ R_i·(1 − e^(−t/τ_i)), limits Z_th(0) = 0, Z_th(∞) = Σ R_i | closed form |
+| ○ `thermal/rc-step` | Single RC: ΔT(t) = P·R·(1 − e^(−t/(RC))) | closed form |
+| ○ `thermal/foster-cauer` | Cauer from Foster conversion gives the same Z_th(t) (rel 1e-9) and the same R_th | identity |
+| ○ `thermal/shared-heatsink` | Two devices on one heat sink: node temperatures from the 3-node network solved by hand | linear algebra |
+| ○ `thermal/coupled-closed-form` | Linear TC: T = (T_a + R·P0·(1 − 25α))/(1 − R·P0·α) | closed form |
+
+### Transient circuits (phase 4)
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ○ `transient/rc-step`, `transient/rl-step` | Step responses; error order 2 under dt halving | closed form |
+| ○ `transient/rlc-ringdown` | Damped frequency ω_d = √(1/(LC) − (R/(2L))²) and decay R/(2L) | closed form |
+| ○ `transient/buck-ideal-ss` | Periodic steady state of an ideal buck: inductor ripple ΔI = (V_in − V_out)·D/(L·f_sw) | closed form |
+| ○ `transient/energy-balance` | ∫ p_in − ∫ p_out − Σ losses per period ≈ 0 | conservation |
+
+### 2D field cases (phase 5) {#2d-field-cases}
+
+| Id | Formulation | Check | Expected value |
+|----|-------------|-------|----------------|
+| ○ `field2d/laplace-manufactured` | P1 core | u = sin(πx)·sinh(πy)/sinh(π) on the unit square; L2 order 2 | manufactured solution |
+| ○ `field2d/bar-rdc` | F1 | Straight bar R = l/(σ·A) | closed form |
+| ○ `field2d/coax-c` | F4 planar | C' = 2π·ε/ln(b/a) | closed form |
+| ○ `field2d/plate-c` | F4 planar | Parallel plate with periodic or Neumann sides: C' = ε·w/d | closed form |
+| ○ `field2d/microstrip-c` | F4 planar | C' and Z0 within 2 % of Hammerstad–Jensen for 0.1 ≤ w/h ≤ 10 | approximation formula |
+| ○ `field2d/two-conductor-cmatrix` | F4 | Maxwell C matrix symmetric, diagonal > 0, off-diagonal < 0, row sums ≥ 0 | properties |
+| ○ `field2d/coax-l` | F2 planar | L' = μ0/(2π)·ln(b/a) + μ0/(8π) (solid inner conductor, DC) | closed form |
+| ○ `field2d/toroid-l` | F2 axisymmetric | Rectangular core: L = μ·N²·h/(2π)·ln(r2/r1) | closed form |
+| ○ `field2d/round-wire-skin` | F3 planar | Z'(ω) = k/(2π·a·σ) · J0(k·a)/J1(k·a), k = (1 − j)/δ; limits R_ac/R_dc ≈ 1 + (a/δ)⁴/48 (low f) and ≈ a/(2δ) + 1/4 (high f) | Bessel solution |
+| ○ `field2d/slot-conductor` | F3 planar | Single conductor in a slot: R_ac/R_dc = ξ·(sinh 2ξ + sin 2ξ)/(cosh 2ξ − cos 2ξ), ξ = h/δ | closed form |
+| ○ `field2d/dc-limit` | F3 vs. F2 | F3 at ω → 0 equals F2 (L) and F1 (R) | consistency |
+| ○ `field2d/proximity-two-wires` | F3 | Two parallel wires vs. FEMM reference model (stored numbers) | reference solver |
+| ○ `field2d/mesh-convergence` | all | R_ac, L, C converge at the expected order under uniform refinement | theory |
+
+Material constants for all cases: μ0 = 4π·10⁻⁷ H/m (use the CODATA value 1.25663706212e-6 and
+say which one), ε0 = 8.8541878128e-12 F/m, copper σ20 = 5.8e7 S/m unless the case states otherwise.
+
+## Workflow per physics PR
+
+1. Read the task's acceptance criteria and the PR description.
+2. Check that each formula in the diff has a source and a valid range (review checklist).
+3. Make sure at least one case per new model exists and is `active`; write missing ones
+   (in your own PR against the implementer's branch, or in a follow-up verification PR).
+4. Run `scripts/check.sh` locally; for FEM also the convergence tests marked slow
+   (`cargo test -p jouleon-fem2d -- --ignored`).
+5. Approve or request changes with concrete numbers: "R_ac/R_dc at h/δ = 3: got 3.21, expected 3.00 (+7 %)".
