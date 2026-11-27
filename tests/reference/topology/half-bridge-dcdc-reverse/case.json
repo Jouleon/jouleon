@@ -2,7 +2,7 @@
   "id": "topology/half-bridge-dcdc-reverse",
   "description": "Synchronous DC-DC half bridge in boost mode (power from the 12 V side to 48 V): -20 A average inductor current, 4 A ripple, 200 kHz, two example-si-100v, 2 K/W case-ambient, 40 °C. Mirror of topology/buck-48v-12v-20a-si: the low side switches hard (E_on at 18 A, E_off at 22 A) with the same 7.5264 W, the high side turns on and off softly.",
   "source": "closed form, derivation in README.md, oracle.py (independent of the Rust implementation)",
-  "status": "pending",
+  "status": "active",
   "tool": "half_bridge_losses",
   "input": {
     "v_dc": 48,
