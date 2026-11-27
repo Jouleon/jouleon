@@ -1,0 +1,45 @@
+# Jouleon
+
+**Jouleon – electro-thermal loss simulation for power electronics**
+
+Jouleon is an electro-thermal simulation tool for power electronics. Its focus is the
+calculation of power losses (Verlustleistung) in semiconductors and passive components
+and the resulting thermal behaviour of the system.
+
+## The name
+
+**Jouleon** combines two parts:
+
+- **Joule**: after the Joule effect, the heating of a conductor by electric current,
+  P = I²·R. Every loss that Jouleon computes ends up as Joule heat.
+- **EON**: an acronym with four readings, each describing one side of the tool:
+
+| # | EON reading | Meaning |
+|---|-------------|---------|
+| 1 | **E**lectro-thermal **O**perating **N**etwork | The coupled electrical and thermal network that is simulated |
+| 2 | **E**lectrical **O**ptimization and **N**umerical thermal analysis | Design optimization combined with numerical thermal analysis |
+| 3 | **E**lectro-thermal **O**rchestrated **N**umerics | Electrical and thermal solvers that run together |
+| 4 | **E**nergy **O**f **N**ets | The energy lost in circuit networks |
+
+## Vision
+
+- **Runs everywhere:** one tool for Windows, Linux and macOS on the desktop, and
+  Android and iOS on mobile devices.
+- **Local first:** simulations, models and data stay on your device. No cloud
+  account is needed to calculate losses.
+- **AI features:** an assistant helps to set up circuits, choose components and
+  interpret loss and temperature results.
+- **MCP interface:** Jouleon exposes its models and solvers through the
+  [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
+  other tools can run simulations and read results.
+
+The implementation strategy (architecture and programming language) is in work and
+will be linked here.
+
+## Status
+
+Early development. More to follow.
+
+## License
+
+[MIT](LICENSE)
