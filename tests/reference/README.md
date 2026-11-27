@@ -24,7 +24,8 @@ Owner: the `physics-verifier` role.
 | `topology/buck-zero-current` | active | `buck_losses` | I = 0: all losses 0, T_j = T_a |
 | `topology/buck-forced-ccm-zvs` | active | `buck_losses` | negative valley current: ZVS turn-on, RMS with ΔI > 2I |
 | `topology/buck-runaway` | pending | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
-| `topology/half-bridge-m0` | pending | `half_bridge_losses` | MOSFET leg, sine PWM, m = 0: equal device losses |
+| `topology/half-bridge-dcdc-d05` | pending | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
+| `topology/half-bridge-dcdc-reverse` | pending | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
 | `topology/b6-spwm-igbt` | pending | `b6_losses` | IGBT/diode application-note formulas |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | pending | `thermal_impedance` | Z_th(t) of a Foster network, limits |
