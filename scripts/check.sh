@@ -5,16 +5,24 @@
 #   scripts/check.sh --quick -p <crate>  fmt + tests for the named crates only (repeat -p)
 #   scripts/check.sh --mobile            also type-check core/library/ffi for Android and iOS
 #                                        (needs: rustup target add aarch64-linux-android aarch64-apple-ios)
+#   scripts/check.sh --wasm              also type-check core/library for wasm32-unknown-unknown
+#                                        (needs: rustup target add wasm32-unknown-unknown)
+#   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
+#                                        sources; needs: cargo install cargo-deny --locked)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 quick=0
 mobile=0
+wasm=0
+deny=0
 pkgs=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --quick) quick=1 ;;
     --mobile) mobile=1 ;;
+    --wasm) wasm=1 ;;
+    --deny) deny=1 ;;
     -p) shift; pkgs+=("-p" "$1") ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -50,6 +58,16 @@ if [[ $mobile -eq 1 ]]; then
     step "cargo check --target $t"
     cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
   done
+fi
+
+if [[ $wasm -eq 1 ]]; then
+  step "cargo check --target wasm32-unknown-unknown"
+  cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library
+fi
+
+if [[ $deny -eq 1 ]]; then
+  step "cargo deny check"
+  cargo deny check
 fi
 
 echo; echo "all checks passed"
