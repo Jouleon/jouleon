@@ -1,0 +1,90 @@
+# Python oracles
+
+Independent recomputation of the expected values of the reference cases in
+[`tests/reference/`](../reference/). An oracle is a small NumPy/SciPy script that derives the
+numbers of one case from first principles and compares them with the case's `case.json`.
+It never imports, links or runs Jouleon: that is the point of an oracle (rule 5 in
+[AGENTS.md](../../AGENTS.md), principle 1 in
+[physics-validation.md](../../docs/agents/verification/physics-validation.md)).
+
+Owner: the `physics-verifier` role.
+
+## Setup
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate   # optional, .venv is git-ignored
+pip install -r tests/oracle/requirements.txt                   # numpy, scipy (pinned)
+```
+
+Python ≥ 3.10. NumPy and SciPy are BSD-3-Clause; they are test tools only and never part of
+the product.
+
+## Run
+
+```bash
+python3 tests/oracle/buck_48v_12v_20a_si.py   # one oracle
+python3 tests/oracle/run_all.py               # all oracles, incl. tests/reference/**/oracle.py
+```
+
+Exit code 0: every expected value of the case agrees with the oracle. Exit code 1: at least one
+value differs (the report prints got / expected / deviation per JSON pointer). Any other non-zero
+code is a Python error in the oracle itself.
+
+The oracles do not run in `scripts/check.sh` or CI yet (no Python in the Rust job); run them when
+you add or change a case.
+
+## Files
+
+| File | Content |
+|------|---------|
+| `requirements.txt` | Pinned NumPy and SciPy versions |
+| `oracle_common.py` | Standard-library helpers: load a `case.json`, resolve JSON pointers, compare with a tolerance, print the report and exit code |
+| `run_all.py` | Runs every oracle in this folder and every `tests/reference/**/oracle.py` |
+| `buck_48v_12v_20a_si.py` | Oracle for [`topology/buck-48v-12v-20a-si`](../reference/topology/buck-48v-12v-20a-si/) |
+
+## Where an oracle lives
+
+- **Here** (`tests/oracle/<case_name>.py`), when it is shared infrastructure or reproduces a case
+  written before oracles existed.
+- **In the case folder** (`tests/reference/<area>/<case>/oracle.py`), when the case needs a
+  script for its expected values (see
+  [reference-cases.md](../../docs/agents/verification/reference-cases.md)). It follows the same
+  contract (compare with `case.json`, exit 0/1) so `run_all.py` picks it up.
+
+## Writing an oracle
+
+1. **Independent route.** Prefer a route that differs from the case README's closed form:
+   numerical integration of the waveform instead of an RMS formula, a root finder instead of a
+   fixed-point closed form, a matrix solve instead of hand algebra, an ODE integration instead of
+   an exponential. Evaluate the closed form too and `assert` that both agree (self-check).
+2. **Inputs from `case.json`.** Read the tool input from the case, so the oracle and the case
+   cannot drift apart. Device data of library parts (e.g. `example-si-100v`) are restated in the
+   script as input data with their units; they are generic example values, never datasheet
+   values of real parts.
+3. **Tool-shaped result.** Build a dict with the same structure as the tool result, so the case's
+   JSON pointers apply unchanged; compare with `oracle_common.compare`.
+4. **Own tolerance.** Compare with the oracle's tolerance, not the case's: the case tolerance
+   budgets for Jouleon's solver (e.g. its fixed-point stop criterion), while a closed-form oracle
+   should agree with closed-form case values to about 1e-9 relative. Write the reason next to the
+   constant.
+5. **SI units** in all variables, temperatures in °C, differences in K, like the Rust code.
+6. **NumPy/SciPy and the standard library only.** A new package needs a reason and a permissive
+   licence, and goes into `requirements.txt` with a pinned version.
+
+## Current oracles
+
+### `buck_48v_12v_20a_si.py`
+
+Synchronous buck, 48 V → 12 V, 20 A, 4 A ripple, 200 kHz, two `example-si-100v`, 2 K/W
+case–ambient each, 40 °C ambient.
+
+| Quantity | Case derivation (README) | Oracle route |
+|----------|--------------------------|--------------|
+| Duty | D = V_out/V_in | volt-second balance (same) |
+| Switch RMS currents | D·(I² + ΔI²/12), (1 − D)·(I² + ΔI²/12) | `scipy.integrate.quad` of i_L(t)² over on- and off-time, closed form as self-check |
+| High-side switching | f·(E_on·I_valley + E_off·I_peak)/I_ref · V_in/V_ref | valley and peak read from the same waveform function |
+| Junction temperatures | closed form of the linear fixed point | `scipy.optimize.brentq` on T − T_a − R_th,ja·P(T) = 0, closed form as self-check |
+
+Tolerance 1e-9 relative (1e-12 absolute for the zero low-side switching loss): quadrature and
+root finder run to about 1e-13, so the remaining difference is floating-point rounding.
+Result at the time of writing: all 8 values agree to ≤ 1.2e-16 relative.

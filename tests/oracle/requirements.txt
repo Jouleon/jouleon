@@ -1,0 +1,4 @@
+# Python oracles for Jouleon reference cases (tests/oracle). Pinned for reproducible numbers.
+# Licences: NumPy BSD-3-Clause, SciPy BSD-3-Clause. Not linked into the product.
+numpy==2.5.3
+scipy==1.18.1
