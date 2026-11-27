@@ -131,9 +131,11 @@ name = "jouleon-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "jouleon-ai",
  "jouleon-core",
  "jouleon-library",
  "jouleon-mcp",
+ "serde_json",
 ]
 
 [[package]]

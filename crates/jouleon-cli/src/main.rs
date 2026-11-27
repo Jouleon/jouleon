@@ -1,5 +1,8 @@
 //! `jouleon` command line.
 
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -44,11 +47,43 @@ enum Command {
         #[arg(long, default_value_t = 2.0)]
         r_th_ca: f64,
     },
+    /// Run the reference cases (`case.json` files) below a directory.
+    ///
+    /// Exit code 0 if all active cases pass, 1 if any case fails or none is found, 2 if the
+    /// directory cannot be read. Pending cases are reported as skipped.
+    Check {
+        /// Directory to search recursively for `case.json`, e.g. `tests/reference`.
+        dir: PathBuf,
+        /// Print the report as JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
     Mcp,
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// Runs `jouleon check` and returns the process exit code (0 ok, 1 check failure, 2 usage error).
+fn check(dir: &Path, json: bool) -> u8 {
+    let report = match jouleon_ai::reference::run_dir(dir) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("error: cannot read {}: {e}", dir.display());
+            return 2;
+        }
+    };
+    if json {
+        println!("{:#}", report.to_json());
+    } else {
+        print!("{}", report.to_text());
+    }
+    if report.ok() {
+        0
+    } else {
+        1
+    }
+}
+
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     match Cli::parse().command {
         Command::Components => {
             for s in jouleon_library::builtin() {
@@ -90,7 +125,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
             println!("  Total switch losses: {:.3} W", r.losses.total());
         }
+        Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
         Command::Mcp => jouleon_mcp::serve_stdio()?,
     }
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
