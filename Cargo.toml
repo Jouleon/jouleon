@@ -37,3 +37,7 @@ jouleon-mcp = { path = "crates/jouleon-mcp" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
+# MCP server SDK (jouleon-mcp only). Apache-2.0. Needs rustc >= 1.88, see P3-MCP-01.
+rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io"] }
+# Async runtime for the MCP server only; jouleon-core stays synchronous. MIT.
+tokio = { version = "1", default-features = false }
