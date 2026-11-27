@@ -27,14 +27,18 @@ and the resulting thermal behaviour of the system.
   Android and iOS on mobile devices.
 - **Local first:** simulations, models and data stay on your device. No cloud
   account is needed to calculate losses.
+- **2D field simulation:** finite-element solver for the magnetic field of coils and
+  conductors (inductance, skin and proximity effect, eddy currents, AC resistance) and for
+  capacitances on PCBs and between conductors. Results feed the loss and thermal models.
 - **AI features:** an assistant helps to set up circuits, choose components and
   interpret loss and temperature results.
 - **MCP interface:** Jouleon exposes its models and solvers through the
   [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
   other tools can run simulations and read results.
 
-The implementation strategy (architecture and programming language) is in work and
-will be linked here.
+The implementation strategy (Rust core, Flutter app, architecture and roadmap) is in
+[docs/strategy.md](docs/strategy.md) (German). Build instructions are in
+[docs/development.md](docs/development.md).
 
 ## Status
 

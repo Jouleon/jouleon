@@ -1,6 +1,6 @@
 # Jouleon – Implementierungsstrategie
 
-Stand: 27.11.2026 · Status: Entwurf zur Diskussion (überarbeitet: Desktop-Priorität, Flutter-Erfahrung)
+Stand: 27.11.2026 · Status: Entwurf zur Diskussion (überarbeitet: Desktop-Priorität, Flutter-Erfahrung, 2D-Feldsimulation)
 
 Dieses Dokument beschreibt, wie Jouleon technisch umgesetzt werden kann: Programmiersprache,
 Architektur, Rechenkern, KI-Funktionen, MCP-Schnittstelle und eine Roadmap in Phasen.
@@ -17,6 +17,7 @@ Architektur, Rechenkern, KI-Funktionen, MCP-Schnittstelle und eine Roadmap in Ph
 | A6 | Wartbar durch ein kleines Team | Möglichst wenige Sprachen, eine Codebasis für alle Plattformen |
 | A7 | **Desktop hat Priorität**, Mobile folgt | Desktop-Bedienung (Maus, große Plots, mehrere Fenster) zuerst optimieren; Mobile darf später kommen |
 | A8 | Vorhandene Erfahrung mit Flutter/Dart | Einarbeitungszeit beim UI-Framework sparen |
+| A9 | **Elektrodynamische Simulation in 2D** (Skin- und Proximity-Effekt, Wirbelströme, Magnetik) | Eigenes FEM-Modul im Rust-Kern, gekoppelt an Netzwerk- und Thermomodell (Abschnitt 6) |
 
 ## 2. Empfehlung in Kürze
 
@@ -79,7 +80,7 @@ unabhängig, ein späterer Wechsel betrifft nur die Oberfläche.
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │  Oberfläche (Flutter/Dart; Alternative: Tauri 2 + TypeScript)       │
-│  Schaltplan-Editor · Parameter · Plots · Wärmekarte · KI-Chat       │
+│  Schaltplan-Editor · 2D-Geometrie · Plots · Feldbilder · KI-Chat    │
 └───────────────▲────────────────────────────────────────────────────┘
                 │ flutter_rust_bridge (generierte, typisierte Dart-API; async/Streams)
 ┌───────────────┴────────────────────────────────────────────────────┐
@@ -89,7 +90,10 @@ unabhängig, ein späterer Wechsel betrifft nur die Oberfläche.
 │ Solver,      │ Bauteil-DB       │ lokales LLM,    │ MCP-Server     │
 │ Verlust- und │ (SQLite),        │ Agent-Schleife, │ (stdio + HTTP) │
 │ Thermomodelle│ Datenblatt-Import│ Cloud optional  │                │
-└──────────────┴──────────────────┴─────────────────┴────────────────┘
+├──────────────┴──────────────────┴─────────────────┴────────────────┤
+│ jouleon-fem2d: 2D-Feldsimulation (FEM) – Skin-/Proximity-Effekt,   │
+│ Wirbelströme, Magnetik, Stromverteilung → R_ac(f), L, Verlustdichte│
+└────────────────────────────────────────────────────────────────────┘
          ▲                                     ▲
          │ PyO3                                │ gleiche Werkzeug-Definitionen
    jouleon-py (Python-Paket)          externe Agenten (Claude, IDEs, …)
@@ -105,6 +109,7 @@ Automatisierung keine Zusatzfunktionen, sondern andere Zugänge zum selben Kern.
 | Crate | Inhalt |
 |-------|--------|
 | `jouleon-core` | Datenmodell (Netzliste, Bauteile, Thermo-Netz), Solver, Verlustmodelle; keine I/O, `no_std`-nah, kompiliert auch nach WASM |
+| `jouleon-fem2d` | 2D-Feldsimulation mit finiten Elementen: Geometrie, Vernetzung, Formulierungen, Nachbearbeitung (Abschnitt 6) |
 | `jouleon-library` | Bauteil-Bibliothek in SQLite, Import von Datenblattwerten, Foster/Cauer-Modelle, Kennlinien |
 | `jouleon-io` | Projektformat (`.jouleon`, JSON/ZIP), Export (CSV, HDF5 optional), Import von SPICE-Netzlisten (Teilmenge) |
 | `jouleon-ai` | Abstraktion über LLM-Anbieter (lokal via llama.cpp, optional Cloud), Werkzeugaufrufe |
@@ -160,7 +165,7 @@ Austausch pro Zeitschritt oder Periode (Modus 4). Thermische Modelle:
 - Foster- und Cauer-Netzwerke aus Datenblättern (Z_th-Kurven), automatische
   Foster→Cauer-Umrechnung,
 - Kühlkörper, Wärmeleitpaste, Gehäuse und Umgebung als eigene Bauteile,
-- später: 2D/3D-Wärmeleitung mit FEM für Kühlkörper (optional, nur Desktop).
+- später: 2D-Wärmeleitung mit dem FEM-Modul aus Abschnitt 6 (Kühlkörper, Leiterplatten-Querschnitte).
 
 ### 5.5 Validierung
 
@@ -169,9 +174,109 @@ Austausch pro Zeitschritt oder Periode (Modus 4). Thermische Modelle:
 - Python-Referenzimplementierung (NumPy/SciPy) für einzelne Modelle als Test-Orakel,
 - alle Referenzfälle laufen in der CI über `jouleon-cli`.
 
-## 6. KI-Funktionen
+## 6. Elektrodynamische Feldsimulation in 2D
 
-### 6.1 Was die KI tun soll
+Netzwerkmodelle kennen nur konzentrierte Größen. Viele Verluste in der Leistungselektronik
+entstehen aber durch die **Feldverteilung**: Stromverdrängung (Skin-Effekt), Proximity-Effekt in
+Wicklungen und Stromschienen, Wirbelströme in Kernen, Gehäusen und Kühlkörpern. Dafür bekommt
+Jouleon ein eigenes 2D-FEM-Modul `jouleon-fem2d`. 3D ist bewusst nicht Ziel; 2D deckt die
+meisten Querschnitts-Probleme ab und läuft auch auf Laptops und Tablets in Sekunden.
+
+**Schwerpunkte (Vorgabe Lukas):**
+
+1. **Magnetfeld von Spulen und Leitern:** Induktivität und Gegeninduktivität, Skin- und
+   Proximity-Effekt, Wirbelströme, AC-Widerstand R_ac(f) von Wicklungen und Stromschienen.
+2. **Kapazitäten auf der Leiterplatte und zwischen Leitern:** parasitäre Kapazitäten
+   (Schaltknoten gegen Kühlkörper/Masse, Lagen gegeneinander, Wicklung gegen Wicklung),
+   Kapazitätsmatrix mehrerer Leiter, Feldstärke für Isolationsabstände.
+
+### 6.1 Geometrie-Typen
+
+| Typ | Annahme | Beispiele |
+|-----|---------|-----------|
+| **Eben (planar)** | Feld in x-y, Strom in z, Länge l_z | Stromschienen-Querschnitt, **PCB-Querschnitt mit Lagenaufbau** (Leiterbahnen, Kupferflächen, Prepreg/Kern mit ε_r), Leiter über Kühlkörper, Litze im Querschnitt |
+| **Rotationssymmetrisch (axial)** | Feld in r-z, Strom in φ | Spulen, Ringkerne, Trafo mit Rundwicklung, Wicklungsfenster von E/ETD/PQ-Kernen (Näherung) |
+
+### 6.2 Physikalische Formulierungen (in dieser Reihenfolge)
+
+| # | Formulierung | Gleichung (Kurzform) | Ergebnis |
+|---|--------------|----------------------|----------|
+| F1 | Stationäres Strömungsfeld | ∇·(σ∇φ) = 0 | DC-Stromverteilung, R_DC von Stromschienen und Verbindern, Stromdichte-Hotspots |
+| F2 | Magnetostatik | ∇·(ν∇A_z) = −J_z | Induktivitäten, Gegeninduktivitäten, Luftspalt, Sättigung (nichtlineares B-H mit Newton) |
+| F3 | **Zeitharmonisch (Wirbelstrom)** | ∇·(ν∇A_z) − jωσA_z = −J_s | Skin- und Proximity-Effekt, **R_ac(f)**, L(f), Wirbelstromverluste in Blechen, Kühlkörpern, Schirmen |
+| F4 | **Elektrostatik** | ∇·(ε∇φ) = −ρ | **Kapazitätsmatrix** zwischen Leitern (PCB-Bahnen, Lagen, Wicklungen), Schaltknoten-C gegen Kühlkörper, Feldstärke für Isolationsabstände |
+| F5 | Transiente Magnetodynamik | ∇·(ν∇A_z) − σ ∂A_z/∂t = −J_s | Nichtsinusförmige Ströme, Sättigung + Wirbelströme, direkte **Feld-Netzwerk-Kopplung** |
+| F6 | Wärmeleitung 2D | ∇·(λ∇T) = −q | Temperaturfeld aus der Verlustdichte (Kühlkörper, Leiterplatte, Wicklungsquerschnitt) |
+
+Für die Schwerpunkte werden **F2, F3 und F4 zuerst** umgesetzt; F1 fällt dabei fast kostenlos ab.
+
+Alle Formulierungen nutzen denselben Unterbau (Gitter, Elemente, Assemblierung, Löser); sie
+unterscheiden sich nur in Materialgröße und Randbedingungen. Leiter können mit **vorgegebenem
+Gesamtstrom** angesteuert werden (Zwangsbedingung je Leiter); daraus folgen direkt R und L je
+Leiter bzw. die R/L-Matrix mehrerer Leiter.
+
+### 6.3 Numerik und Bibliotheken
+
+| Baustein | Umsetzung |
+|----------|-----------|
+| Elemente | Lineare Dreiecke (P1), später quadratisch (P2) für genauere Felder in Leitern |
+| Vernetzung | Constrained-Delaunay-Triangulierung in Rust (`spade`), adaptive Verfeinerung nach Skin-Tiefe δ = √(2/(ωμσ)) und Fehlerschätzer |
+| Lineare Gleichungssysteme | `faer` (sparse LU / Cholesky, auch komplexwertig für F3) – derselbe Löser wie im Netzwerk-Kern |
+| Nichtlinearität | Newton-Raphson mit B-H-Kennlinie (Spline), Dämpfung |
+| Offene Ränder | großes Luftgebiet mit Dirichlet-Rand, später Kelvin-Transformation |
+| Geometrie-Import | DXF (Crate `dxf`), Gmsh-`.msh` als Austauschformat (nur Datei, keine Einbindung von GPL-Code) |
+| Parametrische Vorlagen | **Spulen/Leiter:** Rund- und Flachdraht-Wicklung im Kernfenster, Luftspule, Ringkern, Stromschiene, Litze · **PCB:** Lagenaufbau (Stack-up) mit Leiterbahnen und Flächen, Microstrip/Stripline, Bahn-zu-Bahn, Schaltknoten über Masse/Kühlkörper mit Isolierfolie |
+| Darstellung | Flutter: Dreiecksnetz mit Farbskala (|B|, |J|, Verlustdichte, T), Feldlinien als Isolinien von A_z |
+
+Hinweis Lizenzen: Bekannte C-Vernetzer wie *Triangle* sind für kommerzielle Nutzung nicht frei,
+Gmsh ist GPL. Deshalb eigener Vernetzer in Rust; Gmsh nur optional als externes Programm.
+
+### 6.4 Kopplung an Verlust- und Thermomodell
+
+```
+ Netzwerk-Solver (Ströme i(t)) ──FFT──▶ Harmonische I_k
+                                          │
+ jouleon-fem2d (F3) ──▶ R_ac(f), L(f) ────┼──▶ P = Σ_k R_ac(f_k) · I_k²   (Wicklung, Stromschiene)
+        │                                 │
+        └──▶ Verlustdichte p(x,y) ──▶ Thermo-Netz / 2D-Wärmeleitung (F6) ──▶ T(x,y)
+                     ▲                                                     │
+                     └──────────── σ(T), μ(T) (Fixpunkt-Iteration) ◀────────┘
+```
+
+1. **Kennwert-Extraktion (Standardweg):** Das Feldmodell liefert R_ac(f), L(f), Gegeninduktivitäten
+   und Kapazitäten als Tabellen. Netzwerk- und Verlustmodelle nutzen diese Tabellen
+   (ersetzt bzw. prüft analytische Näherungen wie Dowell). Schnell, auch für Parameter-Sweeps.
+2. **Parasitäre Kapazitäten → Netzwerk:** Die Kapazitätsmatrix aus F4 wird als C-Bauteile ins
+   Schaltungsmodell übernommen (z. B. C des Schaltknotens gegen Kühlkörper). Das ergibt die
+   zusätzlichen Schaltverluste (½·C·U²·f_sw) und die Gleichtakt-Störströme.
+3. **Verlustdichte → Thermik:** Die Verlustdichte wird auf Knoten des thermischen Netzwerks
+   aufsummiert oder direkt in die 2D-Wärmeleitung (F6) gegeben. Temperaturabhängiges σ(T)
+   (Kupfer ca. +0,39 %/K) schließt den Kreis über dieselbe Fixpunkt-Iteration wie bei T_j.
+4. **Direkte Feld-Netzwerk-Kopplung (später, F5):** Feldgebiet als Bauteil im MNA-Solver,
+   gemeinsam im Zeitbereich gelöst – für Sättigung und stark nichtsinusförmige Ströme.
+
+### 6.5 Validierung
+
+- Analytisch: Skin-Effekt im Runddraht (Bessel-Lösung), Leiter in der Nut, Dowell-Kurven für
+  Folienwicklungen, Induktivität einer Ringkernspule, Plattenkondensator, Kapazität und Wellenwiderstand von Microstrip (bekannte Näherungsformeln).
+- Vergleich mit etablierten freien 2D-Feldlösern (z. B. FEMM, Elmer, GetDP) an Referenzmodellen.
+- Konvergenzstudien (Fehler über Netzfeinheit) automatisch in der CI.
+
+### 6.6 KI und MCP
+
+Neue Werkzeuge (für Assistent und MCP gleich): `field2d_create_from_template`
+(z. B. „Stromschiene 40×5 mm, 300 A, 20 kHz“ oder „4-Lagen-PCB, 70 µm Cu, Schaltknoten 20×10 mm über Kühlkörper“), `field2d_solve`, `field2d_extract_rl`,
+`field2d_losses`, `field2d_capacitance`, `field2d_image` (Feldbild als PNG für die Erklärung). Die KI baut Geometrien aus
+Vorlagen und Parametern – sie zeichnet keine freien Geometrien ohne Bestätigung.
+
+### 6.7 Plattformen
+
+Desktop: volle Funktion. Mobile: Vorlagen-Modelle bis ca. 20 000–50 000 Elemente
+(Sekundenbereich), große Modelle und F5 nur auf dem Desktop.
+
+## 7. KI-Funktionen
+
+### 7.1 Was die KI tun soll
 
 - **Schaltung aufbauen:** „Halbbrücke mit zwei SiC-MOSFETs, 800 V, 50 A, 20 kHz“ → Projekt.
 - **Bauteile vorschlagen:** passende Halbleiter und Kühlkörper aus der Bibliothek.
@@ -180,7 +285,7 @@ Austausch pro Zeitschritt oder Periode (Modus 4). Thermische Modelle:
 - **Ergebnisse erklären:** „Warum ist T_j bei 145 °C?“ → Aufschlüsselung der Verluste.
 - **Optimieren:** Parameter-Sweeps vorschlagen und auswerten (Schaltfrequenz, R_G, Kühlung).
 
-### 6.2 Lokal zuerst
+### 7.2 Lokal zuerst
 
 | Ebene | Umsetzung |
 |-------|-----------|
@@ -192,9 +297,9 @@ Austausch pro Zeitschritt oder Periode (Modus 4). Thermische Modelle:
 Kleine lokale Modelle sind bei Physik unzuverlässig. Deshalb gilt: **Die KI rechnet nie
 selbst.** Sie ruft nur Werkzeuge des Kerns auf (z. B. `run_simulation`, `get_losses`) –
 die Zahlen kommen immer aus dem Solver. Die Werkzeuge sind dieselben wie beim MCP-Server
-(Abschnitt 7), es gibt also nur eine Werkzeug-Definition.
+(Abschnitt 8), es gibt also nur eine Werkzeug-Definition.
 
-## 7. MCP-Schnittstelle
+## 8. MCP-Schnittstelle
 
 Jouleon stellt einen **MCP-Server** bereit (offizielles Rust-SDK `rmcp`):
 
@@ -214,6 +319,7 @@ Geplante Werkzeuge (Auszug):
 | `run_simulation` | Simulation starten (Modus wählbar), liefert Job-ID |
 | `get_losses`, `get_temperatures`, `get_waveform` | Ergebnisse abfragen |
 | `sweep` | Parameterstudie |
+| `field2d_*` | 2D-Feldsimulation (Abschnitt 6.6) |
 
 Ressourcen: Projekte und Ergebnisse als MCP-Resources (`jouleon://project/…`).
 Prompts: Vorlagen wie „Verlustbilanz erstellen“ oder „Kühlkörper dimensionieren“.
@@ -221,7 +327,7 @@ Prompts: Vorlagen wie „Verlustbilanz erstellen“ oder „Kühlkörper dimensi
 Optional später: Jouleon als **MCP-Client**, um externe Server (z. B. Hersteller-Datenbanken)
 einzubinden.
 
-## 8. Daten und Formate
+## 9. Daten und Formate
 
 - **Projektdatei** `.jouleon`: ZIP mit JSON (Schaltung, Parameter) und binären Ergebnissen;
   versioniert und mit Migrationspfad.
@@ -231,7 +337,7 @@ einzubinden.
   gängigen thermischen Beschreibungsformaten als spätere Erweiterung.
 - **Export:** CSV, PNG/SVG-Plots, PDF-Bericht, optional HDF5.
 
-## 9. Plattform-spezifische Punkte
+## 10. Plattform-spezifische Punkte
 
 | Plattform | Hinweis |
 |-----------|---------|
@@ -243,7 +349,7 @@ einzubinden.
 Auf Mobilgeräten steht der Schwerpunkt auf Modus 1 (schnelle Verlustrechnung), Ergebnis-Ansicht
 und KI-Assistent. Lange Simulationen sind möglich, aber nicht der Hauptanwendungsfall.
 
-## 10. Roadmap
+## 11. Roadmap
 
 | Phase | Ziel | Inhalt | Dauer (grob) |
 |-------|------|--------|--------------|
@@ -252,14 +358,16 @@ und KI-Assistent. Lange Simulationen sind möglich, aber nicht der Hauptanwendun
 | **2 – Desktop-App** | Bedienbar | Projektformat, Parameter-Editor, Plots, Verlustbilanz, PDF-Export, Installer | 2 Monate |
 | **3 – MCP + Python** | Automatisierbar | MCP-Server (stdio + HTTP), Python-Paket, Beispiele mit Claude | 1 Monat |
 | **4 – Transient-Solver** | Genauer | MNA-Solver, Schaltzyklus-Simulation (Modus 2), Shooting (Modus 3), Validierung | 3–4 Monate |
-| **5 – Lokale KI** | Assistent | llama.cpp-Integration, Werkzeug-Aufrufe, Datenblatt-Import, Cloud-Opt-in | 2 Monate |
-| **6 – Mobile-Release** | Überall | Mobile-UI, Android- und iOS-Store-Release, Modell-Download | 2 Monate |
-| **7 – Ausbau** | Breite | Schaltplan-Editor, Magnetik, Lastprofile (Modus 4), FEM-Kühlkörper, Optimierer | laufend |
+| **5 – 2D-Feldsimulation** | Feldeffekte | `jouleon-fem2d`: Vernetzer, F2–F4 (Magnetostatik, Wirbelstrom, Elektrostatik) plus F1, Vorlagen (Spule/Wicklung, Stromschiene, PCB-Stack-up), R_ac/L- und C-Matrix-Extraktion, Kopplung an Verlust- und Thermomodell, Feldbilder in der App, Validierung | 3–4 Monate |
+| **6 – Lokale KI** | Assistent | llama.cpp-Integration, Werkzeug-Aufrufe, Datenblatt-Import, Cloud-Opt-in | 2 Monate |
+| **7 – Mobile-Release** | Überall | Mobile-UI, Android- und iOS-Store-Release, Modell-Download | 2 Monate |
+| **8 – Ausbau** | Breite | Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), F5–F6 (transiente Feld-Netzwerk-Kopplung, 2D-Wärmeleitung), Optimierer | laufend |
 
-Phasen 3 und 5 können vorgezogen werden, wenn KI und MCP früh sichtbar sein sollen – der
+Phase 5 hängt nur vom Kern (Phase 1) ab und kann parallel zu Phase 4 laufen.
+Phasen 3 und 6 können vorgezogen werden, wenn KI und MCP früh sichtbar sein sollen – der
 Kern muss dafür nur Modus 1 können.
 
-## 11. Risiken
+## 12. Risiken
 
 | Risiko | Gegenmaßnahme |
 |--------|---------------|
@@ -269,9 +377,11 @@ Kern muss dafür nur Modus 1 können.
 | Technische Plots in Flutter (viele Datenpunkte) | Früh im Prototyp messen; Daten im Rust-Kern ausdünnen (Min/Max-Decimation) vor der Übergabe |
 | Lokale LLMs zu groß / zu langsam auf Mobile | Kleine Modelle, Plattform-KI nutzen, Cloud als Opt-in; App funktioniert ohne KI |
 | App-Store-Regeln (iOS) | Modelle als Daten-Download, keine ausführbaren Plugins nachladen |
+| FEM-Genauigkeit (Netzqualität, Skin-Tiefe, offene Ränder) | Adaptive Verfeinerung nach δ, Konvergenzstudien in der CI, Vergleich mit analytischen Lösungen und freien Referenzlösern |
+| Aufwand des 2D-Moduls | Mit F3 (Wirbelstrom) und Vorlagen starten, keine freie CAD-Zeichnung am Anfang; 3D ausdrücklich nicht geplant |
 | Aufwand für ein kleines Team | Strikter MVP-Fokus (Phase 1), eine Sprache im Kern, CI-Automatisierung |
 
-## 12. Offene Fragen an Lukas
+## 13. Offene Fragen an Lukas
 
 1. Welche Topologien und Bauteile sind für den ersten Anwendungsfall am wichtigsten
    (z. B. Traktionsumrichter mit SiC, DC/DC-Wandler, Ladegeräte)?
@@ -279,3 +389,4 @@ Kern muss dafür nur Modus 1 können.
 3. Gibt es Messdaten oder Referenzsimulationen für die Validierung?
 4. ~~Hat Mobile oder Desktop zuerst Priorität?~~ Beantwortet: Desktop zuerst, Flutter-Erfahrung vorhanden.
 5. Ist ein Cloud-KI-Anbieter als Opt-in erwünscht, oder soll es strikt nur lokal sein?
+6. ~~Welche Feldprobleme zuerst?~~ Beantwortet: Magnetfeld von Spulen/Leitern und Kapazitäten auf der PCB bzw. zwischen Leitern.
