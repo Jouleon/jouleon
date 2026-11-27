@@ -8,6 +8,7 @@ members = [
     "crates/jouleon-mcp",
     "crates/jouleon-ffi",
     "crates/jouleon-cli",
+    "crates/jouleon-fem2d",
     "crates/jouleon-py",
 ]
 # jouleon-py needs a Python toolchain (maturin); it is built separately.
@@ -19,6 +20,7 @@ default-members = [
     "crates/jouleon-mcp",
     "crates/jouleon-ffi",
     "crates/jouleon-cli",
+    "crates/jouleon-fem2d",
 ]
 
 [workspace.package]
