@@ -1,0 +1,28 @@
+{
+  "id": "topology/half-bridge-m0",
+  "description": "MOSFET half-bridge leg with sine PWM at modulation index m = 0 (duty 0.5), 800 V, 40 A peak sinusoidal phase current, cos phi = 0.8, 20 kHz, two example-sic-1200v, 0.5 K/W case-ambient each, 40 °C ambient. Symmetry: both switches have identical losses and junction temperatures; I_rms² = Î²/4 per switch, P_sw = f_sw·(E_on + E_off)·Î/(π·I_ref)·V_dc/V_ref.",
+  "source": "closed form and symmetry, derivation in README.md, oracle.py",
+  "status": "pending",
+  "tool": "half_bridge_losses",
+  "input": {
+    "v_dc": 800,
+    "i_peak": 40,
+    "m": 0,
+    "cos_phi": 0.8,
+    "f_sw": 20000.0,
+    "high_side": "example-sic-1200v",
+    "low_side": "example-sic-1200v",
+    "t_ambient": 40,
+    "r_th_case_ambient": 0.5
+  },
+  "expected": [
+    { "path": "/high_side/switching_w", "value": 4.138028520389279, "rel_tol": 1e-9 },
+    { "path": "/high_side/conduction_w", "value": 11.118729782291139, "rel_tol": 1e-6 },
+    { "path": "/high_side/t_j_c", "value": 52.968244557278354, "rel_tol": 1e-6 },
+    { "path": "/low_side/switching_w", "value": 4.138028520389279, "rel_tol": 1e-9 },
+    { "path": "/low_side/conduction_w", "value": 11.118729782291139, "rel_tol": 1e-6 },
+    { "path": "/low_side/t_j_c", "value": 52.968244557278354, "rel_tol": 1e-6 },
+    { "path": "/total_w", "value": 30.513516605360834, "rel_tol": 1e-6 }
+  ],
+  "slow": false
+}
