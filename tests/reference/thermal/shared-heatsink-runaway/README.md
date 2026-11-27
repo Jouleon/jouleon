@@ -1,9 +1,8 @@
 # Thermal runaway through the shared heat sink → error
 
-Status **`pending`**: tool `shared_heatsink_temperatures` (proposal, see `thermal/shared-heatsink/README.md`)
-does not exist yet, and the runner cannot yet check for an expected error. The case carries
-`"expect_error": true` with an empty `expected` list (same proposal as `topology/buck-runaway`):
-it passes if and only if the tool returns an error.
+Status **`active`**: tool `shared_heatsink_temperatures` (P1-AI-03) returns the core's
+`Error::ThermalRunaway` as a tool error. The case carries `"expect_error": true` with an empty
+`expected` list: the runner (P1-AI-03) passes it if and only if the tool returns an error.
 
 ## Input
 
