@@ -2,7 +2,7 @@
   "id": "topology/b6-spwm-igbt",
   "description": "B6 inverter with sinusoidal PWM, 600 V DC link, 100 A peak phase current, m = 0.9, cos phi = 0.85, 10 kHz, generic example IGBT/diode at a fixed junction temperature (no temperature coefficient). Per-device conduction and switching losses from the standard application-note formulas; total = 6·(IGBT + diode).",
   "source": "literature: standard sine-PWM averaging formulas (catalogue row topology/b6-spwm-igbt), derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "b6_losses",
   "input": {
     "v_dc": 600,

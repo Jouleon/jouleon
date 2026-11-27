@@ -2,7 +2,7 @@
   "id": "topology/half-bridge-dcdc-d05",
   "description": "Synchronous DC-DC half bridge (MOSFET leg, inductor to a 400 V output) at the symmetric duty D = 0.5: 800 V, +20 A average inductor current (buck mode), 8 A ripple, 50 kHz, two example-sic-1200v, 1 K/W case-ambient, 40 °C. Both switches carry the same RMS current; all switching loss is in the high side.",
   "source": "closed form, derivation in README.md, oracle.py (independent of the Rust implementation)",
-  "status": "pending",
+  "status": "active",
   "tool": "half_bridge_losses",
   "input": {
     "v_dc": 800,
