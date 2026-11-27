@@ -1,6 +1,6 @@
 # Jouleon – Implementierungsstrategie
 
-Stand: 27.11.2026 · Status: Entwurf zur Diskussion
+Stand: 27.11.2026 · Status: Entwurf zur Diskussion (überarbeitet: Desktop-Priorität, Flutter-Erfahrung)
 
 Dieses Dokument beschreibt, wie Jouleon technisch umgesetzt werden kann: Programmiersprache,
 Architektur, Rechenkern, KI-Funktionen, MCP-Schnittstelle und eine Roadmap in Phasen.
@@ -15,15 +15,20 @@ Architektur, Rechenkern, KI-Funktionen, MCP-Schnittstelle und eine Roadmap in Ph
 | A4 | KI-Funktionen | Lokales LLM (on-device) plus optional Cloud-Modell; der Assistent nutzt dieselben Werkzeuge wie MCP |
 | A5 | MCP-Schnittstelle | Jouleon ist MCP-Server (Simulationen starten, Ergebnisse lesen); optional auch MCP-Client |
 | A6 | Wartbar durch ein kleines Team | Möglichst wenige Sprachen, eine Codebasis für alle Plattformen |
+| A7 | **Desktop hat Priorität**, Mobile folgt | Desktop-Bedienung (Maus, große Plots, mehrere Fenster) zuerst optimieren; Mobile darf später kommen |
+| A8 | Vorhandene Erfahrung mit Flutter/Dart | Einarbeitungszeit beim UI-Framework sparen |
 
 ## 2. Empfehlung in Kürze
 
-> **Rechenkern in Rust, Oberfläche mit Tauri 2 (TypeScript + Svelte), lokale KI über
-> llama.cpp, MCP-Server mit dem offiziellen Rust-SDK (`rmcp`).**
+> **Rechenkern in Rust, Oberfläche mit Flutter (Dart), verbunden über
+> `flutter_rust_bridge`, lokale KI über llama.cpp, MCP-Server mit dem offiziellen
+> Rust-SDK (`rmcp`).** Tauri 2 ist eine gleichwertige Alternative (Abschnitt 3.2).
 
-Begründung in einem Satz: Rust kompiliert ohne Laufzeitumgebung nativ auf alle fünf
-Plattformen (und zusätzlich nach WebAssembly), ist so schnell wie C++, aber speichersicher,
-und Tauri 2 liefert aus einer Web-Oberfläche Desktop- und Mobile-Apps mit kleinem Paket.
+Begründung: Rust kompiliert ohne Laufzeitumgebung nativ auf alle fünf Plattformen (und
+zusätzlich nach WebAssembly), ist so schnell wie C++, aber speichersicher. Flutter ist auf
+Windows, Linux, macOS, Android und iOS stabil, und mit vorhandener Flutter-Erfahrung ist die
+Oberfläche am schnellsten gebaut. Weil die gesamte Physik im Rust-Kern liegt, bleibt die
+UI-Entscheidung austauschbar.
 
 ## 3. Vergleich der Optionen
 
@@ -41,24 +46,42 @@ und Tauri 2 liefert aus einer Web-Oberfläche Desktop- und Mobile-Apps mit klein
 
 | Option | Stärken | Schwächen | Bewertung |
 |--------|---------|-----------|-----------|
-| **Tauri 2 + TypeScript/Svelte** | Desktop und Mobile aus einem Projekt, Rust-Kern direkt eingebunden, kleine Pakete (System-WebView), riesige Auswahl an Web-Bibliotheken für Plots und Schaltplan-Editor, gleiche UI auch als Web-Demo | Mobile-Support jünger als bei Flutter, WebView-Unterschiede zwischen Plattformen | **Empfohlen** |
-| Flutter + `flutter_rust_bridge` | Sehr ausgereift auf Android/iOS, einheitliches Rendering, gute Performance | Zweite Sprache (Dart), weniger fertige Bibliotheken für technische Plots und Schaltplan-Editoren | Starke Alternative, wenn Mobile Priorität hat |
+| **Flutter (Dart) + `flutter_rust_bridge`** | Stabil auf allen 5 Plattformen, sehr ausgereift auf Android/iOS, einheitliches Rendering (sieht überall gleich aus), gute Performance auch bei großen Plots (eigenes Rendering mit Impeller/Skia), **vorhandene Erfahrung** | Zweite Sprache (Dart) neben Rust; weniger fertige Bibliotheken für technische Plots und Schaltplan-Editoren, diese werden teilweise selbst gezeichnet (`CustomPainter`); größere App-Pakete | **Empfohlen** |
+| **Tauri 2 + TypeScript/Svelte** | Rust-Kern direkt eingebunden (keine Brücke), kleine Pakete (System-WebView), riesige Auswahl an Web-Bibliotheken für Plots und Schaltplan-Editoren, gleiche UI auch als Web-Demo | Dritte Sprache (TypeScript), Mobile-Unterstützung erst seit Tauri 2.0 (Okt. 2024) und weniger ausgereift, WebView-Unterschiede zwischen Plattformen (WebView2, WebKitGTK, WKWebView) | **Gleichwertige Alternative** |
 | Qt 6 (C++/QML) | Sehr ausgereift für technische Desktop-Software, gute Diagramme | Lizenzfragen (LGPL/kommerziell), Mobile-Builds aufwendig, zwingt zu C++ | Nur bei C++-Kern sinnvoll |
 | Compose Multiplatform | Native Mobile-UI, Kotlin | iOS/Desktop noch weniger ausgereift, Brücke zu Rust nötig | Nicht empfohlen |
 | egui / Slint (reines Rust) | Eine Sprache, sehr schnell | Weniger Komponenten, Mobile eingeschränkt, Bedienung weniger „nativ“ | Eventuell für interne Werkzeuge |
 
-**Entscheidungspunkt:** Tauri und Flutter liegen nah beieinander. Da der Kern in Rust
-unabhängig von der UI ist, kann die UI-Entscheidung nach einem kurzen Prototyp (Phase 0)
-getroffen werden, ohne den Kern zu ändern.
+#### Flutter und Tauri im direkten Vergleich
+
+| Kriterium | Flutter + Rust | Tauri 2 + Rust |
+|-----------|----------------|----------------|
+| Desktop (Windows/Linux/macOS) | stabil | stabil, sehr ausgereift |
+| Android / iOS | sehr ausgereift, große Plugin-Auswahl | funktioniert seit 2.0, kleineres Plugin-Angebot, mehr Handarbeit bei nativen Funktionen |
+| Anbindung des Rust-Kerns | über `flutter_rust_bridge` (generierter Code, async, Streams) – bewährt, aber eine Schicht mehr | direkt über Tauri-Commands, gleicher Prozess |
+| Sprachen im Projekt | Rust + Dart | Rust + TypeScript |
+| Plots / Schaltplan-Editor | Bibliotheken vorhanden (z. B. `fl_chart`, `graphic`), für Messdaten-Plots mit vielen Punkten und den Editor eher eigene Widgets | sehr große Auswahl (uPlot, ECharts, Plotly; Editor-Bausteine wie JointJS/React Flow) |
+| Paketgröße | ca. 20–40 MB | ca. 5–15 MB |
+| Web-Demo | Flutter Web möglich, Kern als WASM | natürlich, Kern als WASM |
+| Vorhandene Erfahrung | **ja** | nein |
+
+**Antwort auf die Frage „geht Tauri mit mobiler Anwendung?“:** Ja. Seit Tauri 2.0 werden
+Android und iOS offiziell unterstützt; der Desktop-Teil ist reifer als der Mobile-Teil.
+Für eine Desktop-zuerst-Strategie wäre Tauri also ausreichend. Den Ausschlag für Flutter
+gibt die vorhandene Erfahrung: Sie spart Einarbeitung und senkt das Risiko auf Mobile.
+
+**Entscheidungspunkt:** In Phase 0 einen kleinen Prototyp bauen (Rust-Kern + Plot mit
+100 000 Punkten + Parameter-Formular) – mit Flutter als Hauptweg. Der Kern ist von der UI
+unabhängig, ein späterer Wechsel betrifft nur die Oberfläche.
 
 ## 4. Architektur
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│  Oberfläche (Tauri 2: Svelte/TypeScript)                           │
+│  Oberfläche (Flutter/Dart; Alternative: Tauri 2 + TypeScript)       │
 │  Schaltplan-Editor · Parameter · Plots · Wärmekarte · KI-Chat       │
 └───────────────▲────────────────────────────────────────────────────┘
-                │ Tauri-Commands (JSON, typisiert über specta/ts-rs)
+                │ flutter_rust_bridge (generierte, typisierte Dart-API; async/Streams)
 ┌───────────────┴────────────────────────────────────────────────────┐
 │  jouleon-app (Rust): Projektverwaltung, Jobs, Undo/Redo, Settings   │
 ├──────────────┬──────────────────┬─────────────────┬────────────────┤
@@ -73,7 +96,8 @@ getroffen werden, ohne den Kern zu ändern.
 ```
 
 Grundregel: **Der Kern kennt keine UI.** Alles, was die UI kann, ist auch über die
-Rust-API, über Python und über MCP erreichbar. Damit sind KI-Assistent, MCP und
+Rust-API, über Python und über MCP erreichbar. Die Flutter-App enthält keine Physik,
+nur Darstellung und Bedienung. Damit sind KI-Assistent, MCP und
 Automatisierung keine Zusatzfunktionen, sondern andere Zugänge zum selben Kern.
 
 ### 4.1 Cargo-Workspace
@@ -87,7 +111,8 @@ Automatisierung keine Zusatzfunktionen, sondern andere Zugänge zum selben Kern.
 | `jouleon-mcp` | MCP-Server auf Basis von `rmcp` |
 | `jouleon-cli` | Kommandozeile für Batch-Läufe und CI-Tests |
 | `jouleon-py` | Python-Bindings (PyO3/maturin) |
-| `app/` | Tauri-2-Anwendung (Rust-Backend + Svelte-Frontend) |
+| `jouleon-ffi` | Schmale API-Schicht für `flutter_rust_bridge` (nur Datentypen + Aufrufe, keine Logik) |
+| `app/` | Flutter-Anwendung (Dart) |
 
 ## 5. Rechenkern: elektrische und thermische Simulation
 
@@ -210,10 +235,10 @@ einzubinden.
 
 | Plattform | Hinweis |
 |-----------|---------|
-| Windows / Linux / macOS | Volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak, DMG (signiert, notarisiert) |
-| Android | Tauri-Mobile-Build; große Simulationen im Hintergrund-Service; Modelle zum Nachladen |
-| iOS | Tauri-Mobile-Build; App-Store-Regeln: Modelle als On-Demand-Download, keine Code-Nachladung |
-| Web (optional) | `jouleon-core` als WASM für eine Demo im Browser |
+| Windows / Linux / macOS | **Erste Zielplattform**, volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak, DMG (signiert, notarisiert) |
+| Android | Flutter-Build, Rust-Kern als `.so` (cargo-ndk); große Simulationen im Hintergrund-Service; Modelle zum Nachladen |
+| iOS | Flutter-Build, Rust-Kern als statische Bibliothek/XCFramework; App-Store-Regeln: Modelle als On-Demand-Download, keine Code-Nachladung |
+| Web (optional) | `jouleon-core` als WASM, UI über Flutter Web, für eine Demo im Browser |
 
 Auf Mobilgeräten steht der Schwerpunkt auf Modus 1 (schnelle Verlustrechnung), Ergebnis-Ansicht
 und KI-Assistent. Lange Simulationen sind möglich, aber nicht der Hauptanwendungsfall.
@@ -222,7 +247,7 @@ und KI-Assistent. Lange Simulationen sind möglich, aber nicht der Hauptanwendun
 
 | Phase | Ziel | Inhalt | Dauer (grob) |
 |-------|------|--------|--------------|
-| **0 – Fundament** | Technik bestätigen | Cargo-Workspace, CI (alle 5 Plattformen bauen), Tauri-Prototyp mit Plot auf Desktop + Android + iOS, Lizenz der Abhängigkeiten prüfen | 3–4 Wochen |
+| **0 – Fundament** | Technik bestätigen | Cargo-Workspace, Flutter-App mit `flutter_rust_bridge`, CI baut Windows/Linux/macOS (Android/iOS nur Build-Check), Prototyp mit großem Plot, Lizenz der Abhängigkeiten prüfen | 3–4 Wochen |
 | **1 – Verlustrechner (MVP)** | Erster Nutzen | Modus 1 für Tiefsetzsteller, Halbbrücke, B6-Wechselrichter; Halbleiter-Verlustmodelle; Foster-Netzwerk; T_j-Kopplung; kleine Bauteil-Bibliothek; CLI | 2–3 Monate |
 | **2 – Desktop-App** | Bedienbar | Projektformat, Parameter-Editor, Plots, Verlustbilanz, PDF-Export, Installer | 2 Monate |
 | **3 – MCP + Python** | Automatisierbar | MCP-Server (stdio + HTTP), Python-Paket, Beispiele mit Claude | 1 Monat |
@@ -240,7 +265,8 @@ Kern muss dafür nur Modus 1 können.
 |--------|---------------|
 | Solver-Genauigkeit und Konvergenz | Früh mit Referenzfällen und Messdaten testen; mit stückweise linearen Modellen starten |
 | Datenblatt-Daten fehlen oder sind ungenau | Klare Datenmodelle mit Herkunftsangabe; Interpolation dokumentieren; KI-Import nur mit Bestätigung |
-| Tauri Mobile noch jung | Phase-0-Prototyp; Flutter als Plan B (Kern bleibt unverändert) |
+| Brücke Rust ↔ Dart (Build-Komplexität, Versionen) | `jouleon-ffi` schmal halten, Brücken-Code generieren, in CI auf allen Plattformen bauen; Tauri als Plan B (Kern bleibt unverändert) |
+| Technische Plots in Flutter (viele Datenpunkte) | Früh im Prototyp messen; Daten im Rust-Kern ausdünnen (Min/Max-Decimation) vor der Übergabe |
 | Lokale LLMs zu groß / zu langsam auf Mobile | Kleine Modelle, Plattform-KI nutzen, Cloud als Opt-in; App funktioniert ohne KI |
 | App-Store-Regeln (iOS) | Modelle als Daten-Download, keine ausführbaren Plugins nachladen |
 | Aufwand für ein kleines Team | Strikter MVP-Fokus (Phase 1), eine Sprache im Kern, CI-Automatisierung |
@@ -251,5 +277,5 @@ Kern muss dafür nur Modus 1 können.
    (z. B. Traktionsumrichter mit SiC, DC/DC-Wandler, Ladegeräte)?
 2. Soll Jouleon Open Source (MIT) bleiben, auch für die Bauteil-Bibliothek?
 3. Gibt es Messdaten oder Referenzsimulationen für die Validierung?
-4. Hat Mobile oder Desktop zuerst Priorität? (Beeinflusst Tauri vs. Flutter.)
+4. ~~Hat Mobile oder Desktop zuerst Priorität?~~ Beantwortet: Desktop zuerst, Flutter-Erfahrung vorhanden.
 5. Ist ein Cloud-KI-Anbieter als Opt-in erwünscht, oder soll es strikt nur lokal sein?
