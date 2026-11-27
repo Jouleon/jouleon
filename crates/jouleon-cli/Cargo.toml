@@ -1,0 +1,18 @@
+[package]
+name = "jouleon-cli"
+description = "Jouleon command line: batch runs, reference checks and MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "jouleon"
+path = "src/main.rs"
+
+[dependencies]
+jouleon-core = { workspace = true }
+jouleon-library = { workspace = true }
+jouleon-mcp = { workspace = true }
+clap = { workspace = true }

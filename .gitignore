@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins*
+app/pubspec.lock
+# Python
+*.so
+*.pyd
+__pycache__/
+.venv/
