@@ -1,6 +1,6 @@
 # Maxwell capacitance matrix of two conductors and ground (F4 planar)
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-02.
+Status **`active`** since P5-FEM-02 / P5-AI-02: the tool `field2d_capacitance` runs `jouleon_fem2d::templates::concentric_shells` (F4 planar, P1, residual-charge extraction; conductors are meshed regions at fixed potential). Written as `pending` in P5-VER-01.
 
 ## Proposed tool interface
 
