@@ -11,8 +11,17 @@ What must be green before a PR merges, and what the integrator does with contrac
 | Tests (Linux, Windows, macOS) | `cargo test` (includes unit, verification and reference cases) | yes |
 | Mobile type check | `cargo check --target aarch64-linux-android / aarch64-apple-ios` for core, library, ffi | yes |
 | Python bindings | `cargo clippy -p jouleon-py -- -D warnings` | yes |
+| WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
+| MSRV | `cargo +1.80 check --locked --all-targets -p jouleon-core -p jouleon-library` | yes |
+| Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 
-`scripts/check.sh` runs the first three locally with the same flags.
+`scripts/check.sh` runs the first three locally with the same flags; `--mobile`, `--wasm` and
+`--deny` add the matching optional gates.
+
+**Licence allow-list** (`deny.toml`): MIT, Apache-2.0 (also WITH LLVM-exception), BSD-2/3-Clause,
+ISC, Zlib, Unicode-3.0. Anything else fails, in particular GPL, LGPL, AGPL and MPL. An SPDX
+`OR` expression passes when one option is allowed (e.g. `MIT OR Apache-2.0 OR LGPL-2.1-or-later`).
+Extending the list is a contract change with a reason in the PR.
 
 ## Planned gates (integrator adds them when the matching phase starts)
 
@@ -20,8 +29,6 @@ What must be green before a PR merges, and what the integrator does with contrac
 |------|------|------|
 | `jouleon check tests/reference` | P1-VER-01 | CLI runner; same cases as the Rust test, plus a readable report |
 | Nightly `cargo test -- --ignored` | first slow test | slow verification, FEM convergence studies, benchmarks |
-| `cargo deny check licenses` | before the first external dependency beyond serde/clap | blocks GPL/LGPL/AGPL |
-| WASM check `cargo check --target wasm32-unknown-unknown -p jouleon-core` | phase 1 | keeps the core portable |
 | `flutter analyze` + `flutter test` | first app task with platform folders | needs Flutter in CI |
 | `pytest` for `jouleon-py` | phase 3 | maturin build in CI |
 
