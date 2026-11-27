@@ -74,11 +74,10 @@ fn mcp_over_stdio() {
     }
 }
 
-/// Tool names the server must list, in order. Kept literal on purpose: the names are the MCP
-/// contract, so a rename must show up here (jouleon-cli does not depend on jouleon-ai's specs
-/// for this check).
-/// The tool list is the `jouleon-ai` contract; read it from there so new tools
-/// (e.g. the thermal tools of P1-AI-03) do not break this transport test.
+/// Tool names the server must list, in order: exactly the `jouleon-ai` contract
+/// (`tools::specs()`). A hard-coded list broke as soon as P1-AI-03 added tools; this test checks
+/// the stdio transport, while renames of contract tools are caught by the schema tests in
+/// `jouleon-ai`.
 fn contract_tool_names() -> Vec<&'static str> {
     jouleon_ai::tools::specs().iter().map(|t| t.name).collect()
 }
