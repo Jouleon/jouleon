@@ -34,6 +34,28 @@ Owner: the `physics-verifier` role.
 | `thermal/shared-heatsink` | pending | `shared_heatsink_temperatures` | 2 devices on one sink, fixed losses |
 | `thermal/shared-heatsink-coupled` | pending | `shared_heatsink_temperatures` | multi-device electro-thermal fixed point |
 | `thermal/shared-heatsink-runaway` | pending | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
+| `field2d/laplace-manufactured` | pending | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
+| `field2d/bar-rdc` | pending | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
+| `field2d/coax-c` | pending | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
+| `field2d/plate-c` | pending | `field2d_capacitance` | F4 parallel plate, Neumann sides, C' = εw/d (P1-exact) |
+| `field2d/plate-c-two-layer` | pending | `field2d_capacitance` | F4 two dielectric layers in series (interface condition) |
+| `field2d/microstrip-c-narrow` | pending | `field2d_capacitance` | F4 microstrip w/h = 0.2 vs. Hammerstad–Jensen (MoM cross-check) |
+| `field2d/microstrip-c` | pending | `field2d_capacitance` | F4 microstrip w/h = 1.9 (≈ 50 Ω) vs. Hammerstad–Jensen |
+| `field2d/microstrip-c-wide` | pending | `field2d_capacitance` | F4 microstrip w/h = 8 vs. Hammerstad–Jensen |
+| `field2d/two-conductor-cmatrix` | pending | `field2d_capacitance` | F4 Maxwell C matrix of rod, shell and ground (closed form) |
+| `field2d/coax-l` | pending | `field2d_extract_rl` | F2 coax L' with thick outer conductor, DC R' |
+| `field2d/toroid-l` | pending | `field2d_extract_rl` | F2 planar top view toroid L = μN²h/(2π)·ln(r2/r1) + winding layers |
+| `field2d/coaxial-coils-m` | pending | `field2d_extract_rl` | F2 axisymmetric mutual inductance, Maxwell filament formula averaged |
+| `field2d/round-wire-skin` | pending | `field2d_extract_rl` | F3 round wire Z'(ω), Bessel solution, a/δ up to 9.6 |
+| `field2d/slot-conductor` | pending | `field2d_extract_rl` | F3 conductor in ideal slot, Field's R and L factors, ξ up to 9.6 |
+| `field2d/dc-limit` | pending | `field2d_extract_rl` | f = 0 (static) and F3 at 1 Hz give the same tube R', L' |
+| `field2d/proximity-two-wires` | pending | `field2d_extract_rl` | F3 two-wire loop R', exact multipole/Bessel series |
+| `field2d/mesh-convergence-coax-c` | pending | `field2d_convergence` | order 2 and Richardson value of coax C' |
+| `field2d/mesh-convergence-coax-l` | pending | `field2d_convergence` | order 2 and Richardson value of coax L' |
+| `field2d/mesh-convergence-round-wire` | pending | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
+
+The 2D field cases, their proposed tools and shared conventions are described in
+[`field2d/README.md`](field2d/README.md).
 
 Tool names and fields of pending cases are proposals written before the tools exist. The PR that
 adds a tool may rename fields (and then updates `input` and the JSON pointers of the case), but
@@ -45,7 +67,8 @@ never the physical inputs or the expected values; it switches the status to `act
 Jouleon) and compares them with `case.json`: exit code 0 when all agree, 1 otherwise.
 Shared helpers: `oracle_util.py` (load, compare, report), `topology/buck_oracle.py` (buck from
 first principles), `thermal/thermal_oracle.py` (state-space step responses, exact Foster→Cauer,
-nodal solve). Run one with `python3 tests/reference/<id>/oracle.py`; packages:
+nodal solve), `field2d/field2d_oracle.py` (field closed forms, radial/1D diffusion ODEs, microstrip
+method of moments, two-wire series solution, a small P1 FEM for convergence checks). Run one with `python3 tests/reference/<id>/oracle.py`; packages:
 `pip install numpy scipy` (pinned versions follow with `tests/oracle/requirements.txt`).
 
 ## Expected errors (`expect_error`, proposal)
