@@ -19,9 +19,17 @@ Part data: R_DS(on),25 = 4 mΩ, α = 0.007 1/K, E_on = 60 µJ, E_off = 40 µJ at
 Why the turn-on is soft: at the end of the off-time the inductor current is −2 A, i.e. it flows
 from the output into the switch node. When the low side turns off, this current charges the
 switch node up to V_in and then flows through the high-side body diode. The high side turns on
-with (nearly) zero drain-source voltage, so there is no current-voltage overlap: E_on ≈ 0. The
-low-side turn-off at −2 A is likewise capacitive (soft). Within the linear-scaling model this is
-E_on·max(I_valley, 0)/I_ref. Coss energy and dead-time conduction are outside the model.
+with (nearly) zero drain-source voltage, so there is no current-voltage overlap: E_on ≈ 0. Within
+the linear-scaling model this is E_on·max(I_valley, 0)/I_ref. Coss energy and dead-time conduction
+are outside the model.
+
+Model limitation, not physics: the low side turns off at −2 A and drives the node swing, the
+mirror image of a high-side turn-off. The phase-0 buck model (and this case) counts no low-side
+switching loss at all ("the low side commutates at zero voltage"). The symmetric event rule of the
+DC-DC half bridge (`topology/half-bridge-dcdc-d05/README.md`) would add a low-side
+E_off(2 A) = 200 kHz·40 µJ·(2/50)·(48/50) = 0.3072 W. The expected `low_side/switching_w = 0`
+checks the documented buck model. If the buck model adopts the symmetric rule, this value
+changes to 0.3072 W, and that change counts as a valid reason under the case rules.
 
 1. D = 0.25.
 2. I_L,rms² = 4 + 64/12 = 9.333333 A². I_rms,HS² = 2.333333 A², I_rms,LS² = 7.0 A².
