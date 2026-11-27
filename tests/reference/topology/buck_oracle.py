@@ -11,11 +11,14 @@ Model assumptions (stated in every case README):
 
 - CCM including forced CCM (negative valley current in a synchronous buck), ideal inductor,
   lossless duty cycle D = V_out / V_in;
-- high-side turn-on at the valley current, turn-off at the peak current, at V_in; switching
-  energies scale linearly with current and voltage from the datasheet point. A turn-on at a
-  valley current ≤ 0 is zero-voltage switched (the negative inductor current has already
-  discharged the switch node into the high-side body diode), so its turn-on energy is 0;
-- the low side commutates at zero voltage: no switching loss;
+- symmetric hard/soft switching rule of the phase leg (issue #42, same table as
+  ``half_bridge_oracle.py``), energies linear in |i| and V_in from the datasheet point:
+  at the peak I_p (high side off, low side on): I_p > 0 high-side hard turn-off E_off(I_p),
+  low-side ZVS turn-on; I_p < 0 the reverse (low-side hard turn-on E_on(|I_p|)).
+  At the valley I_v (low side off, high side on): I_v > 0 high-side hard turn-on E_on(I_v),
+  low side turns off into its body diode (0); I_v < 0 (forced CCM) high-side ZVS turn-on (the
+  negative current has already charged the switch node to V_in), low-side hard turn-off
+  E_off(|I_v|). At exactly 0 A no energy is counted;
 - R_DS(on)(T) = R_25·(1 + α·(T − 25 °C)); each switch has its own path R_th,ja = R_th,jc + R_th,ca.
 """
 
@@ -101,10 +104,16 @@ def compute(inp: dict) -> dict:
 
     i_valley = _i_l(0.0, period, duty, i_dc, i_pp)
     i_peak = i_valley + i_pp
-    i_on_hard = max(i_valley, 0.0)  # valley ≤ 0: ZVS turn-on, no turn-on energy
-    p_sw_hs = f_sw * (hs["e_on"] * i_on_hard + hs["e_off"] * i_peak) / hs["i_ref"] \
-        * v_in / hs["v_ref"]
-    p_sw_ls = 0.0
+
+    def e(dev: dict, key: str, i: float) -> float:  # switching energy in J at |i| and V_in
+        return dev[key] * abs(i) / dev["i_ref"] * v_in / dev["v_ref"]
+
+    # Event table of the module docstring: which switch commutates against V_in.
+    e_hs = (e(hs, "e_off", i_peak) if i_peak > 0 else 0.0) \
+        + (e(hs, "e_on", i_valley) if i_valley > 0 else 0.0)
+    e_ls = (e(ls, "e_on", i_peak) if i_peak < 0 else 0.0) \
+        + (e(ls, "e_off", i_valley) if i_valley < 0 else 0.0)
+    p_sw_hs, p_sw_ls = f_sw * e_hs, f_sw * e_ls
 
     p_c0_hs, p_c0_ls = i2_hs * hs["r_25"], i2_ls * ls["r_25"]
     t_hs = junction_temperature(t_a, hs["r_th_jc"] + r_ca, p_sw_hs, p_c0_hs, hs["alpha"])

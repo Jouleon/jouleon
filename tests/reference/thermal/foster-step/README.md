@@ -1,9 +1,7 @@
 # Foster network step response Z_th(t)
 
-Status **`pending`**: no tool returns Z_th(t) yet. Proposed tool `thermal_impedance` (name and
-fields are a proposal; the tool author may rename them and update `case.json` accordingly, but
-not the values). The core function exists (`Foster::z_th`), so the case can go `active` as soon
-as a tool exposes it.
+Status **`active`**: tool `thermal_impedance` (P1-AI-03), core `Foster::z_th`. Input and result
+fields as proposed below.
 
 ## Proposed tool interface
 

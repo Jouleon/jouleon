@@ -1,6 +1,7 @@
 # Two devices on one heat sink with temperature-dependent losses
 
-Status **`pending`**: tool `shared_heatsink_temperatures` (proposal, see `thermal/shared-heatsink/README.md`).
+Status **`active`**: tool `shared_heatsink_temperatures` (P1-AI-03), core
+`SharedHeatsink::solve_coupled` with default options (stop at a 1e-6 K residual).
 Checks the multi-device electro-thermal fixed point of P1-CORE-06.
 
 ## Input

@@ -1,8 +1,8 @@
 # Single thermal RC: temperature step response
 
-Status **`pending`**: no tool computes a transient junction temperature yet (P1-CORE-07 adds
-transient Z_th). Proposed tool `thermal_step_response` (name and fields are a proposal; the tool
-author may rename them and update `case.json`, but not the values).
+Status **`active`**: tool `thermal_step_response` (P1-AI-03). The tool takes Z_th(t) of the Cauer
+ladder from the core (`Cauer::to_foster`, exact modal solution, no time integration) and returns
+T_j = T_a + P·Z_th(t). Input and result fields as proposed below.
 
 ## Proposed tool interface
 

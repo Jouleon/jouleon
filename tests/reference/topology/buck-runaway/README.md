@@ -1,11 +1,8 @@
 # Buck thermal runaway → error, not a number
 
-Status **`pending`**: the tool exists, but the case format and the Rust runner cannot yet express
-"this call must fail". The case carries `"expect_error": true` and an empty `expected` list.
-Proposed runner rule: when `expect_error` is true, the case passes if and only if the tool returns
-`Err`. Once a runner supports it (request in the P1-VER-02 PR, candidate task P1-VER-01), switch the
-status to `active`. The current code already returns `Error::NoConvergence` for this input
-(read-only review of `coupling.rs`: the iteration diverges and stops after 500 steps).
+Status **`active`**: the runner supports `"expect_error": true` (P1-AI-03): the case passes if and
+only if the tool returns `Err`. `buck_losses` returns the core's `Error::NoConvergence` (the
+iteration diverges and stops after 500 steps) as a tool error that names likely thermal runaway.
 
 ## Input
 

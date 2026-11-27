@@ -158,7 +158,14 @@ proptest! {
         prop_assert!(a.high_side.conduction <= b.high_side.conduction);
         prop_assert!(a.low_side.conduction <= b.low_side.conduction);
         prop_assert!(a.high_side.switching <= b.high_side.switching);
-        prop_assert!(a.total() <= b.total(), "{a:?} vs {b:?}");
+        // Symmetric switching rule (#42): in forced CCM (valley I_out − ΔI/2 < 0) the low side
+        // turns off hard at |I_out − ΔI/2|, which falls as I_out rises. So the low-side
+        // switching loss is non-increasing in I_out, and the total is monotone only while the
+        // valley is ≥ 0 (low side fully soft), not in general for two different parts.
+        prop_assert!(b.low_side.switching <= a.low_side.switching, "{a:?} vs {b:?}");
+        if op.i_out >= op.i_ripple / 2.0 {
+            prop_assert!(a.total() <= b.total(), "{a:?} vs {b:?}");
+        }
     }
 
     #[test]
@@ -310,7 +317,6 @@ proptest! {
     }
 
     #[test]
-    #[ignore = "bug: #37 P1-CORE-08 B1 – buck operating point accepts ±inf fields and returns inf/NaN losses"]
     fn infinite_field_is_rejected(
         op in op_strategy(), fet in fet_strategy(), field in 0usize..5, neg in any::<bool>()
     ) {
@@ -328,7 +334,6 @@ proptest! {
     }
 
     #[test]
-    #[ignore = "bug: #37 P1-CORE-08 B2 – BuckOperatingPoint::losses does not validate MosfetParams and returns NaN/inf/negative losses"]
     fn invalid_mosfet_params_are_rejected(
         op in op_strategy(), fet in fet_strategy(), field in 0usize..6, which in 0usize..3
     ) {
@@ -351,7 +356,6 @@ proptest! {
     }
 
     #[test]
-    #[ignore = "bug: #37 P1-CORE-08 B3 – BuckOperatingPoint::losses accepts a non-finite junction temperature and returns NaN/inf"]
     fn non_finite_junction_temperature_is_rejected(
         op in op_strategy(), fet in fet_strategy(), which in 0usize..3, side in any::<bool>()
     ) {

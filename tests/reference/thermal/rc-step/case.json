@@ -2,7 +2,7 @@
   "id": "thermal/rc-step",
   "description": "Single thermal RC (R = 0.8 K/W, C = 0.025 J/K, tau = 20 ms) driven by a 50 W step at t = 0 from 25 °C: T_j(t) = T_a + P·R·(1 - exp(-t/(R·C))).",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "thermal_step_response",
   "input": {
     "power_w": 50.0,

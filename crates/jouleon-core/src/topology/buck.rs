@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::commutation::HardSwitchedCurrents;
 use crate::losses::{Losses, MosfetParams};
 use crate::{Error, Result};
 
@@ -34,7 +35,21 @@ impl BuckLosses {
 }
 
 impl BuckOperatingPoint {
+    /// Checks the operating point: all fields finite, `0 < v_out < v_in` (V), `f_sw > 0` (Hz),
+    /// `i_out ≥ 0` and `i_ripple ≥ 0` (A). Returns [`Error::InvalidParameter`] otherwise.
     pub fn validate(&self) -> Result<()> {
+        let fields = [
+            ("v_in", self.v_in),
+            ("v_out", self.v_out),
+            ("i_out", self.i_out),
+            ("i_ripple", self.i_ripple),
+            ("f_sw", self.f_sw),
+        ];
+        if let Some((name, x)) = fields.iter().find(|(_, x)| !x.is_finite()) {
+            return Err(Error::InvalidParameter(format!(
+                "buck operating point: {name} = {x} must be finite"
+            )));
+        }
         if !(self.v_in > 0.0 && self.v_out > 0.0 && self.v_out < self.v_in) {
             return Err(Error::InvalidParameter("need 0 < v_out < v_in".into()));
         }
@@ -65,9 +80,23 @@ impl BuckOperatingPoint {
 
     /// Loss calculation for the given junction temperatures (high side, low side) in °C.
     ///
-    /// The high side switches hard at the valley (turn-on) and peak (turn-off) current;
-    /// the low side switches at zero voltage (synchronous rectifier), so only conduction loss
-    /// is counted for it in this phase-0 model.
+    /// Switching losses follow the symmetric hard/soft rule of a phase leg
+    /// ([`HardSwitchedCurrents`], issue #42): the inductor current at each commutation decides
+    /// which switch commutates against V_in. With the valley I_v = I_out − ΔI/2 and the peak
+    /// I_p = I_out + ΔI/2:
+    /// - I_p > 0: high-side hard turn-off at I_p, low-side ZVS turn-on;
+    /// - I_v > 0: high-side hard turn-on at I_v, low-side turn-off into its body diode (soft);
+    /// - I_v < 0 (forced CCM): high-side ZVS turn-on, low-side hard turn-off at |I_v|.
+    ///
+    /// Energies scale linearly from the datasheet point:
+    /// P_sw = f_sw · (E_on·I_on + E_off·I_off)/I_ref · V_in/V_ref per switch.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidParameter`] for an invalid operating point ([`Self::validate`]), invalid
+    /// MOSFET parameters ([`MosfetParams::validate`]), a junction temperature that is not
+    /// finite or not above −273.15 °C, a negative R_DS(on) at that temperature
+    /// ([`MosfetParams::r_ds_on_checked`]) or a non-finite result (overflow). Never NaN.
     pub fn losses(
         &self,
         hs: &MosfetParams,
@@ -75,23 +104,61 @@ impl BuckOperatingPoint {
         t_j: (f64, f64),
     ) -> Result<BuckLosses> {
         self.validate()?;
+        check_switches(hs, ls, t_j)?;
+        let res = self.losses_unchecked(hs, ls, t_j)?;
+        let all = [
+            res.high_side.conduction,
+            res.high_side.switching,
+            res.low_side.conduction,
+            res.low_side.switching,
+        ];
+        if all.iter().all(|x| x.is_finite()) {
+            Ok(res)
+        } else {
+            Err(Error::InvalidParameter(format!(
+                "buck losses are not finite (overflow) for {self:?}: {res:?}"
+            )))
+        }
+    }
+
+    /// Loss formulas of [`Self::losses`] for already validated inputs.
+    fn losses_unchecked(
+        &self,
+        hs: &MosfetParams,
+        ls: &MosfetParams,
+        t_j: (f64, f64),
+    ) -> Result<BuckLosses> {
         let (i_hs, i_ls) = self.switch_rms_currents();
-        let i_on = (self.i_out - self.i_ripple / 2.0).max(0.0);
-        let i_off = self.i_out + self.i_ripple / 2.0;
-        let sw = self.f_sw
-            * (hs.e_on_ref * i_on / hs.i_ref + hs.e_off_ref * i_off / hs.i_ref)
-            * (self.v_in / hs.v_ref);
+        let i_valley = self.i_out - self.i_ripple / 2.0;
+        let i_peak = self.i_out + self.i_ripple / 2.0;
+        let (sw_hs, sw_ls) = HardSwitchedCurrents::from_commutation_currents(i_valley, i_peak)?
+            .mosfet_switching_losses(hs, ls, self.v_in, self.f_sw)?;
         Ok(BuckLosses {
             high_side: Losses {
                 conduction: hs.conduction_loss(i_hs, t_j.0),
-                switching: sw,
+                switching: sw_hs,
             },
             low_side: Losses {
                 conduction: ls.conduction_loss(i_ls, t_j.1),
-                switching: 0.0,
+                switching: sw_ls,
             },
         })
     }
+}
+
+/// Validates both switches and their junction temperatures (°C) for [`BuckOperatingPoint`].
+fn check_switches(hs: &MosfetParams, ls: &MosfetParams, t_j: (f64, f64)) -> Result<()> {
+    fn tag(side: &'static str) -> impl Fn(Error) -> Error {
+        move |e| match e {
+            Error::InvalidParameter(m) => Error::InvalidParameter(format!("{side} switch: {m}")),
+            other => other,
+        }
+    }
+    hs.validate().map_err(tag("high-side"))?;
+    ls.validate().map_err(tag("low-side"))?;
+    hs.r_ds_on_checked(t_j.0).map_err(tag("high-side"))?;
+    ls.r_ds_on_checked(t_j.1).map_err(tag("low-side"))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -141,6 +208,72 @@ mod tests {
         assert!((l.total() - 3.0).abs() < 1e-12);
     }
 
+    /// Generic `example-si-100v` part: E_on = 60 µJ, E_off = 40 µJ at 50 A / 50 V.
+    fn si() -> MosfetParams {
+        MosfetParams {
+            r_ds_on_25: 4e-3,
+            r_ds_on_tc: 0.007,
+            e_on_ref: 60e-6,
+            e_off_ref: 40e-6,
+            i_ref: 50.0,
+            v_ref: 50.0,
+        }
+    }
+
+    #[test]
+    fn negative_valley_low_side_turns_off_hard() {
+        // Issue #42, case topology/buck-forced-ccm-zvs: 48 V → 12 V, I = 2 A, ΔI = 8 A,
+        // 200 kHz: valley −2 A, peak 6 A.
+        let op = BuckOperatingPoint {
+            v_in: 48.0,
+            v_out: 12.0,
+            i_out: 2.0,
+            i_ripple: 8.0,
+            f_sw: 200e3,
+        };
+        let l = op.losses(&si(), &si(), (25.0, 25.0)).unwrap();
+        // HS: ZVS turn-on, hard turn-off at 6 A: 200e3 · 40 µJ · 6/50 · 48/50 = 0.9216 W.
+        assert!((l.high_side.switching - 0.9216).abs() < 1e-12);
+        // LS: hard turn-off at |−2 A|: 200e3 · 40 µJ · 2/50 · 48/50 = 0.3072 W.
+        assert!((l.low_side.switching - 0.3072).abs() < 1e-12);
+        // Conduction at 25 °C: I_L,rms² = 4 + 64/12 = 28/3 A²; LS gets (1 − D) = 0.75 of it:
+        // 7 A² · 4 mΩ = 28 mW; HS 7/3 A² · 4 mΩ = 9.3333 mW.
+        assert!((l.low_side.conduction - 0.028).abs() < 1e-15);
+        assert!((l.high_side.conduction - 0.028 / 3.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn positive_valley_low_side_switches_soft() {
+        // 48 V → 12 V, I = 20 A, ΔI = 4 A, 200 kHz: valley 18 A, peak 22 A.
+        let op = BuckOperatingPoint {
+            v_in: 48.0,
+            v_out: 12.0,
+            i_out: 20.0,
+            i_ripple: 4.0,
+            f_sw: 200e3,
+        };
+        let l = op.losses(&si(), &si(), (25.0, 25.0)).unwrap();
+        // HS: 200e3 · (60 µJ · 18 + 40 µJ · 22)/50 · 48/50 = 200e3 · 39.2 µJ · 0.96 = 7.5264 W.
+        assert!((l.high_side.switching - 7.5264).abs() < 1e-12);
+        assert_eq!(l.low_side.switching, 0.0);
+    }
+
+    #[test]
+    fn zero_valley_counts_no_turn_on_or_low_side_loss() {
+        // I = 2 A, ΔI = 4 A: valley exactly 0 A, peak 4 A at 50 V, 100 kHz.
+        let op = BuckOperatingPoint {
+            v_in: 50.0,
+            v_out: 25.0,
+            i_out: 2.0,
+            i_ripple: 4.0,
+            f_sw: 100e3,
+        };
+        let l = op.losses(&si(), &si(), (25.0, 25.0)).unwrap();
+        // HS: 100e3 · 40 µJ · 4/50 = 0.32 W.
+        assert!((l.high_side.switching - 0.32).abs() < 1e-12);
+        assert_eq!(l.low_side.switching, 0.0);
+    }
+
     #[test]
     fn invalid_operating_point() {
         let op = BuckOperatingPoint {
@@ -151,6 +284,41 @@ mod tests {
             f_sw: 1e3,
         };
         assert!(op.losses(&fet(), &fet(), (25.0, 25.0)).is_err());
+    }
+
+    #[test]
+    fn non_finite_and_out_of_range_inputs_are_errors() {
+        let op = BuckOperatingPoint {
+            v_in: 48.0,
+            v_out: 12.0,
+            i_out: 0.0,
+            i_ripple: 0.0,
+            f_sw: f64::INFINITY,
+        };
+        assert!(op.validate().is_err());
+        let op = BuckOperatingPoint { f_sw: 100e3, ..op };
+        let bad_fet = MosfetParams {
+            i_ref: 0.0,
+            ..fet()
+        };
+        assert!(op.losses(&bad_fet, &fet(), (25.0, 25.0)).is_err());
+        assert!(op.losses(&fet(), &bad_fet, (25.0, 25.0)).is_err());
+        assert!(op.losses(&fet(), &fet(), (25.0, f64::NAN)).is_err());
+        assert!(op.losses(&fet(), &fet(), (-273.15, 25.0)).is_err());
+        // 1 + 0.01 · (−150 − 25) = −0.75: R_DS(on) would be negative.
+        let tc = MosfetParams {
+            r_ds_on_tc: 0.01,
+            ..fet()
+        };
+        assert!(op.losses(&tc, &tc, (-150.0, 25.0)).is_err());
+        // Finite but overflowing input gives an error, not inf.
+        let huge = BuckOperatingPoint {
+            v_in: 1e308,
+            v_out: 1e307,
+            i_out: 1e300,
+            ..op
+        };
+        assert!(huge.losses(&fet(), &fet(), (25.0, 25.0)).is_err());
     }
 }
 
@@ -169,6 +337,15 @@ impl BuckOperatingPoint {
     ///
     /// Each switch has its own thermal path to ambient (`r_th_ja` in K/W), e.g. its own
     /// heatsink. Coupling through a shared heatsink follows with the thermal network solver.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidParameter`] for the input errors of [`Self::losses`], a thermal
+    /// resistance that is not finite and `≥ 0` K/W, or an ambient temperature that is not
+    /// finite and above −273.15 °C (both checked by [`solve_junction_temperature`]);
+    /// [`Error::NoConvergence`] for thermal runaway.
+    ///
+    /// [`solve_junction_temperature`]: crate::coupling::solve_junction_temperature
     pub fn losses_coupled(
         &self,
         hs: &MosfetParams,
@@ -176,8 +353,11 @@ impl BuckOperatingPoint {
         r_th_ja: (f64, f64),
         t_ambient: f64,
     ) -> Result<BuckThermalResult> {
-        use crate::coupling::solve_junction_temperature;
+        use crate::coupling::{check_thermal_inputs, solve_junction_temperature};
         self.validate()?;
+        check_thermal_inputs(r_th_ja.0, t_ambient)?;
+        check_thermal_inputs(r_th_ja.1, t_ambient)?;
+        check_switches(hs, ls, (t_ambient, t_ambient))?;
         let hs_res = solve_junction_temperature(
             |t| {
                 self.losses(hs, ls, (t, 25.0))
@@ -234,5 +414,36 @@ mod coupled_tests {
         assert!((r.t_j_high_side - (40.0 + 5.0 * r.losses.high_side.total())).abs() < 1e-4);
         assert!((r.t_j_low_side - (40.0 + 5.0 * r.losses.low_side.total())).abs() < 1e-4);
         assert!(r.t_j_high_side > r.t_j_low_side);
+    }
+
+    #[test]
+    fn coupled_rejects_invalid_thermal_inputs() {
+        let fet = MosfetParams {
+            r_ds_on_25: 0.01,
+            r_ds_on_tc: 0.005,
+            e_on_ref: 10e-6,
+            e_off_ref: 10e-6,
+            i_ref: 10.0,
+            v_ref: 48.0,
+        };
+        let op = BuckOperatingPoint {
+            v_in: 48.0,
+            v_out: 24.0,
+            i_out: 10.0,
+            i_ripple: 2.0,
+            f_sw: 100e3,
+        };
+        for (r, t_a) in [
+            ((-1.0, 1.0), 40.0),
+            ((1.0, -1.0), 40.0),
+            ((f64::INFINITY, 1.0), 40.0),
+            ((1.0, 1.0), -300.0),
+        ] {
+            let res = op.losses_coupled(&fet, &fet, r, t_a);
+            assert!(
+                matches!(res, Err(Error::InvalidParameter(_))),
+                "{r:?} {t_a}"
+            );
+        }
     }
 }
