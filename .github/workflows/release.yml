@@ -1,0 +1,145 @@
+# Desktop packages (P2-INT-05). Runs only on release tags and by hand, never on push or
+# pull_request, to save Actions minutes. Flutter, Rust and the Linux toolchain are set up like
+# the `flutter` job in ci.yml; Cargokit builds crates/jouleon-ffi in release mode during
+# `flutter build`. Packaging lives in scripts/package/ so it can be run locally as well.
+#
+# Output: jouleon-<version>-linux-x64.tar.gz, jouleon-<version>-windows-x64.zip and
+# jouleon-<version>-macos.dmg (unsigned, not notarised) as workflow artifacts; on a `v*` tag
+# also attached to a draft GitHub release. Signing and notarisation are a follow-up.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  linux:
+    name: Linux (tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # On a tag the tag must match `version:` in app/pubspec.yaml.
+      - name: Version
+        id: version
+        run: echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Linux desktop toolchain (+ xvfb for the smoke test)
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb libgl1-mesa-dri
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter build linux --release
+      - name: Smoke test (starts under xvfb and stays alive)
+        run: scripts/package/smoke-linux.sh
+      - name: Package
+        run: scripts/package/package.sh linux dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-linux-x64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows (zip)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter build windows --release
+      - name: Package
+        run: scripts/package/package.sh windows dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-windows-x64
+          path: dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS (dmg, unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
+      # The release build is universal (arm64 + x86_64); Cargokit builds the Rust library for both.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter build macos --release
+      - name: Package
+        run: scripts/package/package.sh macos dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  draft-release:
+    name: Draft GitHub release
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      # A draft is invisible to the public until Lukas publishes it. Re-runs replace the files.
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --draft --verify-tag --generate-notes --title "Jouleon $TAG"
+          fi

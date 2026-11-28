@@ -60,6 +60,35 @@ python -c "import jouleon; print(jouleon.buck_losses(48, 12, 20, 200e3, i_ripple
 Siehe [app/README.md](../app/README.md). Die Plattform-Ordner und der generierte
 Brücken-Code entstehen einmalig mit `flutter create` und `flutter_rust_bridge_codegen`.
 
+### Desktop-Pakete
+
+Der Workflow `.github/workflows/release.yml` baut die Desktop-Pakete. Er läuft nur bei einem
+Tag `v*` (z. B. `v0.1.0`) oder von Hand (Actions → Release → *Run workflow*), nicht bei Push
+oder Pull Request. Die Pakete liegen danach als Artefakte am Workflow-Lauf; bei einem Tag hängt
+er sie zusätzlich an einen **Entwurf** eines GitHub-Release, den Lukas von Hand veröffentlicht.
+Der Tag muss zu `version:` in `app/pubspec.yaml` passen, sonst bricht der Lauf ab.
+
+Lokal (jeweils auf dem Zielbetriebssystem, Voraussetzungen wie in `app/README.md`):
+
+```bash
+cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. windows / macos
+scripts/package/smoke-linux.sh          # nur Linux: startet die App unter xvfb-run (Paket xvfb)
+scripts/package/package.sh linux        # bzw. windows (Git Bash) / macos
+```
+
+Ergebnis in `app/build/dist/`:
+
+| Plattform | Datei | Inhalt |
+|-----------|-------|--------|
+| Linux | `jouleon-<version>-linux-x64.tar.gz` | Bundle-Ordner, Start mit `./jouleon` (braucht GTK 3) |
+| Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `jouleon.exe` und `jouleon_ffi.dll` |
+| macOS | `jouleon-<version>-macos.dmg` | `jouleon.app` (universal) zum Ziehen nach *Programme* |
+
+Die Pakete sind **nicht signiert und nicht notarisiert**: Windows SmartScreen und macOS
+Gatekeeper warnen beim ersten Start (macOS: Rechtsklick → *Öffnen*). Signieren (Windows
+Authenticode, Apple Developer ID) und Notarisieren sind eine eigene Folgeaufgabe und brauchen
+Lukas' Zertifikate als Repository-Secrets. Ein AppImage für Linux ist ebenfalls eine Folgeaufgabe.
+
 ## Arbeit mit mehreren Agenten
 
 Regeln für Coding-Agenten stehen in [AGENTS.md](../AGENTS.md) (Claude Code liest sie über
