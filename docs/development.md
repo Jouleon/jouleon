@@ -50,10 +50,14 @@ mit HTTP-Transport, Ressourcen und Prompts.
 ## Python
 
 ```bash
-pip install maturin
-cd crates/jouleon-py && maturin develop
-python -c "import jouleon; print(jouleon.buck_losses(48, 12, 20, 200e3, i_ripple=4))"
+pip install maturin pytest
+cd crates/jouleon-py && maturin develop --release && pytest
+python -c "import jouleon; print(jouleon.buck_losses(v_in=48, v_out=12, i_out=20, i_ripple=4, f_sw=200e3, high_side='example-si-100v', low_side='example-si-100v', r_th_case_ambient=2.0)['total_w'])"
 ```
+
+Das Paket bietet jedes Werkzeug aus `jouleon_ai::tools` als Funktion mit gleichem Namen und
+gleichen Argumenten an (`jouleon.tools()`, `jouleon.call(name, ...)`), siehe
+[crates/jouleon-py/README.md](../crates/jouleon-py/README.md).
 
 ## Flutter-App
 
