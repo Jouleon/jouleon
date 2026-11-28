@@ -30,11 +30,11 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 | `mesh-convergence-coax-c` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
 | `mesh-convergence-coax-l` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
 | `mesh-convergence-round-wire` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
-| `bar-rdc` | `field2d_current_flow` (not yet implemented) | pending | no | P5-FEM-07 (#75) |
-| `microstrip-c` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
-| `microstrip-c-narrow` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
-| `microstrip-c-wide` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
-| `coaxial-coils-m` | `field2d_extract_rl`, axisymmetric (not yet) | pending | no | P5-FEM-06 (#74) |
+| `bar-rdc` | `field2d_current_flow`, template `bar` | active | no | P5-FEM-07 (#75, PR #78) |
+| `microstrip-c` | `field2d_capacitance`, template `microstrip` | active | no | P5-FEM-07 (#75, PR #78) |
+| `microstrip-c-narrow` | `field2d_capacitance`, template `microstrip` | active | no | P5-FEM-07 (#75, PR #78) |
+| `microstrip-c-wide` | `field2d_capacitance`, template `microstrip` | active | no | P5-FEM-07 (#75, PR #78) |
+| `coaxial-coils-m` | `field2d_extract_rl`, `formulation: "axisymmetric"` | active | no | P5-FEM-06 (#74, PR #79) |
 
 ## Tools
 
@@ -46,14 +46,9 @@ Merged tools; the tool definition and full input schema is
 | `field2d_convergence` | P1 Laplace, or any field tool below | Problem form: `problem: "laplace_manufactured"`, `h` (m). Mesh form: `tool` (`field2d_capacitance` or `field2d_extract_rl`), `input` (that tool's input without `refinement`), `quantity` (JSON pointer into its result), `levels` (3–4); the tool is run with `refinement` 0 … levels − 1 (h halved exactly, circles re-sampled on the true curve) | Problem form: `l2_order`, `h1_order`. Mesh form: `observed_order`, `extrapolated` (Richardson) |
 | `field2d_capacitance` | F4 planar | `template` (`coax`, `concentric_shells`, `parallel_plate`), `geometry`, `materials` (ε_r per region), `side_boundary`, `fineness`, `refinement` | `c_matrix_f_per_m` (Maxwell matrix, F/m, conductor order as in the template) |
 | `field2d_extract_rl` | F2 (f = 0) / F3 (f > 0), planar | `template` (`coax`, `toroid_top_view` f = 0 only; `round_wire`, `tube`, `slot_conductor`, `two_wire` also f > 0), `geometry`, `materials` (`sigma` S/m, `mu_r`, `mu_r_core`, `iron`), `frequencies` (Hz), `fineness`, `refinement` | `results[k]`, one entry per frequency: `r_ohm_per_m`, `l_h_per_m` (per unit length), `l_h` (toroid, with length_z = core height) |
-
-Still proposals (the pending cases use these names; the PR that implements them may rename):
-
-| Tool or extension (proposal) | Formulation | Input | Result fields used here | Task |
-|------------------------------|-------------|-------|-------------------------|------|
-| `field2d_current_flow` | F1 planar (in-plane current, thickness = length_z) | `template`, `geometry`, `materials.sigma`, `current` (A) | `r_ohm`, `power_w` | P5-FEM-07 (#75) |
-| `field2d_capacitance`, template `microstrip` | F4 planar, open domain | as above | `c_matrix_f_per_m`, `c_air_f_per_m`, `eps_eff`, `z0_ohm` | P5-FEM-07 (#75) |
-| `field2d_extract_rl`, `"formulation": "axisymmetric"`, template `coaxial_coils` | F2 axisymmetric | as above | `l_matrix_h` (multi-coil, H) | P5-FEM-06 (#74) |
+| `field2d_current_flow` | F1 planar (in-plane current, thickness = length_z) | `template` (`bar`), `geometry`, `materials.sigma`, `current` (A), `fineness`, `refinement` | `r_ohm`, `power_w` |
+| `field2d_capacitance`, template `microstrip` | F4 planar, open domain (Robin condition on the outer arc) | `geometry` (`width`, `height`, `strip_thickness` = 0), `materials.eps_r` | `c_matrix_f_per_m`, `c_air_f_per_m`, `eps_eff`, `z0_ohm` |
+| `field2d_extract_rl`, `"formulation": "axisymmetric"` | F2 axisymmetric (f = 0) | `template` (`coaxial_coils`), `coils` (`r_min`, `r_max`, `z_min`, `z_max` in m, `turns`), `fineness`, `refinement` | `results[k].l_matrix_h` (multi-coil, H) |
 
 Conventions the cases rely on (please keep them when renaming):
 
