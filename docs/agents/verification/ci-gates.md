@@ -15,6 +15,7 @@ What must be green before a PR merges, and what the integrator does with contrac
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
 | MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace; `rust-version = "1.88"`) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
+| Flutter app (Linux) | `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
 
 `scripts/check.sh` runs the first four locally with the same flags; `--mobile`, `--wasm` and
 `--deny` add the matching optional gates. Slow reference cases (`"slow": true`) run only in the
@@ -31,7 +32,6 @@ Extending the list is a contract change with a reason in the PR.
 | Gate | When | Note |
 |------|------|------|
 | Nightly `cargo test -- --ignored` | first slow test | slow verification, FEM convergence studies, benchmarks |
-| `flutter analyze` + `flutter test` | first app task with platform folders | needs Flutter in CI |
 | `pytest` for `jouleon-py` | phase 3 | maturin build in CI |
 
 ## Integrator duties
