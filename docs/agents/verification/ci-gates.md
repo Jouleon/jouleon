@@ -4,21 +4,30 @@ What must be green before a PR merges, and what the integrator does with contrac
 
 ## Gates on every PR (`.github/workflows/ci.yml`)
 
+To save Actions budget (macOS and Windows minutes cost a multiple of Linux minutes), a pull
+request runs only the Linux jobs: Rust tests on `ubuntu-latest`, the Android check, and the
+Linux-only gates below. Pushes to `main`, manual runs (`workflow_dispatch`) and PRs with the
+label `ci:full` also run Windows and macOS tests and the iOS check. A newer push to a PR cancels
+its running jobs. Add `ci:full` to a PR that touches platform-specific code (paths, processes,
+sockets, `app/` platform folders); a regression found on `main` is fixed in a follow-up PR.
+
 | Gate | Command | Blocks merge |
 |------|---------|--------------|
 | Format | `cargo fmt --all --check` | yes |
 | Lint | `cargo clippy --all-targets -- -D warnings` | yes |
-| Tests (Linux, Windows, macOS) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
-| Reference cases, release (Linux, Windows, macOS) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
-| Mobile type check | `cargo check --target aarch64-linux-android / aarch64-apple-ios` for core, library, ffi | yes |
-| Python bindings | `cargo clippy -p jouleon-py -- -D warnings` | yes |
+| Tests (Linux; Windows and macOS in full CI) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
+| Reference cases, release (Linux; Windows and macOS in full CI) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
+| Mobile type check | `cargo check --target aarch64-linux-android` (and `aarch64-apple-ios` in full CI) for core, library, ffi | yes |
+| Python bindings (CPython 3.15, Linux) | `cargo clippy -p jouleon-py -- -D warnings`, then `maturin build --release -m crates/jouleon-py/Cargo.toml` (maturin >=1.5,<2), install the abi3 wheel into a fresh venv, `python -m pytest crates/jouleon-py/tests` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
 | MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace; `rust-version = "1.88"`) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 | Flutter app (Linux) | `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
 
 `scripts/check.sh` runs the first four locally with the same flags; `--mobile`, `--wasm` and
-`--deny` add the matching optional gates. Slow reference cases (`"slow": true`) run only in the
+`--deny` add the matching optional gates. When a venv with maturin and pytest is active, the full
+gate also runs the Python gate (`maturin develop --release` into that venv, then pytest) and
+otherwise prints that it skipped it. Slow reference cases (`"slow": true`) run only in the
 release `jouleon check` step, see
 [reference-cases.md](reference-cases.md#slow-cases); no active case is dropped from CI.
 
@@ -32,7 +41,14 @@ Extending the list is a contract change with a reason in the PR.
 | Gate | When | Note |
 |------|------|------|
 | Nightly `cargo test -- --ignored` | first slow test | slow verification, FEM convergence studies, benchmarks |
-| `pytest` for `jouleon-py` | phase 3 | maturin build in CI |
+
+## Release workflow (`.github/workflows/release.yml`)
+
+Runs on `v*` tags and by hand, never on PRs. Besides the desktop packages it builds one abi3
+wheel (`cp315-abi3`) per platform with `PyO3/maturin-action`: Linux x86_64 (manylinux), Windows
+x86_64 and macOS universal2. Each wheel must carry the release version, is installed and passes
+`pytest crates/jouleon-py/tests` on its runner, and is attached to the draft release. Nothing is
+uploaded to PyPI.
 
 ## Integrator duties
 
