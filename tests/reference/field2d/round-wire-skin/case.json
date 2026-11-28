@@ -2,7 +2,7 @@
   "id": "field2d/round-wire-skin",
   "description": "F3 planar, copper round wire r = 1 mm with a coaxial return at 10 mm (A = 0), 1 kHz to 400 kHz (a/δ = 0.48 ... 9.6): Z'(ω) = k·J0(ka)/(2π·a·σ·J1(ka)), k = (1 - j)/δ, plus μ0/(2π)·ln(b/a).",
   "source": "closed form (Bessel solution), README.md, oracle.py (radial ODE)",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_extract_rl",
   "input": {
     "template": "round_wire",

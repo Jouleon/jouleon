@@ -2,7 +2,7 @@
   "id": "field2d/slot-conductor",
   "description": "F3 planar, copper conductor 10 mm high × 5 mm wide filling an ideal (μ → ∞) slot, 50 Hz to 4 kHz (ξ = h/δ = 1.07 ... 9.6): R_ac/R_dc = ξ·(sinh 2ξ + sin 2ξ)/(cosh 2ξ - cos 2ξ) and Field's internal-inductance factor.",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_extract_rl",
   "input": {
     "template": "slot_conductor",
