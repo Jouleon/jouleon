@@ -864,6 +864,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "jouleon-ai",
+ "jouleon-library",
  "rmcp",
  "serde_json",
  "tokio",
