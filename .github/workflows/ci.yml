@@ -31,6 +31,37 @@ jobs:
       - name: Reference cases (release, includes slow cases)
         run: cargo run --release -p jouleon-cli -- check tests/reference
 
+  flutter:
+    name: Flutter app (analyze, test, build linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Linux desktop toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      # test/buck_rust_test.dart loads target/debug/libjouleon_ffi.so.
+      - run: cargo build -p jouleon-ffi
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter analyze
+      - working-directory: app
+        run: flutter test
+      - working-directory: app
+        run: flutter build linux
+      # The committed bridge code must match api.rs.
+      - name: Bridge bindings are up to date
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+          cd app && flutter_rust_bridge_codegen generate
+          git diff --exit-code
+
   mobile-targets:
     name: Mobile build check (${{ matrix.target }})
     strategy:
