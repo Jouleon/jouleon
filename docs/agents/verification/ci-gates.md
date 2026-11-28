@@ -8,15 +8,18 @@ What must be green before a PR merges, and what the integrator does with contrac
 |------|---------|--------------|
 | Format | `cargo fmt --all --check` | yes |
 | Lint | `cargo clippy --all-targets -- -D warnings` | yes |
-| Tests (Linux, Windows, macOS) | `cargo test` (includes unit, verification and reference cases) | yes |
+| Tests (Linux, Windows, macOS) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
+| Reference cases, release (Linux, Windows, macOS) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
 | Mobile type check | `cargo check --target aarch64-linux-android / aarch64-apple-ios` for core, library, ffi | yes |
 | Python bindings | `cargo clippy -p jouleon-py -- -D warnings` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
 | MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace; `rust-version = "1.88"`) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 
-`scripts/check.sh` runs the first three locally with the same flags; `--mobile`, `--wasm` and
-`--deny` add the matching optional gates.
+`scripts/check.sh` runs the first four locally with the same flags; `--mobile`, `--wasm` and
+`--deny` add the matching optional gates. Slow reference cases (`"slow": true`) run only in the
+release `jouleon check` step, see
+[reference-cases.md](reference-cases.md#slow-cases); no active case is dropped from CI.
 
 **Licence allow-list** (`deny.toml`): MIT, Apache-2.0 (also WITH LLVM-exception), BSD-2/3-Clause,
 ISC, Zlib, Unicode-3.0. Anything else fails, in particular GPL, LGPL, AGPL and MPL. An SPDX
@@ -27,7 +30,6 @@ Extending the list is a contract change with a reason in the PR.
 
 | Gate | When | Note |
 |------|------|------|
-| `jouleon check tests/reference` | P1-VER-01 | CLI runner; same cases as the Rust test, plus a readable report |
 | Nightly `cargo test -- --ignored` | first slow test | slow verification, FEM convergence studies, benchmarks |
 | `flutter analyze` + `flutter test` | first app task with platform folders | needs Flutter in CI |
 | `pytest` for `jouleon-py` | phase 3 | maturin build in CI |
