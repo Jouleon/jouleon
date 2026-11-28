@@ -73,11 +73,24 @@ enum Command {
         /// which has no authentication, to the network.
         #[arg(long, default_value = "127.0.0.1", requires = "http")]
         bind: IpAddr,
+        /// Directory whose `*.jouleon` files are offered read-only as MCP resources
+        /// `jouleon://project/{name}` and `jouleon://project/{name}/result`.
+        #[arg(long)]
+        project_dir: Option<PathBuf>,
     },
 }
 
+/// Builds the MCP server, with the project directory if one is given.
+fn mcp_server(project_dir: Option<&Path>) -> Result<jouleon_mcp::JouleonServer, String> {
+    match project_dir {
+        None => Ok(jouleon_mcp::JouleonServer::new()),
+        Some(dir) => jouleon_mcp::JouleonServer::with_project_dir(dir)
+            .map_err(|e| format!("invalid --project-dir {}: {e}", dir.display())),
+    }
+}
+
 /// Starts the MCP server over Streamable HTTP; warns on stderr for a non-loopback bind.
-fn mcp_http(bind: IpAddr, port: u16) -> std::io::Result<()> {
+fn mcp_http(server: jouleon_mcp::JouleonServer, bind: IpAddr, port: u16) -> std::io::Result<()> {
     if !bind.is_loopback() {
         eprintln!(
             "warning: binding the MCP server to {bind}, which is not a loopback address. \
@@ -85,7 +98,7 @@ fn mcp_http(bind: IpAddr, port: u16) -> std::io::Result<()> {
              its tools. Use --bind 127.0.0.1 unless remote access is intended."
         );
     }
-    jouleon_mcp::serve_http(SocketAddr::new(bind, port))
+    jouleon_mcp::serve_http_with(server, SocketAddr::new(bind, port))
 }
 
 /// Runs `jouleon check` and returns the process exit code (0 ok, 1 check failure, 2 usage error).
@@ -152,12 +165,25 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             println!("  Total switch losses: {:.3} W", r.losses.total());
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
-        Command::Mcp { http: false, .. } => jouleon_mcp::serve_stdio()?,
         Command::Mcp {
-            http: true,
+            http,
             port,
             bind,
-        } => mcp_http(bind, port)?,
+            project_dir,
+        } => {
+            let server = match mcp_server(project_dir.as_deref()) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return Ok(ExitCode::from(2));
+                }
+            };
+            if http {
+                mcp_http(server, bind, port)?
+            } else {
+                server.run_stdio()?
+            }
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

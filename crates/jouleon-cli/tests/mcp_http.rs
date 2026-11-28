@@ -162,3 +162,42 @@ fn port_without_http_is_a_usage_error() {
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn project_dir_over_http() {
+    let base = std::env::temp_dir().join(format!("jouleon-cli-http-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../jouleon-io/tests/data/v3_buck.jouleon");
+    std::fs::copy(&fixture, base.join("buck.jouleon")).unwrap();
+    let dir = base.to_str().unwrap().to_string();
+    let (_server, _, authority) = start(&["--project-dir", &dir]);
+
+    let (_, session, _) = post(
+        &authority,
+        None,
+        &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
+            "protocolVersion":"2025-06-18","capabilities":{},
+            "clientInfo":{"name":"jouleon-e2e","version":"0"}}}),
+    );
+    let session = session.expect("no Mcp-Session-Id");
+    post(
+        &authority,
+        Some(&session),
+        &json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+    );
+    let (status, _, read) = post(
+        &authority,
+        Some(&session),
+        &json!({"jsonrpc":"2.0","id":2,"method":"resources/read",
+                "params":{"uri":"jouleon://project/buck"}}),
+    );
+    let _ = std::fs::remove_dir_all(&base);
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(
+        read["result"]["contents"][0]["text"].as_str(),
+        Some(std::fs::read_to_string(&fixture).unwrap().as_str()),
+        "{read}"
+    );
+}
