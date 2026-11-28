@@ -5,7 +5,7 @@
 #
 # Output: jouleon-<version>-linux-x64.tar.gz, jouleon-<version>-windows-x64.zip and
 # jouleon-<version>-macos.dmg (unsigned, not notarised), plus the Python wheels
-# jouleon-<version>-cp39-abi3-<platform>.whl for Linux x86_64 (manylinux), Windows x86_64 and
+# jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux), Windows x86_64 and
 # macOS universal2 (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a draft
 # GitHub release. Signing and notarisation are a follow-up. Nothing is uploaded to PyPI.
 
@@ -142,8 +142,8 @@ jobs:
       # wheel is built in a manylinux container that brings its own.
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
-      # One abi3 wheel (abi3-py39) per platform works for every CPython >= 3.9.
+          python-version: "3.15"
+      # One abi3 wheel (abi3-py315) per platform works for every CPython >= 3.15.
       - uses: PyO3/maturin-action@v1.51.0
         with:
           maturin-version: v1.16.0
@@ -155,7 +155,7 @@ jobs:
       - name: Wheel version matches the release
         run: |
           ls -l dist
-          ls dist/jouleon-${{ steps.version.outputs.version }}-cp39-abi3-*.whl
+          ls dist/jouleon-${{ steps.version.outputs.version }}-cp315-abi3-*.whl
       - name: Smoke test (install the wheel, run pytest)
         run: |
           python -m pip install pytest

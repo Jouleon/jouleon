@@ -143,15 +143,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Both ends of the abi3 range: the wheel is built for abi3-py39 and must import and
-        # pass the tests on the oldest and the newest supported CPython. actions/setup-python
-        # has no CPython 3.9 build for ubuntu-latest (26.04), so 3.9 runs on ubuntu-24.04.
-        include:
-          - python: "3.9"
-            os: ubuntu-24.04
-          - python: "3.13"
-            os: ubuntu-latest
-    runs-on: ${{ matrix.os }}
+        # The wheel is built for abi3-py315 (the only supported CPython line, Lukas 2026-11-28).
+        python: ["3.15"]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

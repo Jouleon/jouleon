@@ -18,7 +18,7 @@ sockets, `app/` platform folders); a regression found on `main` is fixed in a fo
 | Tests (Linux; Windows and macOS in full CI) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
 | Reference cases, release (Linux; Windows and macOS in full CI) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
 | Mobile type check | `cargo check --target aarch64-linux-android` (and `aarch64-apple-ios` in full CI) for core, library, ffi | yes |
-| Python bindings (CPython 3.9 and 3.13, Linux) | `cargo clippy -p jouleon-py -- -D warnings`, then `maturin build --release -m crates/jouleon-py/Cargo.toml` (maturin >=1.5,<2), install the abi3 wheel into a fresh venv, `python -m pytest crates/jouleon-py/tests` | yes |
+| Python bindings (CPython 3.15, Linux) | `cargo clippy -p jouleon-py -- -D warnings`, then `maturin build --release -m crates/jouleon-py/Cargo.toml` (maturin >=1.5,<2), install the abi3 wheel into a fresh venv, `python -m pytest crates/jouleon-py/tests` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
 | MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace; `rust-version = "1.88"`) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
@@ -45,7 +45,7 @@ Extending the list is a contract change with a reason in the PR.
 ## Release workflow (`.github/workflows/release.yml`)
 
 Runs on `v*` tags and by hand, never on PRs. Besides the desktop packages it builds one abi3
-wheel (`cp39-abi3`) per platform with `PyO3/maturin-action`: Linux x86_64 (manylinux), Windows
+wheel (`cp315-abi3`) per platform with `PyO3/maturin-action`: Linux x86_64 (manylinux), Windows
 x86_64 and macOS universal2. Each wheel must carry the release version, is installed and passes
 `pytest crates/jouleon-py/tests` on its runner, and is attached to the draft release. Nothing is
 uploaded to PyPI.
