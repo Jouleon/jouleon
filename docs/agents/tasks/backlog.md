@@ -76,7 +76,7 @@ runs one task from each of the sections A–E at the same time.
 
 | Id | Title | Role | Paths | Depends | Acceptance (short) | Status |
 |----|-------|------|-------|---------|--------------------|--------|
-| P0-APP-01 | Generate platform folders and bridge code; buck screen calls Rust | flutter-app | `app/**`, `crates/jouleon-ffi/**` | – (needs a machine with Flutter) | `flutter run -d linux` shows buck losses from Rust | ready (#19) |
+| P0-APP-01 | Generate platform folders and bridge code; buck screen calls Rust | flutter-app | `app/**`, `crates/jouleon-ffi/**` | – (Flutter 3.50.1 SDK from storage.googleapis.com works in the cloud environment) | `flutter run -d linux` shows buck losses from Rust | ready (#19) |
 | P0-APP-02 | Plot prototype: 100 000 points with Rust-side decimation | flutter-app | `app/**`, `crates/jouleon-ffi/**` | P0-APP-01 | 60 fps pan/zoom on desktop; decimation tested in Rust | blocked (#26) |
 | P0-INT-01 | `cargo deny` licence gate and WASM check for core in CI | integrator | `.github/workflows/**`, `deny.toml` | – | CI fails on a GPL dependency; core builds for wasm32 | done (#20, PR #50) |
 | P0-INT-02 | Flutter job in CI | integrator | `.github/workflows/**` | P0-APP-01 | `flutter analyze` and `flutter test` on Linux | blocked (#27) |
