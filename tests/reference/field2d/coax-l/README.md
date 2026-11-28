@@ -1,6 +1,6 @@
 # Coax inductance at DC (F2 planar)
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-03.
+Status **`active`** since P5-FEM-03 / P5-AI-03: the tool `field2d_extract_rl` runs `jouleon_fem2d::templates::coax_inductance` (F2 planar, P1, A_z with current-driven conductors, flux linkage g·A). Written as `pending` in P5-VER-01.
 
 ## Proposed tool interface
 

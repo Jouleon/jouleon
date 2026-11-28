@@ -2,7 +2,7 @@
   "id": "field2d/coax-l",
   "description": "F2 planar coax at DC: solid inner conductor (r 1 mm), gap to 3.3 mm, outer return conductor 3.3-4 mm, copper. L' = μ0/(2π)·ln(b/a) + μ0/(8π) + thick-outer term; R' = 1/(σπa²) + 1/(σπ(c²-b²)).",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_extract_rl",
   "input": {
     "template": "coax",
