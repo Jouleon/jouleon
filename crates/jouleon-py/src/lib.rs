@@ -55,10 +55,7 @@ fn to_json(obj: &Bound<'_, PyAny>, depth: usize) -> PyResult<Value> {
         let mut map = Map::new();
         for (k, v) in d.iter() {
             let key = k.cast::<PyString>().map_err(|_| {
-                PyTypeError::new_err(format!(
-                    "argument keys must be str, got {}",
-                    type_name(&k)
-                ))
+                PyTypeError::new_err(format!("argument keys must be str, got {}", type_name(&k)))
             })?;
             map.insert(key.to_cow()?.into_owned(), to_json(&v, depth + 1)?);
         }
