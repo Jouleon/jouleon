@@ -24,7 +24,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
+      # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
       - run: cargo test
+      # Every active reference case, slow ones included, in release (P0-INT-03). This is the
+      # only place where slow cases run; do not remove it without moving them elsewhere.
+      - name: Reference cases (release, includes slow cases)
+        run: cargo run --release -p jouleon-cli -- check tests/reference
 
   mobile-targets:
     name: Mobile build check (${{ matrix.target }})

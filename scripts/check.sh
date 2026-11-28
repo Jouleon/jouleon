@@ -45,13 +45,12 @@ step "cargo clippy --all-targets -D warnings"
 cargo clippy --all-targets -- -D warnings
 
 step "cargo test"
+# Debug build: reference cases marked "slow" are format-checked and reported as skipped.
 cargo test
 
-# Reference cases (tests/reference) run through the CLI once `jouleon check` exists (task P1-VER-01).
-if cargo run -q -p jouleon-cli -- --help 2>/dev/null | grep -q '^  check'; then
-  step "jouleon check tests/reference"
-  cargo run -q -p jouleon-cli -- check tests/reference
-fi
+# Every active reference case, slow ones included, once, in release (P0-INT-03).
+step "jouleon check tests/reference (release, includes slow cases)"
+cargo run -q --release -p jouleon-cli -- check tests/reference
 
 if [[ $mobile -eq 1 ]]; then
   for t in aarch64-linux-android aarch64-apple-ios; do
