@@ -165,7 +165,8 @@ impl Waveform {
     /// one-sample spikes (+1.8 V at 7 ms, −1.6 V at 13 ms) that only survive if the decimation
     /// keeps extremes. Test data, not a simulation result.
     #[flutter_rust_bridge::frb(sync)]
-    pub fn demo(n: usize) -> Waveform {
+    pub fn demo(n: u32) -> Waveform {
+        let n = n as usize;
         use std::f64::consts::TAU;
         let t_end = 20e-3; // s
         let dt = if n > 1 { t_end / (n - 1) as f64 } else { 0.0 };
@@ -183,10 +184,10 @@ impl Waveform {
         Waveform { x, y }
     }
 
-    /// Number of samples.
+    /// Number of samples (saturates at `u32::MAX`).
     #[flutter_rust_bridge::frb(sync, getter)]
-    pub fn len(&self) -> usize {
-        self.x.len()
+    pub fn len(&self) -> u32 {
+        u32::try_from(self.x.len()).unwrap_or(u32::MAX)
     }
 
     /// `true` if the waveform has no samples.
