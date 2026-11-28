@@ -1,7 +1,7 @@
 # Implementation instructions: `jouleon-fem2d`
 
-Role: `fem2d`. Owned paths: `crates/jouleon-fem2d/**` (crate does not exist yet; task P5-FEM-00
-creates it and adds it to the workspace).
+Role: `fem2d`. Owned paths: `crates/jouleon-fem2d/**` (created by P5-FEM-00; tools that call it
+live in `crates/jouleon-ai/src/tools.rs`, role `interfaces` or an additive change named in the task).
 Background: [strategy §6](../../strategy.md#6-elektrodynamische-feldsimulation-in-2d).
 
 ## Purpose
@@ -14,10 +14,15 @@ between conductors** (capacitance matrix, field strength). 3D is out of scope.
 
 ```
 geometry  ──▶  mesh  ──▶  assemble (formulation + materials + BCs)  ──▶  solve  ──▶  post
-(regions,      (CDT,       F1 current flow, F2 magnetostatic,            (faer      (R, L, C matrix,
- templates,     refine)    F3 time-harmonic, F4 electrostatic)            sparse)    losses, fields)
+(regions,      (CDT,       F1 current flow, F2 magnetostatic,            (own CSR,  (R, L, C matrix,
+ templates,     refine)    F3 time-harmonic, F4 electrostatic)            PCG/COCG)  losses, fields)
  DXF import)
 ```
+
+Status after P5-FEM-04 / P5-AI-05 (PR #71): `geometry`, `mesh`, `fe`, `sparse`, `poisson`,
+`electrostatics` (F4), `magnetostatics` (F2), `eddy` (F3), `templates`, `verification` and
+`constants` exist; F1, axisymmetric, `circuit` as a separate module, nonlinear B-H and `io` do not
+yet. Modules are named as in the crate (`sparse` is the `solve` row below).
 
 | Module | Content |
 |--------|---------|
@@ -27,21 +32,30 @@ geometry  ──▶  mesh  ──▶  assemble (formulation + materials + BCs)  
 | `fe` | P1 triangles (P2 later): shape functions, element matrices, axisymmetric weighting |
 | `formulation` | F1–F4 (then F5, F6), each as one assembler on the same mesh and DOF map |
 | `circuit` | Conductor constraints: imposed total current per conductor (Lagrange multiplier or voltage-driven with circuit equation) |
-| `solve` | `faer` sparse LU / Cholesky, real and complex (`c64`) |
+| `sparse` (solve) | Own CSR matrices, no dependency: Jacobi-preconditioned CG for the real SPD systems (Laplace, F2, F4) and Jacobi-preconditioned COCG for the complex symmetric systems K + jω·M of F3 (real and imaginary parts as separate `f64` arrays on one pattern); phasors as `num_complex::Complex64`. `faer` is not used. A direct sparse solver is an option later if iteration counts become a problem |
 | `post` | Flux linkage → L matrix; ohmic loss integral → R_ac; charge → C matrix (energy method as cross-check); field values at points; B-H Newton residuals |
 | `io` | Mesh/result export for the app (vertex + triangle arrays + scalar per vertex/element), Gmsh `.msh` v4 read/write (file format only) |
 
 ## Order of work
 
-1. P5-FEM-00: crate skeleton, geometry types, mesh from a polygon set (unit square, circle).
-2. P5-FEM-01: P1 assembly + Laplace solve, verified with a manufactured solution and O(h²) L2
+Issue and PR numbers in brackets; the backlog (`docs/agents/tasks/backlog.md`) has the current
+state.
+
+1. P5-FEM-00 (done, #18 / PR #54): crate skeleton, geometry types, CDT mesh of polygon sets.
+2. P5-FEM-01 (done, #24 / PR #59): P1 assembly + Laplace solve, manufactured solution, O(h²) L2
    convergence.
-3. P5-FEM-02: F4 electrostatics + C matrix (coax, parallel plate) → first user value.
-4. P5-FEM-03: F2 magnetostatics, linear materials, current-driven conductors (coax L, toroid L).
-5. P5-FEM-04: F3 time-harmonic, complex solve, R_ac(f) (round wire Bessel, conductor in slot).
-6. P5-FEM-05: templates for windings, busbar, PCB stack-up; δ-based mesh refinement.
-7. P5-FEM-06: nonlinear B-H (Newton with damping), axisymmetric formulation.
-8. Later: F5 transient, F6 heat conduction, coupling to the network solver.
+3. P5-FEM-02 (done, #28 / PR #65): F4 electrostatics + C matrix (coax, concentric shells, parallel
+   plate).
+4. P5-FEM-03 (done, #29 / PR #66): F2 magnetostatics, linear materials, current-driven
+   conductors (coax L, toroid top view).
+5. P5-FEM-04 (done, #31 / PR #70): F3 time-harmonic, COCG solve, R_ac(f) (round wire, tube,
+   conductor in slot, two wires).
+6. P5-FEM-05 (in progress, #72): one circle-preserving uniform refinement path for all templates.
+7. P5-FEM-06 (blocked on #72, #74): axisymmetric magnetostatics, mutual inductance of coaxial
+   coils.
+8. P5-FEM-07 (blocked on #72, #75): F1 current flow, microstrip capacitance (open domain).
+9. Later: templates for windings, busbar, PCB stack-up; δ-based mesh refinement; nonlinear B-H
+   (Newton with damping); F5 transient, F6 heat conduction, coupling to the network solver.
 
 ## Rules
 
@@ -50,7 +64,7 @@ geometry  ──▶  mesh  ──▶  assemble (formulation + materials + BCs)  
   internally (geometry in m, not mm), deterministic results, errors instead of NaN.
 - **Licences:** no Triangle, no linking of Gmsh/GetDP/Elmer (GPL). FEMM/Elmer/GetDP results may be
   used as *reference numbers* in tests, stored as plain values with the model description.
-- **Complex numbers:** `num-complex::Complex64` / `faer::c64`, phasors as peak values. State this
+- **Complex numbers:** `num_complex::Complex64`, phasors as peak values. State this
   in doc comments: losses from peak phasors carry the factor ½.
 - **Axisymmetric:** document the formulation (A_φ vs. r·A_φ) and the weighting; most bugs live
   here. Verify every axisymmetric feature against a closed form.

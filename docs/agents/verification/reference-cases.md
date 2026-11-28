@@ -41,7 +41,27 @@ tests/reference/topology/buck-48v-12v-20a-si/
 | `tool` | Name of a tool in `jouleon_ai::tools` |
 | `expected[].path` | JSON pointer (RFC 6901) into the tool result |
 | `rel_tol` / `abs_tol` | Pass if `|got − want| ≤ max(abs_tol, rel_tol·|want|)`. At least one is required. |
-| `slow` | `true` for cases over ~2 s; later run only in the nightly job |
+| `slow` | `true` for cases over ~2 s in a debug build (FEM convergence studies, fine meshes); see [Slow cases](#slow-cases) |
+
+## Slow cases
+
+A case with `"slow": true` runs in one place only: the release-mode `jouleon check tests/reference`
+(the `Rust` CI job on Linux, Windows and macOS, and `scripts/check.sh`). That run executes every
+active case, slow or not, on every PR.
+
+The runner (`jouleon_ai::reference::run_dir`) decides by build profile: **release builds run slow
+cases, debug builds skip them**. So the debug `cargo test` (`jouleon-ai` test `reference_cases`
+and `jouleon-cli` test `repository_reference_cases_pass`) still checks their format but does not
+run them, and reports each one as `SKIP <id> (slow, skipped in debug builds; …)` plus the count
+in the summary (`… skipped, N of them slow`). `jouleon check --json` gives `skip_reason`
+(`pending` or `slow`) per case and `skipped_slow` in total.
+
+To run slow cases in debug: `JOULEON_SLOW_CASES=1 cargo test -p jouleon-ai --test reference_cases`,
+or the `#[ignore]`d test `cargo test -p jouleon-ai --test reference_cases -- --ignored`.
+`JOULEON_SLOW_CASES=0` skips them in a release build.
+
+Mark a case slow when it takes more than ~2 s in a debug build. Never mark a case slow to hide a
+failure: it still runs in CI.
 
 ## Rules
 
