@@ -40,6 +40,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
 # MCP server SDK (jouleon-mcp only). Apache-2.0. Needs rustc >= 1.88, see P3-MCP-01.
-rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io"] }
+rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
+# HTTP/1.1 server for the MCP Streamable HTTP transport (jouleon-mcp only, P3-MCP-02). MIT.
+hyper = { version = "1", default-features = false, features = ["http1", "server"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+http-body-util = "0.1"
+tower-service = "0.3"
+bytes = "1"
 # Async runtime for the MCP server only; jouleon-core stays synchronous. MIT.
 tokio = { version = "1", default-features = false }
