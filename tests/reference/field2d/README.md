@@ -3,23 +3,57 @@
 Reference cases for `jouleon-fem2d` (formulations F1–F4, see
 [strategy §6](../../../docs/strategy.md) and
 [physics-validation.md](../../../docs/agents/verification/physics-validation.md#2d-field-cases)).
-All cases are **`pending`**: the crate and its tools do not exist yet. They are written test
-first, from the physics, before the implementation (task P5-VER-01).
+Written test first, from the physics, before the implementation (task P5-VER-01, PR #53). A PR
+that adds a tool switches the matching cases from `pending` to `active`; it may rename tools,
+templates and fields and update `input` and the JSON pointers, but **never the physical inputs or
+the expected values** (see [../README.md](../README.md)).
 
-## Tool and field names are proposals
+## Case status
 
-The case inputs follow the tool names of strategy §6.6 (`field2d_capacitance`,
-`field2d_extract_rl`) plus two more that the cases need (`field2d_current_flow`,
-`field2d_convergence`). The PR that adds a tool may rename tools, templates and fields and then
-updates `input` and the JSON pointers of the cases, but **never the physical inputs or the
-expected values** (see [../README.md](../README.md)). It switches the status to `active`.
+State of `main` after PR #71. Cases marked slow run only in the release-mode
+`jouleon check tests/reference` (CI and `scripts/check.sh`); the debug `cargo test` format-checks
+them and reports them as skipped (see [reference-cases.md](../../../docs/agents/verification/reference-cases.md#slow-cases)).
 
-| Tool (proposal) | Formulation | Input | Result fields used here |
-|-----------------|-------------|-------|-------------------------|
-| `field2d_current_flow` | F1 planar (in-plane current, thickness = length_z) | `template`, `geometry`, `materials.sigma`, `current` (A) | `r_ohm`, `power_w` |
-| `field2d_capacitance` | F4 planar | `template`, `geometry`, `materials` (ε_r per region), `side_boundary` | `c_matrix_f_per_m` (Maxwell matrix, F/m, conductor order as in the template), `c_air_f_per_m`, `eps_eff`, `z0_ohm` (microstrip only) |
-| `field2d_extract_rl` | F2 (f = 0) / F3 (f > 0), planar or `"formulation": "axisymmetric"` | `template`, `geometry`, `materials` (`sigma` S/m, `mu_r`), `frequencies` (Hz) | `results[k]`, one entry per frequency: `r_ohm_per_m`, `l_h_per_m` (planar, per unit length), `l_h` (planar with a given length_z), `l_matrix_h` (multi-coil) |
-| `field2d_convergence` | any | either `problem: "laplace_manufactured"` and `h`, or `tool`, `input`, `quantity` (JSON pointer into that tool's result), `levels` | `l2_order`, `h1_order`; or `observed_order`, `extrapolated` |
+| Case | Tool | Status | Slow | Activated by |
+|------|------|--------|------|--------------|
+| `laplace-manufactured` | `field2d_convergence` (problem form) | active | no | P5-AI-01 (#58, PR #59) |
+| `coax-c` | `field2d_capacitance` | active | no | P5-AI-02 (#63, PR #65) |
+| `plate-c` | `field2d_capacitance` | active | no | P5-AI-02 (#63, PR #65) |
+| `plate-c-two-layer` | `field2d_capacitance` | active | no | P5-AI-02 (#63, PR #65) |
+| `two-conductor-cmatrix` | `field2d_capacitance` | active | no | P5-AI-02 (#63, PR #65) |
+| `coax-l` | `field2d_extract_rl` (f = 0) | active | no | P5-AI-03 (#64, PR #66) |
+| `toroid-l` | `field2d_extract_rl` (f = 0) | active | no | P5-AI-03 (#64, PR #66) |
+| `round-wire-skin` | `field2d_extract_rl` (f > 0) | active | no | P5-AI-04 (#68, PR #70) |
+| `slot-conductor` | `field2d_extract_rl` (f > 0) | active | no | P5-AI-04 (#68, PR #70) |
+| `dc-limit` | `field2d_extract_rl` (f = 0 and f > 0) | active | no | P5-AI-04 (#68, PR #70) |
+| `proximity-two-wires` | `field2d_extract_rl` (f > 0) | active | **yes** | P5-AI-04 (#68, PR #70) |
+| `mesh-convergence-coax-c` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
+| `mesh-convergence-coax-l` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
+| `mesh-convergence-round-wire` | `field2d_convergence` (mesh form) | active | **yes** | P5-AI-05 (#69, PR #71) |
+| `bar-rdc` | `field2d_current_flow` (not yet implemented) | pending | no | P5-FEM-07 (#75) |
+| `microstrip-c` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
+| `microstrip-c-narrow` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
+| `microstrip-c-wide` | `field2d_capacitance`, template `microstrip` (not yet) | pending | no | P5-FEM-07 (#75) |
+| `coaxial-coils-m` | `field2d_extract_rl`, axisymmetric (not yet) | pending | no | P5-FEM-06 (#74) |
+
+## Tools
+
+Merged tools; the tool definition and full input schema is
+[`crates/jouleon-ai/src/tools.rs`](../../../crates/jouleon-ai/src/tools.rs) (the MCP contract).
+
+| Tool | Formulation | Input | Result fields used here |
+|------|-------------|-------|-------------------------|
+| `field2d_convergence` | P1 Laplace, or any field tool below | Problem form: `problem: "laplace_manufactured"`, `h` (m). Mesh form: `tool` (`field2d_capacitance` or `field2d_extract_rl`), `input` (that tool's input without `refinement`), `quantity` (JSON pointer into its result), `levels` (3–4); the tool is run with `refinement` 0 … levels − 1 (h halved exactly, circles re-sampled on the true curve) | Problem form: `l2_order`, `h1_order`. Mesh form: `observed_order`, `extrapolated` (Richardson) |
+| `field2d_capacitance` | F4 planar | `template` (`coax`, `concentric_shells`, `parallel_plate`), `geometry`, `materials` (ε_r per region), `side_boundary`, `fineness`, `refinement` | `c_matrix_f_per_m` (Maxwell matrix, F/m, conductor order as in the template) |
+| `field2d_extract_rl` | F2 (f = 0) / F3 (f > 0), planar | `template` (`coax`, `toroid_top_view` f = 0 only; `round_wire`, `tube`, `slot_conductor`, `two_wire` also f > 0), `geometry`, `materials` (`sigma` S/m, `mu_r`, `mu_r_core`, `iron`), `frequencies` (Hz), `fineness`, `refinement` | `results[k]`, one entry per frequency: `r_ohm_per_m`, `l_h_per_m` (per unit length), `l_h` (toroid, with length_z = core height) |
+
+Still proposals (the pending cases use these names; the PR that implements them may rename):
+
+| Tool or extension (proposal) | Formulation | Input | Result fields used here | Task |
+|------------------------------|-------------|-------|-------------------------|------|
+| `field2d_current_flow` | F1 planar (in-plane current, thickness = length_z) | `template`, `geometry`, `materials.sigma`, `current` (A) | `r_ohm`, `power_w` | P5-FEM-07 (#75) |
+| `field2d_capacitance`, template `microstrip` | F4 planar, open domain | as above | `c_matrix_f_per_m`, `c_air_f_per_m`, `eps_eff`, `z0_ohm` | P5-FEM-07 (#75) |
+| `field2d_extract_rl`, `"formulation": "axisymmetric"`, template `coaxial_coils` | F2 axisymmetric | as above | `l_matrix_h` (multi-coil, H) | P5-FEM-06 (#74) |
 
 Conventions the cases rely on (please keep them when renaming):
 
