@@ -1,7 +1,6 @@
 # Buck on a shared heat sink (electro-thermal steady state)
 
-Status **`pending`** (task P2-CORE-10): no `jouleon-ai` tool takes a buck on a shared heat sink
-yet; `buck_thermal` and its input fields are a proposal. Until the tool exists, the case is
+Status **`active`** (task P2-AI-06): runs through the `jouleon-ai` tool `buck_thermal`. Also
 checked by `crates/jouleon-core/tests/buck_shared_heatsink.rs` (inputs and expected values
 copied from this `case.json`) and by `oracle.py`.
 

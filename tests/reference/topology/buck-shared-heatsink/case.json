@@ -2,7 +2,7 @@
   "id": "topology/buck-shared-heatsink",
   "description": "Synchronous buck 48 V -> 12 V, 20 A, 4 A ripple, 200 kHz (as topology/buck-48v-12v-20a-si) with a temperature-independent example MOSFET (example-si-100v values, alpha = 0) and both switches on one heat sink at 40 °C ambient. T_s = T_a + R_sa·(P_hs + P_ls), T_j = T_s + (R_jc + R_cs)·P; P_out = V_out·I_out and efficiency of the switches.",
   "source": "closed form: buck RMS split and linear E_sw scaling (as topology/buck-48v-12v-20a-si) and series/parallel thermal network, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "buck_thermal",
   "input": {
     "v_in": 48,

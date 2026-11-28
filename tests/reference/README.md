@@ -23,6 +23,7 @@ Owner: the `physics-verifier` role.
 | `topology/buck-sic-reference-point` | active | `buck_losses` | P_sw = f·(E_on + E_off) at the datasheet point; D = 0.5 (SiC) |
 | `topology/buck-zero-current` | active | `buck_losses` | I = 0: all losses 0, T_j = T_a |
 | `topology/buck-forced-ccm-zvs` | active | `buck_losses` | negative valley current: ZVS turn-on, RMS with ΔI > 2I |
+| `topology/buck-shared-heatsink` | active | `buck_thermal` | both switches on one heat sink: T_s = T_a + R_sa·ΣP, T_j per branch; P_out, efficiency |
 | `topology/buck-runaway` | pending | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
 | `topology/half-bridge-dcdc-d05` | pending | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
 | `topology/half-bridge-dcdc-reverse` | pending | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
