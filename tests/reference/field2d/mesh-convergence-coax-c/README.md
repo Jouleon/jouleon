@@ -1,6 +1,6 @@
 # Mesh convergence: coax capacitance
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing tasks: P5-FEM-02 (and the convergence tool, together with P5-FEM-01).
+Status **`active`** (task P5-AI-05, issue #69): `field2d_convergence` runs the tool with `refinements` 0, 1, 2 (uniform red refinements of the default mesh, h, h/2, h/4; new vertices on the circles are moved onto the true circle, `jouleon_fem2d::templates::refine_uniform_on_circles`). Inputs and expected values are unchanged.
 
 ## Proposed tool interface
 
