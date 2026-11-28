@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="128" alt="Jouleon logo"></p>
+
 # Jouleon
 
 **Jouleon – electro-thermal loss simulation for power electronics**
