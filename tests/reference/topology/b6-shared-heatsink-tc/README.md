@@ -28,6 +28,12 @@ Record values (from `crates/jouleon-library/src/lib.rs`, `builtin_igbts`), typed
 | IGBT | 0.8 V | −1 mV/K | 10 mΩ | +0.4 %/K | E_on + E_off = 2 + 3 mJ | 1.0 | 1.4 | +0.3 %/K |
 | diode | 1.0 V | −2 mV/K | 8 mΩ | +0.2 %/K | E_rec = 1 mJ | 0.6 | 0.6 | +0.6 %/K |
 
+The record also carries sampled `e_on_table`/`e_off_table`. Neither the core B6 model nor
+`b6_thermal` reads them today (they use the scaling law). At 600 V the tables follow the same
+law between 25 and 125 °C, and T_j,IGBT here is 124.97 °C, so a later switch to the tables
+should change the IGBT switching loss only by the interpolation error; check this case if
+it moves.
+
 ## Model (what the oracle evaluates)
 
 On-state: v = V_0(T_j) + r(T_j)·i with V_0(T_j) = V_0,ref + TC_V·(T_j − T_ref) (absolute, V/K) and
