@@ -789,6 +789,7 @@ version = "0.1.0"
 dependencies = [
  "jouleon-core",
  "jouleon-fem2d",
+ "jouleon-io",
  "jouleon-library",
  "serde",
  "serde_json",
