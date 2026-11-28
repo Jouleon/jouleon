@@ -1,6 +1,6 @@
 # Mesh convergence: round-wire R_ac at 100 kHz
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-04.
+Status **`active`** (task P5-AI-05, issue #69): `field2d_convergence` runs `field2d_extract_rl` with `refinement` 0, 1, 2 (uniform refinements of the default mesh, h, h/2, h/4, boundary nodes on the true circles; F3 from P5-FEM-04). Inputs and expected values are unchanged.
 
 The input is the `round-wire-skin` model at one frequency, 100 kHz (a/δ = 4.79).
 

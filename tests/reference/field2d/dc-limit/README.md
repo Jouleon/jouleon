@@ -1,6 +1,6 @@
 # DC limit: F3 at ω → 0 equals the static solution
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-04.
+Status **`active`** since P5-FEM-04 / P5-AI-04: the tool `field2d_extract_rl` runs `jouleon_fem2d::templates::tube` at f = 0 and 1 Hz with the same formulation (F3 planar, P1, A_z with an imposed total current per solid conductor, complex COCG solve, skin-depth graded mesh). Written as `pending` in P5-VER-01. The same-mesh consistency (1e-6) is the unit test `tube_dc_limit_equals_static_solution` in `crates/jouleon-fem2d/tests/eddy_verification.rs`, which also compares f = 0 with F2.
 
 ## Proposed tool interface
 

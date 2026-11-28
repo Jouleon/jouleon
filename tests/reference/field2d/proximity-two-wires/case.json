@@ -2,7 +2,7 @@
   "id": "field2d/proximity-two-wires",
   "description": "F3 planar, two parallel copper wires r = 1 mm, centre distance 3 mm, opposite currents, open space; 10 kHz, 100 kHz, 400 kHz (a/δ = 1.5 ... 9.6): loop resistance R' of both wires (skin + proximity).",
   "source": "reference solution: exact multipole/Bessel series (field2d_oracle.two_wire_series), README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_extract_rl",
   "input": {
     "template": "two_wire",
