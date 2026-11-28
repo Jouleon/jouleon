@@ -1,6 +1,6 @@
 # Microstrip capacitance and impedance, w/h = 0.2 (F4 planar)
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing tasks: P5-FEM-02 (solver), P5-FEM-05 (PCB/microstrip template).
+Status **`active`** (P5-FEM-07). Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing tasks: P5-FEM-02 (solver), P5-FEM-05 (PCB/microstrip template).
 
 The three microstrip cases (`microstrip-c-narrow` w/h = 0.2, `microstrip-c` w/h = 1.9, about 50 Ω,
 `microstrip-c-wide` w/h = 8) span the catalogue range 0.1 ≤ w/h ≤ 10.

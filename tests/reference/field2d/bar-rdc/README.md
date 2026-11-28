@@ -1,6 +1,6 @@
 # DC resistance of a straight bar (F1)
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: the first F1 task (F1 "falls out" of the P5-FEM-01 assembly).
+Status **`active`** (P5-FEM-07). Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: the first F1 task (F1 "falls out" of the P5-FEM-01 assembly).
 
 ## Proposed tool interface
 

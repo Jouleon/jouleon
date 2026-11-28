@@ -2,7 +2,7 @@
   "id": "field2d/bar-rdc",
   "description": "F1 stationary current flow through a straight copper bar 100 mm × 10 mm × 2 mm (in-plane length × width, thickness = length_z), equipotential end faces, insulated sides: R = l/(σ·w·t), P = I²·R at 100 A.",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_current_flow",
   "input": {
     "template": "bar",
