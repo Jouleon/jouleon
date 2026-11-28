@@ -754,9 +754,9 @@ dependencies = [
 name = "jouleon-py"
 version = "0.1.0"
 dependencies = [
- "jouleon-core",
- "jouleon-library",
+ "jouleon-ai",
  "pyo3",
+ "serde_json",
 ]
 
 [[package]]
