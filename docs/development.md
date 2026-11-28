@@ -59,6 +59,8 @@ Das Paket bietet jedes Werkzeug aus `jouleon_ai::tools` als Funktion mit gleiche
 gleichen Argumenten an (`jouleon.tools()`, `jouleon.call(name, ...)`), siehe
 [crates/jouleon-py/README.md](../crates/jouleon-py/README.md).
 
+Beispiele mit Claude Code (MCP) und Python-Skripte: [examples/README.md](../examples/README.md).
+
 ## Flutter-App
 
 Siehe [app/README.md](../app/README.md). Die Plattform-Ordner und der generierte
