@@ -46,6 +46,14 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+      # flutter_rust_bridge pulls in dart-sys, whose build script compiles C, so cc-rs
+      # needs the NDK cross compiler that ubuntu-latest ships under ANDROID_NDK_LATEST_HOME.
+      - name: Use the Android NDK C compiler
+        if: matrix.target == 'aarch64-linux-android'
+        run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CC_aarch64_linux_android=$bin/aarch64-linux-android21-clang" >> "$GITHUB_ENV"
+          echo "AR_aarch64_linux_android=$bin/llvm-ar" >> "$GITHUB_ENV"
       # Type-checks the core and the Flutter bridge crate for the mobile target.
       - run: cargo check --target ${{ matrix.target }} -p jouleon-core -p jouleon-library -p jouleon-ffi
 
