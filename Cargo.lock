@@ -723,7 +723,9 @@ dependencies = [
 name = "jouleon-io"
 version = "0.1.0"
 dependencies = [
+ "jouleon-ai",
  "jouleon-core",
+ "jouleon-library",
  "serde",
  "serde_json",
 ]
