@@ -21,12 +21,12 @@ closed form of the `coax-l` case: `extrapolated` = L' = 3.0287129e-7 H/m (three-
 
 `observed_order` abs 0.2 (physics-validation.md, P1 order ± 0.2; pre-asymptotic part at the
 default mesh). `extrapolated` rel 0.1 %: after Richardson the remainder is O(h³)…O(h⁴); the
-oracle's own FEM lands within 1.5e-5 of the closed form already from a coarse start. An
+oracle's own FEM lands within 1.5e-4 of the closed form already from a coarse start. An
 extrapolated value that misses by about the size of the first-level error usually means the
 refinement did not re-sample the curved boundary (the result then converges to the polygon).
 
 ## Oracle
 
 `oracle.py` runs its own P1 solver on structured polar meshes (levels 1, 2, 4) and asserts an
-observed order within 0.1 of 2 and the extrapolated value within 5e-4 of the closed form: values 2.81515e-7, 2.97400e-7, 3.01495e-7 H/m, p = 1.956, extrapolated +1.5e-5.
+observed order within 0.1 of 2 and the extrapolated value within 5e-4 of the closed form: values 2.81515e-7, 2.97400e-7, 3.01495e-7 H/m, p = 1.956, extrapolated +1.5e-4.
 It then returns the theory value 2 and the closed form.
