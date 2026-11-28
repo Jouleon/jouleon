@@ -1,6 +1,6 @@
 # Mesh convergence: coax inductance
 
-Status **`active`** (task P5-AI-05, issue #69): `field2d_convergence` runs the tool with `refinements` 0, 1, 2 (uniform red refinements of the default mesh, h, h/2, h/4; new vertices on the circles are moved onto the true circle, `jouleon_fem2d::templates::refine_uniform_on_circles`). Inputs and expected values are unchanged.
+Status **`active`** (task P5-AI-05, issue #69): `field2d_convergence` runs the tool with `refinement` 0, 1, 2 (uniform red refinements of the default mesh, h, h/2, h/4; new vertices on the circles are moved onto the true circle, `jouleon_fem2d::templates::refine_uniform_on_circles`). Inputs and expected values are unchanged.
 
 ## Proposed tool interface
 
