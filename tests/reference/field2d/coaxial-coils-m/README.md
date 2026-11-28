@@ -1,6 +1,6 @@
 # Mutual inductance of two coaxial coils (F2 axisymmetric)
 
-Status **`pending`** (task P5-VER-01): `jouleon-fem2d` does not exist yet. Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-03 or P5-FEM-06 (axisymmetric formulation).
+Status **`active`** (P5-FEM-06). Tool and field names are proposals, see [../README.md](../README.md#tool-and-field-names-are-proposals); renaming is allowed, changing inputs or values is not. Implementing task: P5-FEM-03 or P5-FEM-06 (axisymmetric formulation).
 
 ## Proposed tool interface
 

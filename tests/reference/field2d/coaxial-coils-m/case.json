@@ -2,7 +2,7 @@
   "id": "field2d/coaxial-coils-m",
   "description": "F2 axisymmetric, two coaxial air coils with rectangular cross-sections and uniform current density (10 turns at r 10-12 mm, z -1..1 mm; 5 turns at r 14-16 mm, z 4..6 mm): mutual inductance = N1·N2 × Maxwell's filament formula averaged over both cross-sections.",
   "source": "closed form (Maxwell, elliptic integrals) with Gauss-Legendre averaging, README.md, oracle.py (Neumann integral)",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_extract_rl",
   "input": {
     "template": "coaxial_coils",
