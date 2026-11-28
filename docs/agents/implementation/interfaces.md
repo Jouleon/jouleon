@@ -45,10 +45,10 @@ the core cannot produce yet, request a core task; do not compute it here.
 
 ## `jouleon-py`
 
-- PyO3 + maturin, `abi3-py39`. Functions mirror the tools (same names, same units). Return dicts or
+- PyO3 + maturin, `abi3-py315`. Functions mirror the tools (same names, same units). Return dicts or
   small classes, not tuples.
-- Python tests in `crates/jouleon-py/tests/` (pytest) run with `maturin develop` locally; CI only
-  runs clippy for this crate until a Python job exists.
+- Python tests in `crates/jouleon-py/tests/` (pytest) run with `maturin develop` locally; the CI
+  `python` job builds the release wheel and runs them on CPython 3.15.
 
 ## Done means
 
