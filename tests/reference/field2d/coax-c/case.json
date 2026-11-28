@@ -2,7 +2,7 @@
   "id": "field2d/coax-c",
   "description": "F4 planar coaxial line, inner radius 1 mm, outer radius 3.3 mm, ε_r = 2.1: C' = 2π·ε0·ε_r/ln(b/a).",
   "source": "closed form, derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_capacitance",
   "input": {
     "template": "coax",
