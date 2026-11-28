@@ -76,8 +76,8 @@ runs one task from each of the sections A–E at the same time.
 
 | Id | Title | Role | Paths | Depends | Acceptance (short) | Status |
 |----|-------|------|-------|---------|--------------------|--------|
-| P0-APP-01 | Generate platform folders and bridge code; buck screen calls Rust | flutter-app | `app/**`, `crates/jouleon-ffi/**` | – (Flutter 3.50.1 SDK from storage.googleapis.com works in the cloud environment) | `flutter run -d linux` shows buck losses from Rust | ready (#19) |
-| P0-APP-02 | Plot prototype: 100 000 points with Rust-side decimation | flutter-app | `app/**`, `crates/jouleon-ffi/**` | P0-APP-01 | 60 fps pan/zoom on desktop; decimation tested in Rust | blocked (#26) |
+| P0-APP-01 | Generate platform folders and bridge code; buck screen calls Rust | flutter-app | `app/**`, `crates/jouleon-ffi/**` | – | `flutter run -d linux` shows buck losses from Rust | done (#19, PR #83) |
+| P0-APP-02 | Plot prototype: 100 000 points with Rust-side decimation | flutter-app | `app/**`, `crates/jouleon-ffi/**` | P0-APP-01 | 60 fps pan/zoom on desktop; decimation tested in Rust | done (#26, PR #85; GPU fps still to confirm on hardware) |
 | P0-INT-01 | `cargo deny` licence gate and WASM check for core in CI | integrator | `.github/workflows/**`, `deny.toml` | – | CI fails on a GPL dependency; core builds for wasm32 | done (#20, PR #50) |
-| P0-INT-02 | Flutter job in CI | integrator | `.github/workflows/**` | P0-APP-01 | `flutter analyze` and `flutter test` on Linux | blocked (#27) |
+| P0-INT-02 | Flutter job in CI | integrator | `.github/workflows/**` | P0-APP-01 | `flutter analyze` and `flutter test` on Linux | done (#27, PR #84) |
 | P0-INT-03 | Skip slow reference cases in the debug gate; refresh field2d case table | integrator | `crates/jouleon-ai/src/reference.rs`, `crates/jouleon-ai/tests/reference_cases.rs`, `scripts/check.sh`, `.github/workflows/ci.yml`, `tests/reference/field2d/README.md`, `docs/agents/**` | – | Slow cases run once (release `jouleon check`), CI runs every active case; check.sh faster | done (#73, PR #77) |
