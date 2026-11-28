@@ -1,5 +1,6 @@
 //! `jouleon` command line.
 
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -59,7 +60,32 @@ enum Command {
         json: bool,
     },
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
-    Mcp,
+    ///
+    /// With `--http`, serve MCP over Streamable HTTP on `http://<bind>:<port>/mcp` instead.
+    Mcp {
+        /// Serve over Streamable HTTP instead of stdio.
+        #[arg(long)]
+        http: bool,
+        /// TCP port for `--http` (0 picks a free port).
+        #[arg(long, default_value_t = jouleon_mcp::http::DEFAULT_PORT, requires = "http")]
+        port: u16,
+        /// IP address to bind for `--http`. Anything other than loopback exposes the server,
+        /// which has no authentication, to the network.
+        #[arg(long, default_value = "127.0.0.1", requires = "http")]
+        bind: IpAddr,
+    },
+}
+
+/// Starts the MCP server over Streamable HTTP; warns on stderr for a non-loopback bind.
+fn mcp_http(bind: IpAddr, port: u16) -> std::io::Result<()> {
+    if !bind.is_loopback() {
+        eprintln!(
+            "warning: binding the MCP server to {bind}, which is not a loopback address. \
+             The server has no authentication; anyone who can reach this address can call \
+             its tools. Use --bind 127.0.0.1 unless remote access is intended."
+        );
+    }
+    jouleon_mcp::serve_http(SocketAddr::new(bind, port))
 }
 
 /// Runs `jouleon check` and returns the process exit code (0 ok, 1 check failure, 2 usage error).
@@ -126,7 +152,12 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             println!("  Total switch losses: {:.3} W", r.losses.total());
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
-        Command::Mcp => jouleon_mcp::serve_stdio()?,
+        Command::Mcp { http: false, .. } => jouleon_mcp::serve_stdio()?,
+        Command::Mcp {
+            http: true,
+            port,
+            bind,
+        } => mcp_http(bind, port)?,
     }
     Ok(ExitCode::SUCCESS)
 }
