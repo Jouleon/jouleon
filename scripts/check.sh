@@ -9,6 +9,10 @@
 #                                        (needs: rustup target add wasm32-unknown-unknown)
 #   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
 #                                        sources; needs: cargo install cargo-deny --locked)
+#
+# The full gate also mirrors the CI `python` job (clippy for jouleon-py, release build into the
+# active venv, pytest) when a venv with maturin and pytest is active; otherwise it says so and
+# skips it. Setup: see crates/jouleon-py/README.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -51,6 +55,17 @@ cargo test
 # Every active reference case, slow ones included, once, in release (P0-INT-03).
 step "jouleon check tests/reference (release, includes slow cases)"
 cargo run -q --release -p jouleon-cli -- check tests/reference
+
+if [[ -n "${VIRTUAL_ENV:-}" ]] && command -v maturin >/dev/null 2>&1 \
+  && python -c "import pytest" >/dev/null 2>&1; then
+  step "cargo clippy -p jouleon-py -D warnings"
+  cargo clippy -p jouleon-py -- -D warnings
+  step "maturin develop --release + pytest (jouleon-py)"
+  maturin develop --release -q -m crates/jouleon-py/Cargo.toml
+  python -m pytest -q crates/jouleon-py/tests
+else
+  step "skipping jouleon-py pytest: no active venv with maturin and pytest (see crates/jouleon-py/README.md)"
+fi
 
 if [[ $mobile -eq 1 ]]; then
   for t in aarch64-linux-android aarch64-apple-ios; do
