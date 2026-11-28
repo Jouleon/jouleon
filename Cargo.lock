@@ -830,9 +830,12 @@ name = "jouleon-ffi"
 version = "0.1.0"
 dependencies = [
  "flutter_rust_bridge",
+ "jouleon-ai",
  "jouleon-core",
  "jouleon-io",
  "jouleon-library",
+ "jouleon-mcp",
+ "serde_json",
 ]
 
 [[package]]
