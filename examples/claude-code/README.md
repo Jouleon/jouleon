@@ -65,7 +65,7 @@ on a shared network. Details: [crates/jouleon-mcp/README.md](../../crates/jouleo
 
 ## What Claude sees
 
-- **Tools**: the 17 Jouleon tools (`list_components`, `buck_losses`, `b6_thermal`,
+- **Tools**: the 22 Jouleon tools (`list_components`, `buck_losses`, `b6_thermal`, `magnetics_losses`,
   `evaluate_project`, `field2d_extract_rl`, …). Each description states the units.
 - **Resources**: `jouleon://component/{id}`, and for each project file
   `jouleon://project/{name}` and `jouleon://project/{name}/result`. In Claude Code, type `@`
