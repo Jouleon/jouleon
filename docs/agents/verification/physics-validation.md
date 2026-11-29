@@ -45,10 +45,12 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ○ `topology/buck-zero-ripple` | ΔI = 0: I_rms,HS = I·√D | closed form |
 | ○ `topology/buck-runaway` | R_th·P_c0·α ≥ 1 → error, not a number | tool error |
 | ○ `topology/half-bridge-m0` | Symmetric half bridge: equal device losses | symmetry |
-| ○ `topology/b6-spwm-igbt` | IGBT/diode conduction, sine PWM: P_T = U_CE0·Î·(1/(2π) + m·cosφ/8) + r_CE·Î²·(1/8 + m·cosφ/(3π)); P_D = U_F0·Î·(1/(2π) − m·cosφ/8) + r_F·Î²·(1/8 − m·cosφ/(3π)); switching P_T,sw = f_sw·(E_on+E_off)·(Î/(π·I_ref))·(U_dc/U_ref) | standard application-note formulas |
-| ○ `losses/steinmetz-ige-sine` | iGSE with sinusoidal B equals the original Steinmetz equation P_v = k·f^α·B̂^β | identity |
-| ○ `losses/dowell-foil` | Winding factor F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ), φ1 = Δ·(sinh 2Δ + sin 2Δ)/(cosh 2Δ − cos 2Δ), φ2 = Δ·(sinh Δ − sin Δ)/(cosh Δ + cos Δ) | Dowell 1966 |
-| ○ `losses/copper-tc` | ρ(T) = ρ20·(1 + 0.00393·(T − 20 °C)) for copper | material data |
+| ✓ `topology/b6-spwm-igbt` | IGBT/diode conduction, sine PWM: P_T = U_CE0·Î·(1/(2π) + m·cosφ/8) + r_CE·Î²·(1/8 + m·cosφ/(3π)); P_D = U_F0·Î·(1/(2π) − m·cosφ/8) + r_F·Î²·(1/8 − m·cosφ/(3π)); switching P_T,sw = f_sw·(E_on+E_off)·(Î/(π·I_ref))·(U_dc/U_ref) | standard application-note formulas; diode recovery read as `reverse_recovery_w` (also `b6-shared-heatsink*`) |
+| ✓ `losses/steinmetz-ige-sine` | iGSE with sinusoidal B equals the original Steinmetz equation P_v = k·f^α·B̂^β; k_i = k/((2π)^(α−1)·∫|cos θ|^α·2^(β−α) dθ), rel 1e-9 | identity, Venkatachalam 2002 |
+| ✓ `losses/igse-triangle` | Piecewise-linear iGSE, triangle B with duty D: P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α)), rel 1e-9 | Venkatachalam 2002 |
+| ✓ `losses/dowell-foil` | Winding factor F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ), φ1 = Δ·(sinh 2Δ + sin 2Δ)/(cosh 2Δ − cos 2Δ), φ2 = Δ·(sinh Δ − sin Δ)/(cosh Δ + cos Δ); m = 4, Δ = 1e-3 … 3, rel 1e-8 (μ0 choice) | Dowell 1966 |
+| ✓ `losses/copper-tc` | ρ(T) = ρ20·(1 + 0.00393·(T − 20 °C)) for copper, ρ20 = 1/58 Ω·mm²/m; 120 °C, rel 1e-9 | material data, IEC 60028 |
+| ✓ `losses/winding-harmonic-triangle` | P_cu = I_dc²·R_dc + Σ I_n,rms²·R_dc·F_R(n·f) for a buck triangle (I_n from the closed-form Fourier series), F_R ∝ √f above a corner; infinite series via Hurwitz zeta, tolerance from the remainder bound of 32 harmonics | closed form |
 
 ### Thermal
 
@@ -92,6 +94,7 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ○ `field2d/dc-limit` | F3 vs. F2 | F3 at ω → 0 equals F2 (L) and F1 (R) | consistency |
 | ○ `field2d/proximity-two-wires` | F3 | Two parallel wires vs. FEMM reference model (stored numbers) | reference solver |
 | ○ `field2d/mesh-convergence` | all | R_ac, L, C converge at the expected order under uniform refinement | theory |
+| ✓ `field2d/round-wire-copper-loss` | F3 → loss model | R_ac(f) sweep of a round wire at 12 harmonics of 100 kHz (a/δ ≤ 8.3) → harmonic copper loss of a buck triangle current, rel 1 % | Bessel solution + Fourier series |
 
 Material constants for all cases: μ0 = 4π·10⁻⁷ H/m (use the CODATA value 1.25663706212e-6 and
 say which one), ε0 = 8.8541878128e-12 F/m, copper σ20 = 5.8e7 S/m unless the case states otherwise.
