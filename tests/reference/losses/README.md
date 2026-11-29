@@ -124,7 +124,7 @@ value depends on them except where noted):
 ## Steinmetz fit-range warning (BETA-CORE-01)
 
 Cases `losses/steinmetz-fit-range-inside`, `-b-outside`, `-f-outside` (BETA-VER-01, #148),
-`pending` until #146/#149. A Steinmetz fit is only valid inside the frequency and flux-density
+`active` since #149. A Steinmetz fit is only valid inside the frequency and flux-density
 range of the loss curves it was fitted to; outside it Jouleon returns the extrapolated value
 and a warning (#146 scope 3), never a silent extrapolation or an error.
 

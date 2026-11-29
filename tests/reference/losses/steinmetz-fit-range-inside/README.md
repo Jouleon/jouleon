@@ -1,6 +1,6 @@
 # Steinmetz fit range: operating point inside, no warning
 
-Status **`pending`** until BETA-CORE-01 (#146, scope 3) and BETA-AI-01 (#149). Companion cases:
+Status **`active`** since BETA-AI-01 (#149) (BETA-CORE-01 #146, scope 3). Companion cases:
 [`steinmetz-fit-range-b-outside`](../steinmetz-fit-range-b-outside/),
 [`steinmetz-fit-range-f-outside`](../steinmetz-fit-range-f-outside/). Shared interface and
 derivation: [`../README.md`](../README.md#steinmetz-fit-range-warning-beta-core-01).

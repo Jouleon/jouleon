@@ -2,7 +2,7 @@
   "id": "transient/buck-mode3-inductor-ccm",
   "description": "Mode 3 buck of transient/buck-mode1-vs-mode3 (48 V, D = 0.25, 200 kHz, L = 11.25 µH, ΔI = 4 A) with a 5 A current sink (CCM, ΔI/2 = 2 A < 5 A) and an inductor (N = 10, A_e = 50 mm², V_e = 3 cm³, Steinmetz k = 1.5, α = 1.4, β = 2.5; R_dc,20 = 3 mΩ, Dowell m = 4, h = 0.3 mm, η = 0.8; R_th = 15 K/W to 40 °C): core loss from the simulated flux and winding loss from the spectrum of the simulated current = the analytic triangle model within 1 %.",
   "source": "closed form: iGSE triangle (Venkatachalam 2002), triangle Fourier series, Dowell 1966 with ρ(T), winding temperature fixed point; README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "template": "buck",

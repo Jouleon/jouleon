@@ -1,6 +1,6 @@
 # Mode-3 inductor losses from the simulated current (CCM)
 
-Status **`pending`** until BETA-CORE-01 (#146, scope 4) and BETA-AI-01 (#149). Written test
+Status **`active`** since BETA-AI-01 (#149) (BETA-CORE-01 #146, scope 4). Written test
 first in BETA-VER-01 (#148).
 
 ## Proposed interface

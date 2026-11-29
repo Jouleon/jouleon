@@ -1,6 +1,6 @@
 # Steinmetz fit range: B̂ just above the fit, warning
 
-Status **`pending`** (BETA-CORE-01 #146 scope 3, BETA-AI-01 #149). Interface and derivation:
+Status **`active`** (BETA-CORE-01 #146 scope 3, BETA-AI-01 #149). Interface and derivation:
 [`../README.md`](../README.md#steinmetz-fit-range-warning-beta-core-01).
 
 Library material `example-ferrite` (proposed input `core.material`; generic example values,

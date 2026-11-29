@@ -29,8 +29,8 @@ Owner: the `physics-verifier` role.
 | `topology/buck-runaway` | pending | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
 | `topology/half-bridge-dcdc-d05` | pending | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
 | `topology/half-bridge-dcdc-reverse` | pending | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
-| `topology/buck-ripple-from-l` | pending | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
-| `topology/buck-ripple-from-l-inconsistent` | pending | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
+| `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
+| `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | pending | `thermal_impedance` | Z_th(t) of a Foster network, limits |
@@ -46,7 +46,7 @@ Owner: the `physics-verifier` role.
 | `transient/half-bridge-ss` | pending | `periodic_steady_state` | half bridge, R-L load to the midpoint: switch avg/RMS = triangle forms |
 | `transient/energy-balance` | pending | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
 | `transient/buck-mode1-vs-mode3` | pending | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
-| `transient/buck-mode3-inductor-ccm` | pending | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
+| `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
 | `field2d/laplace-manufactured` | pending | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
 | `field2d/bar-rdc` | pending | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
 | `field2d/coax-c` | pending | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
@@ -74,9 +74,9 @@ Owner: the `physics-verifier` role.
 | `losses/dowell-foil` | pending | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |
 | `losses/copper-tc` | pending | `magnetics_losses` | R(T) with IEC 60028 copper, 120 °C |
 | `losses/dowell-foil-hot` | active | `magnetics_losses` | Dowell F_R at 100 °C with ρ(T) in δ (F_R(100 kHz) = 1.836, not 2.424) |
-| `losses/steinmetz-fit-range-inside` | pending | `magnetics_losses` | Steinmetz value inside the fit range, no warning (`expect_warnings: []`) |
-| `losses/steinmetz-fit-range-b-outside` | pending | `magnetics_losses` | B̂ above the fit range: value plus a fit-range warning |
-| `losses/steinmetz-fit-range-f-outside` | pending | `magnetics_losses` | f above the fit range: value plus a fit-range warning |
+| `losses/steinmetz-fit-range-inside` | active | `magnetics_losses` | Steinmetz value inside the fit range, no warning (`expect_warnings: []`) |
+| `losses/steinmetz-fit-range-b-outside` | active | `magnetics_losses` | B̂ above the fit range: value plus a fit-range warning |
+| `losses/steinmetz-fit-range-f-outside` | active | `magnetics_losses` | f above the fit range: value plus a fit-range warning |
 | `losses/winding-harmonic-triangle` | pending | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
 | `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency |
 | `examples/half-bridge` | active | `evaluate_project` | example project: SiC half bridge |
@@ -113,9 +113,9 @@ Some physics must produce an error instead of a number (thermal runaway). Such c
 so these cases are `pending`; proposed rule for the runner: the case passes if and only if the
 tool returns an error.
 
-## Expected warnings (`expect_warnings`, proposal for BETA-AI-01)
+## Expected warnings (`expect_warnings`)
 
 `"expect_warnings": ["fit range"]` lists substrings that must each occur in some entry of the
 result's `/warnings` (list of strings); `[]` requires `/warnings` to be empty or absent. The
-numeric `expected` values are checked as usual. Used by `losses/steinmetz-fit-range-*`
-(pending until the runner supports the key).
+numeric `expected` values are checked as usual. Used by `losses/steinmetz-fit-range-*`;
+implemented in `jouleon_ai::reference` (BETA-AI-01).
