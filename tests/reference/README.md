@@ -13,6 +13,7 @@ Owner: the `physics-verifier` role.
 | `thermal/` | Z_th, Foster/Cauer, thermal networks |
 | `transient/` | Phase 4 circuit simulation |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
+| `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
 
 ## Cases
 
@@ -27,7 +28,7 @@ Owner: the `physics-verifier` role.
 | `topology/buck-runaway` | pending | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
 | `topology/half-bridge-dcdc-d05` | pending | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
 | `topology/half-bridge-dcdc-reverse` | pending | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
-| `topology/b6-spwm-igbt` | pending | `b6_losses` | IGBT/diode application-note formulas |
+| `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | pending | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | pending | `thermal_step_response` | single RC step response |
@@ -61,11 +62,19 @@ Owner: the `physics-verifier` role.
 | `field2d/mesh-convergence-coax-c` | pending | `field2d_convergence` | order 2 and Richardson value of coax C' |
 | `field2d/mesh-convergence-coax-l` | pending | `field2d_convergence` | order 2 and Richardson value of coax L' |
 | `field2d/mesh-convergence-round-wire` | pending | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
+| `field2d/round-wire-copper-loss` | pending | `field2d_rac_sweep` | F3 R_ac(f) at 12 harmonics → harmonic copper loss of a buck triangle current, rel 1 % (slow) |
+| `losses/steinmetz-ige-sine` | pending | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
+| `losses/igse-triangle` | pending | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
+| `losses/dowell-foil` | pending | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |
+| `losses/copper-tc` | pending | `magnetics_losses` | R(T) with IEC 60028 copper, 120 °C |
+| `losses/winding-harmonic-triangle` | pending | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).
 The 2D field cases, their proposed tools and shared conventions are described in
 [`field2d/README.md`](field2d/README.md).
+The magnetics loss cases and the proposed tools `magnetics_losses` and `field2d_rac_sweep` are
+described in [`losses/README.md`](losses/README.md).
 
 Tool names and fields of pending cases are proposals written before the tools exist. The PR that
 adds a tool may rename fields (and then updates `input` and the JSON pointers of the case), but
@@ -79,7 +88,9 @@ Shared helpers: `oracle_util.py` (load, compare, report), `topology/buck_oracle.
 first principles), `thermal/thermal_oracle.py` (state-space step responses, exact Foster→Cauer,
 nodal solve), `transient/transient_oracle.py` (solve_ivp, exact periodic steady state of
 piecewise-linear converters), `field2d/field2d_oracle.py` (field closed forms, radial/1D diffusion ODEs, microstrip
-method of moments, two-wire series solution, a small P1 FEM for convergence checks). Run one with `python3 tests/reference/<id>/oracle.py`; packages:
+method of moments, two-wire series solution, a small P1 FEM for convergence checks),
+`losses/magnetics_oracle.py` (iGSE by quadrature, Dowell by a 1D diffusion ODE, triangle
+spectrum by Fourier quadrature, Hurwitz-zeta series). Run one with `python3 tests/reference/<id>/oracle.py`; packages:
 `pip install numpy scipy` (pinned versions follow with `tests/oracle/requirements.txt`).
 
 ## Expected errors (`expect_error`, proposal)

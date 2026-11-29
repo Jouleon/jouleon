@@ -123,8 +123,12 @@ def steady_state(inp: dict, device: dict) -> dict:
     rise = inv[:, :n] @ p
     t = t_a + rise
     assert np.max(np.abs(t[:n] - t_j)) < 1e-9
+    # IGBTs (0..5): switching_w = E_on + E_off, reverse_recovery_w = 0; diodes (6..11): the
+    # recovery loss is reverse_recovery_w (switching_w is the deprecated alias).
     devices = [
-        {"conduction_w": c, "switching_w": s, "t_j_c": t[k], "t_case_c": t[n + k]}
+        {"conduction_w": c, "switching_w": s, "reverse_recovery_w": 0.0, "t_j_c": t[k], "t_case_c": t[n + k]}
+        if k < 6
+        else {"conduction_w": c, "reverse_recovery_w": s, "t_j_c": t[k], "t_case_c": t[n + k]}
         for k, (c, s) in enumerate(per)
     ]
     return {

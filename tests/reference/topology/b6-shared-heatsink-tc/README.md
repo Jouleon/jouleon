@@ -67,6 +67,10 @@ All six IGBTs (and all six diodes) still see the same losses by the symmetry of 
 upper/lower swap within a class cannot be detected with this tool, whose thermal paths are per
 class.
 
+Loss fields per device: IGBTs `switching_w` (E_on + E_off) and `reverse_recovery_w` = 0; diodes
+`reverse_recovery_w` (E_rec). The case reads the diode recovery loss under `reverse_recovery_w`;
+the deprecated diode alias `switching_w` (removed after one release, P4-AI-01, #132) is not used.
+
 ## Tolerance
 
 rel 1e-6. The core stops its fixed point when the residual max|T_a + Z·P(T_j) − T_j| < 1e-6 K;

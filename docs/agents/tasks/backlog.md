@@ -95,3 +95,17 @@ runs one task from each of the sections A–E at the same time.
 | P4-IO-01 | Project schema v4 with simulation mode; SPICE netlist subset import | library-io | `crates/jouleon-io/**` | P4-CORE-04 | v3 → v4 migration round-trips; imported RC netlist = `transient/rc-step` | blocked (#124) |
 | P4-APP-01 | App: mode selector and waveform view (switching/shooting simulation) | flutter-app | `app/**`, `crates/jouleon-ffi/**` (additive) | P4-IO-01, P4-AI-01 | Widget tests; ffi mode-3 buck losses = core call | blocked (#125) |
 | P4-VER-02 | Independent validation of modes 2/3: proptests and mode cross-check | test-engineer | `crates/jouleon-core/tests/circuit_props*.rs`, `tests/reference/transient/**` (new cross-check cases) | P4-CORE-04 | Each found bug has a regression test and an issue; proptests < 60 s in debug | blocked (#126) |
+
+## H. Phase 4/5 rest (milestone v0.2.0-alpha "Phase 4/5 abrunden")
+
+Follow-ups collected in #132 and the phase-5 coupling of magnetics losses to the FEM.
+
+| Id | Title | Role | Paths | Depends | Acceptance (short) | Status |
+|----|-------|------|-------|---------|--------------------|--------|
+| P4-CORE-05 | Phase-4 core follow-ups: cancel/progress hook, decimation and ringdown in core, DC start, loss breakdown | core-solver | `crates/jouleon-core/src/circuit/**`, `crates/jouleon-ai/src/tools/measure.rs`, `crates/jouleon-ai/src/tools.rs` (internals), `crates/jouleon-ffi/src/**` except `api.rs` signatures | – | see issue | ready (#134) |
+| P5-CORE-01 | Magnetics loss models: iGSE core loss, winding loss from R_ac(f), Dowell | core-solver | `crates/jouleon-core/src/losses/magnetics.rs` (new), `losses/mod.rs`, `topology/buck.rs` (additive), `lib.rs` (additive) | – | iGSE sine = Steinmetz (rel 1e-9); Dowell F_R → 1 at Δ = 1e-3; triangle Fourier series within its bound; F_R ≡ 1 gives I_rms²·R_dc | ready (#135) |
+| P5-VER-02 | Reference cases for magnetics losses and FEM coupling; oracle re-run on Python 3.15 | physics-verifier | `tests/reference/losses/**`, `tests/reference/field2d/round-wire-copper-loss/**`, `tests/reference/topology/b6-*/**`, `tests/oracle/**`, `physics-validation.md` (rows), this section | – | Cases pending with derivations and oracles; b6 cases on `reverse_recovery_w`; `run_all.py` passes on 3.15 | in progress (#136) |
+| P5-FEM-09 | Field maps, R_ac(f) sweep, winding/busbar templates | fem2d | `crates/jouleon-fem2d/**` | – | FieldMap |J| vs. Bessel within 2 %; foil F_R vs. Dowell within 3 %; `rac_sweep` F_R → 1 at f → 0 | ready (#137) |
+| P5-IO-02 | Project schema v5: inductor with winding/core data, simulation folded into Project | library-io | `crates/jouleon-io/**`, `crates/jouleon-library/**` (generic example magnetic material) | P5-CORE-01 | see issue | blocked (#138) |
+| P5-AI-06 | Tools `magnetics_losses`, `field2d_rac_sweep`, `field2d_field_map`; activate cases | interfaces | `crates/jouleon-ai/**` (additive), `crates/jouleon-mcp/**`, `crates/jouleon-cli/**`, `crates/jouleon-py/**`, `examples/**`, `tests/reference/{losses,field2d}/**` (status) | P5-CORE-01, P5-FEM-09, P5-VER-02 | All P5-VER-02 cases active and passing | blocked (#139) |
+| P5-APP-02 | Field page with field images, R_ac(f) into the project inductor, real cancel | flutter-app | `app/**`, `crates/jouleon-ffi/**` (`api.rs` additive) | P4-CORE-05, P5-FEM-09, P5-IO-02 | see issue | blocked (#140) |

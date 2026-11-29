@@ -21,7 +21,10 @@ no real datasheet; IGBT library records follow in P1-LIB-02):
 | `i_ref`, `v_ref` | 150, 600 | A, V |
 
 Result, per device (one IGBT, one diode; all six of each are equal by symmetry):
-`/igbt/{conduction_w, switching_w}`, `/diode/{conduction_w, switching_w}`, `/total_w` = 6·(sum).
+`/igbt/{conduction_w, switching_w}`, `/diode/{conduction_w, reverse_recovery_w}`, `/total_w` = 6·(sum).
+The diode recovery loss is checked under `reverse_recovery_w` (the name of `evaluate_project`);
+the tool still repeats it as `switching_w`, a deprecated alias that is removed after one release
+(P4-AI-01, #132), so the case does not use it.
 
 ## Input
 

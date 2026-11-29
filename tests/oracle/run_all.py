@@ -23,9 +23,21 @@ def oracles() -> list[Path]:
     return own + per_case
 
 
+def versions() -> str:
+    """NumPy and SciPy versions of the interpreter that runs the oracles (for the record)."""
+    out = []
+    for name in ("numpy", "scipy"):
+        try:
+            out.append(f"{name} {__import__(name).__version__}")
+        except ImportError:
+            out.append(f"{name} missing")
+    return ", ".join(out)
+
+
 def main() -> int:
     failed = []
     scripts = oracles()
+    print(f"python {sys.version.split()[0]} ({sys.implementation.name}), {versions()}", flush=True)
     for script in scripts:
         rel = script.relative_to(HERE.parents[1])
         print(f"==> {rel}", flush=True)
