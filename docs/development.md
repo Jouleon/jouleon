@@ -90,9 +90,9 @@ Ergebnis in `app/build/dist/`:
 
 | Plattform | Datei | Inhalt |
 |-----------|-------|--------|
-| Linux | `jouleon-<version>-linux-x64.tar.gz` | Bundle-Ordner, Start mit `./jouleon` (braucht GTK 3) |
-| Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `jouleon.exe` und `jouleon_ffi.dll` |
-| macOS | `jouleon-<version>-macos.dmg` | `jouleon.app` (universal) zum Ziehen nach *Programme* |
+| Linux | `jouleon-<version>-linux-x64.tar.gz` | Bundle-Ordner, Start mit `./Jouleon` (braucht GTK 3) |
+| Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `Jouleon.exe` und `jouleon_ffi.dll` |
+| macOS | `jouleon-<version>-macos.dmg` | `Jouleon.app` (universal) zum Ziehen nach *Programme* |
 
 Die Pakete sind **nicht signiert und nicht notarisiert**: Windows SmartScreen und macOS
 Gatekeeper warnen beim ersten Start (macOS: Rechtsklick → *Öffnen*). Signieren (Windows

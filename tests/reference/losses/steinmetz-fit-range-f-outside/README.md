@@ -1,6 +1,6 @@
 # Steinmetz fit range: f just above the fit, warning
 
-Status **`pending`** (BETA-CORE-01 #146 scope 3, BETA-AI-01 #149). Interface and derivation:
+Status **`active`** (BETA-CORE-01 #146 scope 3, BETA-AI-01 #149). Interface and derivation:
 [`../README.md`](../README.md#steinmetz-fit-range-warning-beta-core-01).
 
 Inline Steinmetz k = 1.5 W/m³, α = 1.4, β = 2.5 with fit range f 20 … 500 kHz, B̂ 0.02 … 0.3 T

@@ -1,7 +1,7 @@
 # Buck ripple from the inductance L
 
-Status **`pending`** until BETA-CORE-01 (#146, scope 2) and BETA-AI-01 (#149) add `l` to
-`buck_losses`. Written test first in BETA-VER-01 (#148).
+Status **`active`** since BETA-AI-01 (#149): `buck_losses` takes `l` (BETA-CORE-01 #146,
+scope 2). Written test first in BETA-VER-01 (#148).
 
 ## Proposed interface
 

@@ -2,7 +2,7 @@
   "id": "topology/buck-ripple-from-l",
   "description": "Buck 48 V -> 12 V, 20 A, 200 kHz, two example-si-100v, 2 K/W, 40 °C, with the inductance L = 15 µH as input instead of i_ripple: ΔI = (V_in − V_out)·D/(L·f_sw) = 3 A, then the mode-1 losses at ΔI = 3 A.",
   "source": "closed form (CCM volt-second balance) + topology/buck_oracle.py; derivation in README.md",
-  "status": "pending",
+  "status": "active",
   "tool": "buck_losses",
   "input": {
     "v_in": 48.0,
