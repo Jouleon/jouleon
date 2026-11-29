@@ -1,0 +1,34 @@
+# Syncs the GitHub milestones with docs/roadmap/milestones.json (see docs/roadmap.md).
+# One short Linux job, only when the milestone file, its script or this workflow changes on
+# main (or by hand). It creates and updates milestones; it never deletes any.
+name: Roadmap milestones
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/roadmap/milestones.json
+      - scripts/roadmap/sync-milestones.sh
+      - .github/workflows/roadmap.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: roadmap-milestones
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync milestones
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or update milestones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/roadmap/sync-milestones.sh docs/roadmap/milestones.json

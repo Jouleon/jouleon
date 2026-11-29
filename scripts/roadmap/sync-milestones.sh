@@ -25,7 +25,7 @@ jq -c '.milestones[]' "$file" | while read -r m; do
     echo "created  #$number $title"
   fi
   for issue in $(jq -r '.issues[]' <<<"$m"); do
-    gh api -X PATCH "repos/$GH_REPO/issues/$issue" -F "milestone=$number" >/dev/null
+    gh api -X PATCH "repos/$GH_REPO/issues/$issue" -F "milestone=$number" </dev/null >/dev/null
     echo "         issue #$issue -> $title"
   done
 done

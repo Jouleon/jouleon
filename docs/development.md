@@ -71,7 +71,9 @@ Brücken-Code entstehen einmalig mit `flutter create` und `flutter_rust_bridge_c
 Der Workflow `.github/workflows/release.yml` baut die Desktop-Pakete. Er läuft nur bei einem
 Tag `v*` (z. B. `v0.1.0`) oder von Hand (Actions → Release → *Run workflow*), nicht bei Push
 oder Pull Request. Die Pakete liegen danach als Artefakte am Workflow-Lauf; bei einem Tag hängt
-er sie zusätzlich an einen **Entwurf** eines GitHub-Release, den Lukas von Hand veröffentlicht.
+er sie zusätzlich an ein GitHub-Release: Tags mit Pre-release-Zusatz (`v0.1.0-alpha`) werden
+sofort als Pre-release veröffentlicht, reine Versions-Tags (`v1.0.0`) als **Entwurf**, den Lukas
+von Hand veröffentlicht.
 Der Tag muss zu `version:` in `app/pubspec.yaml` passen, sonst bricht der Lauf ab. Ein
 Pre-release-Zusatz im Tag (`v0.1.0-alpha`, `v0.3.0-beta.1`) zählt dabei nicht; die Pakete tragen
 immer die pubspec-Version. Release Notes liegen unter `docs/releases/<tag>.md`.
