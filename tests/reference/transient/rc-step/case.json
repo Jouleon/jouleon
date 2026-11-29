@@ -2,7 +2,7 @@
   "id": "transient/rc-step",
   "description": "RC charging: 10 V DC source switched on at t = 0 (element initial conditions, no DC operating point), R = 1 kOhm, C = 1 uF (tau = 1 ms), v_c(0) = 0: v_c(t) = V·(1 - exp(-t/tau)), i_r(t) = V/R·exp(-t/tau), at dt_max = tau/100.",
   "source": "closed form, derivation in README.md, oracle.py (independent of the Rust implementation)",
-  "status": "pending",
+  "status": "active",
   "tool": "transient_simulate",
   "input": {
     "circuit": {

@@ -17,6 +17,8 @@ jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-mcp = { workspace = true }
 clap = { workspace = true }
+# Parses the JSON input file of `jouleon transient` (already a workspace dependency).
+serde_json = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

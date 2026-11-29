@@ -59,6 +59,22 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Circuit simulation (modes 2 and 3) from a JSON input file; prints the JSON result.
+    ///
+    /// The file holds the arguments of the tool `transient_simulate` (time-domain run of a
+    /// netlist) or, with `--periodic`, of `periodic_steady_state` (converter template); see
+    /// `jouleon mcp` / the tool schemas for the fields. All values in SI units. Exit code 0 ok,
+    /// 2 for an unreadable file or invalid input.
+    Transient {
+        /// JSON input file, `-` for stdin.
+        input: PathBuf,
+        /// Run `periodic_steady_state` instead of `transient_simulate`.
+        #[arg(long)]
+        periodic: bool,
+        /// Print compact JSON (one line) instead of pretty-printed JSON.
+        #[arg(long)]
+        compact: bool,
+    },
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
     ///
     /// With `--http`, serve MCP over Streamable HTTP on `http://<bind>:<port>/mcp` instead.
@@ -122,6 +138,49 @@ fn check(dir: &Path, json: bool) -> u8 {
     }
 }
 
+/// Runs `jouleon transient` and returns the process exit code (0 ok, 2 usage error).
+fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
+    let text = if input == Path::new("-") {
+        let mut s = String::new();
+        std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map(|_| s)
+    } else {
+        std::fs::read_to_string(input)
+    };
+    let text = match text {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("error: cannot read {}: {e}", input.display());
+            return 2;
+        }
+    };
+    let args: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("error: {} is not valid JSON: {e}", input.display());
+            return 2;
+        }
+    };
+    let tool = if periodic {
+        "periodic_steady_state"
+    } else {
+        "transient_simulate"
+    };
+    match jouleon_ai::tools::call(tool, &args) {
+        Ok(r) if compact => {
+            println!("{r}");
+            0
+        }
+        Ok(r) => {
+            println!("{r:#}");
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {tool}: {e}");
+            2
+        }
+    }
+}
+
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     match Cli::parse().command {
         Command::Components => {
@@ -165,6 +224,11 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             println!("  Total switch losses: {:.3} W", r.losses.total());
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
+        Command::Transient {
+            input,
+            periodic,
+            compact,
+        } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
         Command::Mcp {
             http,
             port,

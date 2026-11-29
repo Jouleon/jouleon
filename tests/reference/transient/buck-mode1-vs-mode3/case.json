@@ -2,7 +2,7 @@
   "id": "transient/buck-mode1-vs-mode3",
   "description": "Mode 3 vs. mode 1: periodic steady state of the buck 48 V -> 12 V (D = 0.25), 20 A current-sink load, L = 11.25 uH (Delta I = 4 A), 200 kHz, two example-si-100v with R_DS(on)(T_j), 2 K/W case-ambient, 40 °C. Losses and T_j from the waveforms agree with buck_losses of topology/buck-48v-12v-20a-si.",
   "source": "mode-1 closed form (topology/buck-48v-12v-20a-si, topology/buck_oracle.py); mode-3 route: exact piecewise-linear steady state with T_j fixed point, README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "template": "buck",

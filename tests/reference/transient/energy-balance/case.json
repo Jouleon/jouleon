@@ -2,7 +2,7 @@
   "id": "transient/energy-balance",
   "description": "Buck with switch on-resistances (10 mOhm / 8 mOhm), inductor resistance 5 mOhm and capacitor ESR 20 mOhm, 48 V, D = 0.25, 100 kHz, 1.2 Ohm load, no switching energies: per period P_in - P_out - sum of conduction losses = 0 within 1e-6·P_in, and each term equals the exact piecewise-linear steady state.",
   "source": "conservation of energy; exact piecewise-linear steady state (matrix exponential), README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "template": "buck",
