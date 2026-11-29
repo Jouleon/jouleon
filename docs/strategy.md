@@ -351,6 +351,8 @@ und KI-Assistent. Lange Simulationen sind möglich, aber nicht der Hauptanwendun
 
 ## 11. Roadmap
 
+Zeitplan mit Terminen und Meilensteinen: [roadmap.md](roadmap.md).
+
 | Phase | Ziel | Inhalt | Dauer (grob) |
 |-------|------|--------|--------------|
 | **0 – Fundament** | Technik bestätigen | Cargo-Workspace, Flutter-App mit `flutter_rust_bridge`, CI baut Windows/Linux/macOS (Android/iOS nur Build-Check), Prototyp mit großem Plot, Lizenz der Abhängigkeiten prüfen | 3–4 Wochen |

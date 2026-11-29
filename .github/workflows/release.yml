@@ -6,8 +6,9 @@
 # Output: jouleon-<version>-linux-x64.tar.gz, jouleon-<version>-windows-x64.zip and
 # jouleon-<version>-macos.dmg (unsigned, not notarised), plus the Python wheels
 # jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux), Windows x86_64 and
-# macOS universal2 (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a draft
-# GitHub release. Signing and notarisation are a follow-up. Nothing is uploaded to PyPI.
+# macOS universal2 (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub
+# release (pre-release tags published at once, plain version tags as a draft). Signing and
+# notarisation are a follow-up. Nothing is uploaded to PyPI.
 
 name: Release
 
@@ -175,12 +176,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Only for the release notes in docs/releases/<tag>.md.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/releases
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      # A draft is invisible to the public until Lukas publishes it. Re-runs replace the files.
-      - name: Create or update the draft release
+      # A tag with a pre-release suffix (v0.1.0-alpha, v0.3.0-beta.1) is published at once as a
+      # GitHub pre-release. A plain version tag (v1.0.0) becomes a draft that stays invisible
+      # until Lukas publishes it. Notes come from docs/releases/<tag>.md if it exists, otherwise
+      # GitHub generates them. Re-runs replace the files.
+      - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -190,5 +198,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --draft --verify-tag --generate-notes --title "Jouleon $TAG"
+            flags=(--verify-tag --title "Jouleon $TAG")
+            if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); else flags+=(--draft); fi
+            notes="docs/releases/$TAG.md"
+            if [[ -f "$notes" ]]; then flags+=(--notes-file "$notes"); else flags+=(--generate-notes); fi
+            gh release create "$TAG" dist/* "${flags[@]}"
           fi

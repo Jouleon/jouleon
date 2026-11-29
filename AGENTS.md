@@ -75,7 +75,7 @@ integrator role, may edit them:
 - Name physical quantities like the literature: `r_ds_on`, `t_j`, `z_th`, `f_sw`, `delta_skin`.
 - Tests live next to the code (`#[cfg(test)] mod tests`) for unit tests and in
   `crates/<crate>/tests/` for cross-module verification tests.
-- Docs and code comments in English. `docs/strategy.md` and `docs/development.md` stay German.
+- Docs and code comments in English. `docs/strategy.md`, `docs/roadmap.md` and `docs/development.md` stay German.
 
 ## Git and handoff
 
