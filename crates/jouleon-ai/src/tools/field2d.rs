@@ -14,7 +14,7 @@ use jouleon_fem2d::templates::{self, EddyCurrentModel};
 use jouleon_fem2d::FieldQuantity;
 use serde_json::{json, Value};
 
-use super::{array, magnetics, num, refinement};
+use super::{array, core_error, magnetics, num, refinement};
 
 /// Eddy-current templates of `field2d_rac_sweep` and `field2d_field_map`.
 pub(super) const EDDY_TEMPLATES: [&str; 6] = [
@@ -173,8 +173,9 @@ pub(super) const RAC_SWEEP_DESCRIPTION: &str = concat!(
          l_h_per_m, f_r, delta_skin_m}] and f_r_table {kind: table, f, factor}, the shape \
          magnetics_losses takes as winding.f_r. With length and current also the harmonic \
          copper loss through it (winding block as magnetics_losses: p_dc_w, p_ac_w, \
-         p_winding_w, harmonics; R_dc = R'_dc·length, F_R from the table, 20 °C, i.e. at the \
-         sigma given). ",
+         p_winding_w, harmonics; R_dc = R'_dc·length, F_R from the table, t_winding_c = 20 is a \
+         label only: the FEM uses the fixed sigma given and alpha_T = 0, so no temperature is \
+         implied). ",
     templates_text!(),
     " Units: m, S/m, Hz, Ω/m, H/m, Ω, A, W."
 );
@@ -267,13 +268,17 @@ pub(super) fn field2d_rac_sweep(args: &Value) -> Result<Value, String> {
     });
     let mut warnings = Vec::new();
     if let Some(l) = length {
-        let winding = WindingResistance {
-            r_dc_20: r_dc * l,
-            alpha_t: 0.0,
-            ac_factor: AcResistanceFactor::Table(table),
-        };
+        // R_dc = R'_dc·l in the core; the FEM model is at its own (fixed) conductivity, so no
+        // temperature coefficient and T = 20 °C (the reference of `r_dc_20`).
+        let winding = WindingResistance::from_resistance_per_length(
+            r_dc,
+            l,
+            0.0,
+            AcResistanceFactor::Table(table),
+        )
+        .map_err(|e| format!("winding: {}", core_error(e, &[])))?;
         let w = json!({ "current": args["current"] });
-        let mut r = magnetics::winding_result(&winding, 20.0, &w, &mut warnings)?;
+        let (mut r, _) = magnetics::winding_result(&winding, 20.0, &w, &mut warnings)?;
         r["length_m"] = json!(l);
         out["winding"] = r;
     }
