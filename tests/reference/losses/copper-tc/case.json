@@ -2,7 +2,7 @@
   "id": "losses/copper-tc",
   "description": "DC winding loss at 120 °C with the library copper data (IEC 60028: ρ20 = 1/58 Ω·mm²/m, α20 = 0.00393 1/K): R = R20·(1 + α20·(T − 20 °C)) = 1.393·R20, P = I²·R for 10 A DC, F_R ≡ 1.",
   "source": "material data: IEC 60028 (annealed copper standard); derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_losses",
   "input": {
     "winding": {

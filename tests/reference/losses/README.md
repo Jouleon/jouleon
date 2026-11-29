@@ -2,7 +2,8 @@
 
 Reference cases for the magnetics loss models of P5-CORE-01 (#135) and their coupling to the
 FEM R_ac(f) sweep of P5-FEM-09 (#137), written test first in P5-VER-02 (#136). All are
-`pending` until the tools exist (P5-AI-06, #139). The tool names and input schemas below are
+`active` since the tools exist (P5-AI-06, #139; differences of the final schema in
+[Final schema](#final-schema-p5-ai-06) below). The tool names and input schemas below were the
 **proposals** and the contract for that task. It may rename fields (and then updates `input` and
 the JSON pointers of the cases), but never the physical inputs, the expected values or the
 tolerances without a written reason.
@@ -98,3 +99,24 @@ with `current`: `winding` as in `magnetics_losses` (p_dc_w, p_ac_w, p_winding_w,
    T ≠ 20 °C (`losses/dowell-foil-hot`) follows once P5-CORE-01 states its choice.
 3. **Table interpolation.** "log-f interpolation" may mean F_R linear in ln f or ln F_R linear
    in ln f. The cases put table points exactly on every harmonic used, so they hold for both.
+
+## Final schema (P5-AI-06)
+
+The tools implement the proposals above, with these differences (no case input or expected
+value depends on them except where noted):
+
+- `winding.current.kind = "harmonics"` mirrors the core spectrum: `{f_0 (Hz), i_dc (A),
+  i_rms: [A] (harmonic k at k·f_0), tail_rms_sq (A², optional)}` instead of a free list of
+  frequencies.
+- `winding.current.kind = "triangle"` charges the Parseval tail of the harmonics above N
+  (`ΔI²/12 − Σ_{k≤N} I_k,rms²`, from the core) at F_R((N+1)·f) unless `tail: false`. With an F_R
+  table that ends at N·f this is clamped and reported in `warnings` (expected in
+  `losses/winding-harmonic-triangle`, inside its remainder tolerance).
+  `field2d/round-wire-copper-loss` defines its expected value as the 12-harmonic sum and
+  therefore sets `tail: false`.
+- Instead of `winding.remainder_bound_w` the result carries `winding.remainder_bound_a2` (core
+  bound of the truncated ripple mean square, A²) and `winding.tail_rms_sq_a2`.
+- `core.flux.kind = "triangle"` `{f, delta_b, duty}` is an additional shortcut; `conductor`
+  `{rho_20, alpha_20}` needs `rho_20` only for `f_r.kind = "dowell"` and `rho_ohm_m`.
+- Answers to the open questions: one tool (`field2d_rac_sweep` takes `current`); ρ(T) enters δ in
+  Dowell; the table is linear in F_R over ln f (P5-CORE-01).

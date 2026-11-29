@@ -1,6 +1,6 @@
 # Harmonic copper loss of a buck inductor current, R_ac ∝ √f above a corner
 
-Status **`pending`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
+Status **`active`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
 `magnetics_losses` (`winding.current.kind = "triangle"`, `winding.f_r.kind = "table"`),
 schema proposal in [`../README.md`](../README.md).
 

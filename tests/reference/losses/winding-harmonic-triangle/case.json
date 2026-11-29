@@ -2,7 +2,7 @@
   "id": "losses/winding-harmonic-triangle",
   "description": "Harmonic copper loss of a buck inductor current (I_dc = 10 A, ΔI = 6 A peak to peak, D = 0.25, 100 kHz) with R_dc = 10 mΩ and F_R(f) = 1 below f_c = 150 kHz, √(f/f_c) above (given as a table at the 32 harmonic frequencies): P = I_dc²·R_dc + Σ I_n,rms²·R_dc·F_R(n·f), infinite series in closed form (Hurwitz zeta), tolerance from the remainder bound of 32 harmonics.",
   "source": "closed form: Fourier series of the triangle ripple and Hurwitz-zeta sum; derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_losses",
   "input": {
     "winding": {

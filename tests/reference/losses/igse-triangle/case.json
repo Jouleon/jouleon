@@ -2,7 +2,7 @@
   "id": "losses/igse-triangle",
   "description": "iGSE core loss of a triangular flux density (buck inductor ripple), ΔB = 0.1 T peak to peak, 200 kHz, rise during D = 0.25 of the period, given as piecewise-linear B(t); same example Steinmetz parameters as losses/steinmetz-ige-sine: P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α)).",
   "source": "literature: Venkatachalam et al., IEEE COMPEL 2002, piecewise-linear iGSE (eq. 11); derivation in README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_losses",
   "input": {
     "core": {
