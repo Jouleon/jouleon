@@ -1,6 +1,6 @@
 # iGSE of a triangular flux density (buck inductor ripple)
 
-Status **`pending`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
+Status **`active`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
 `magnetics_losses`, schema proposal in [`../README.md`](../README.md).
 
 ## Input

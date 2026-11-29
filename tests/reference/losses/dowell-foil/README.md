@@ -1,6 +1,6 @@
 # Dowell factor of a foil winding
 
-Status **`pending`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
+Status **`active`** (written in P5-VER-02, #136; activated by P5-AI-06, #139). Tool
 `magnetics_losses` (`winding.f_r.kind = "dowell"`, `report_frequencies`), schema proposal in
 [`../README.md`](../README.md).
 

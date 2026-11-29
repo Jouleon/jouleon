@@ -2,7 +2,7 @@
   "id": "field2d/round-wire-copper-loss",
   "description": "F3 planar R_ac(f) sweep of a copper round wire a = 0.5 mm (coaxial return at 5 mm) at the 12 harmonics of 100 kHz (a/δ = 2.4 ... 8.3), coupled into the harmonic copper loss of a buck triangle current I_dc = 2 A, ΔI = 4 A, D = 0.25 over 1 m: P = I_dc²·R'_dc·l + Σ_{n≤12} I_n,rms²·R'(n·f)·l with R'(f) from the Bessel solution.",
   "source": "closed form (Bessel solution, as field2d/round-wire-skin) + triangle Fourier series; derivation in README.md, oracle.py (radial ODE)",
-  "status": "pending",
+  "status": "active",
   "tool": "field2d_rac_sweep",
   "input": {
     "template": "round_wire",
@@ -35,7 +35,8 @@
       "delta_i": 4.0,
       "duty": 0.25,
       "f": 100000.0,
-      "harmonics": 12
+      "harmonics": 12,
+      "tail": false
     }
   },
   "expected": [

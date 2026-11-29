@@ -2,7 +2,7 @@
   "id": "losses/dowell-foil",
   "description": "Dowell AC resistance factor of a copper foil winding with m = 4 layers, foil thickness h = 0.2 mm filling the window (porosity 1), 20 °C, from 0.1 Hz (Δ = 9.6e-4, F_R → 1) to 1 MHz (Δ = 3.03): F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ), Δ = h/δ.",
   "source": "literature: Dowell, Proc. IEE 113(8), 1966; derivation in README.md, oracle.py (1D diffusion ODE per layer)",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_losses",
   "input": {
     "winding": {

@@ -1,6 +1,6 @@
 # Round-wire R_ac(f) sweep coupled into the harmonic copper loss (F3 planar → loss model)
 
-Status **`pending`**, **slow** (written in P5-VER-02, #136; activated by P5-AI-06, #139, after
+Status **`active`**, **slow** (written in P5-VER-02, #136; activated by P5-AI-06, #139, after
 P5-FEM-09 `rac_sweep`). Tool `field2d_rac_sweep`, schema proposal in
 [`../../losses/README.md`](../../losses/README.md#proposed-tool-field2d_rac_sweep). This is the
 end-to-end check of the FEM → loss coupling of phase 5: the FEM gives F_R(f), the core's
