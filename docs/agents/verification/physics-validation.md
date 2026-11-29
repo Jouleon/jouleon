@@ -51,6 +51,10 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ✓ `losses/dowell-foil` | Winding factor F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ), φ1 = Δ·(sinh 2Δ + sin 2Δ)/(cosh 2Δ − cos 2Δ), φ2 = Δ·(sinh Δ − sin Δ)/(cosh Δ + cos Δ); m = 4, Δ = 1e-3 … 3, rel 1e-8 (μ0 choice) | Dowell 1966 |
 | ✓ `losses/copper-tc` | ρ(T) = ρ20·(1 + 0.00393·(T − 20 °C)) for copper, ρ20 = 1/58 Ω·mm²/m; 120 °C, rel 1e-9 | material data, IEC 60028 |
 | ✓ `losses/winding-harmonic-triangle` | P_cu = I_dc²·R_dc + Σ I_n,rms²·R_dc·F_R(n·f) for a buck triangle (I_n from the closed-form Fourier series), F_R ∝ √f above a corner; infinite series via Hurwitz zeta, tolerance from the remainder bound of 32 harmonics | closed form |
+| ✓ `losses/dowell-foil-hot` | Dowell F_R at 100 °C with ρ(T) = ρ20·(1 + α20·ΔT) in δ (Δ falls by √1.3144); F_R normalised to R_dc(T), rel 1e-8 | Dowell 1966, IEC 60028 |
+| ✓ `losses/steinmetz-fit-range-*` | P_v = k·f^α·B̂^β returned outside the fit range (f or B̂) with a fit-range warning, none inside (`expect_warnings`, pending, BETA-CORE-01) | closed form |
+| ✓ `topology/buck-ripple-from-l` | ΔI = (V_in − V_out)·D/(L·f_sw) from L, then mode-1 losses; inconsistent L and i_ripple → error (pending, BETA-CORE-01) | closed form |
+| ✓ `examples/*` | Example projects (`examples/projects/`) through `evaluate_project`: buck + inductor, half bridge, B6 on a heat sink, rel 1e-6 | reference-case oracles |
 
 ### Thermal
 
@@ -75,6 +79,7 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ✓ `transient/half-bridge-ss` | DC-DC half bridge, R-L load to the midpoint: switch avg/RMS currents = mode-1 triangle forms, rel 1e-3 | closed form + exact PWL steady state |
 | ✓ `transient/energy-balance` | Buck with R_on, R_L, ESR: ∫ p_in − ∫ p_out − Σ losses per period ≤ 1e-6·P_in | conservation |
 | ✓ `transient/buck-mode1-vs-mode3` | `example-si-100v` buck: mode-3 losses and T_j = mode-1 `buck_losses`, rel 1e-3 (T_j abs 1e-3 K) | mode-1 closed form |
+| ✓ `transient/buck-mode3-inductor-ccm` | Inductor core (iGSE on the simulated flux) and winding loss (spectrum of the simulated current, Dowell) in CCM = analytic triangle model, rel 1 % (pending, BETA-CORE-01) | closed form |
 | ○ `transient/b6-*` | B6 template vs. mode-1 `b6_losses` (P4-CORE-04) | mode-1 closed form |
 
 ### 2D field cases (phase 5) {#2d-field-cases}
@@ -95,6 +100,8 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ○ `field2d/proximity-two-wires` | F3 | Two parallel wires vs. FEMM reference model (stored numbers) | reference solver |
 | ○ `field2d/mesh-convergence` | all | R_ac, L, C converge at the expected order under uniform refinement | theory |
 | ✓ `field2d/round-wire-copper-loss` | F3 → loss model | R_ac(f) sweep of a round wire at 12 harmonics of 100 kHz (a/δ ≤ 8.3) → harmonic copper loss of a buck triangle current, rel 1 % | Bessel solution + Fourier series |
+| ✓ `field2d/busbar-ac` | F3 planar | Rectangular busbar 10 × 2 mm, R'(f) and L'(f) up to t/δ = 9.6, rel 1 % (DC 0.5 %) | reference solver: independent volume integral equation (3-level Richardson, ≤ 1e-5); DC: Grover GMD |
+| ✓ `field2d/microstrip-field-gauss` | F4 planar | Field map: ∮ D·n ds around the strip = C'·V, within 1 % of the same solve and 2 % of the MoM C' (pending, BETA-FEM-01) | Gauss's law + spectral MoM |
 
 Material constants for all cases: μ0 = 4π·10⁻⁷ H/m (use the CODATA value 1.25663706212e-6 and
 say which one), ε0 = 8.8541878128e-12 F/m, copper σ20 = 5.8e7 S/m unless the case states otherwise.
