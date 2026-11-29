@@ -28,7 +28,7 @@
     { "path": "/igbt/conduction_w", "value": 36.87591712550096, "rel_tol": 1e-9 },
     { "path": "/igbt/switching_w", "value": 29.708922710487133, "rel_tol": 1e-9 },
     { "path": "/diode/conduction_w", "value": 8.347553619658582, "rel_tol": 1e-9 },
-    { "path": "/diode/switching_w", "value": 8.488263631567753, "rel_tol": 1e-9 },
+    { "path": "/diode/reverse_recovery_w", "value": 8.488263631567753, "rel_tol": 1e-9 },
     { "path": "/total_w", "value": 500.52394252328656, "rel_tol": 1e-9 }
   ],
   "slow": false

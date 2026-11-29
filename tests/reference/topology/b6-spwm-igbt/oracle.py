@@ -59,7 +59,8 @@ def compute(inp: dict) -> dict:
 
     return {
         "igbt": {"conduction_w": p_t_cond, "switching_w": p_t_sw},
-        "diode": {"conduction_w": p_d_cond, "switching_w": p_d_sw},
+        # Diode recovery loss is reported as reverse_recovery_w (switching_w is the deprecated alias).
+        "diode": {"conduction_w": p_d_cond, "reverse_recovery_w": p_d_sw},
         "total_w": 6.0 * (p_t_cond + p_t_sw + p_d_cond + p_d_sw),
     }
 

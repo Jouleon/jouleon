@@ -27,7 +27,7 @@ _spec.loader.exec_module(b6_oracle)
 def compute(inp: dict) -> dict:
     per = b6_oracle.compute(inp)  # temperature-independent device: losses do not depend on T_j
     p_igbt = per["igbt"]["conduction_w"] + per["igbt"]["switching_w"]
-    p_diode = per["diode"]["conduction_w"] + per["diode"]["switching_w"]
+    p_diode = per["diode"]["conduction_w"] + per["diode"]["reverse_recovery_w"]
     n = 12
     power = [p_igbt] * 6 + [p_diode] * 6
     paths = [inp["igbt_thermal"]] * 6 + [inp["diode_thermal"]] * 6
@@ -51,7 +51,8 @@ def compute(inp: dict) -> dict:
     t = inp["t_ambient"] + rise
     devices = []
     for k in range(n):
-        src = per["igbt"] if k < 6 else per["diode"]
+        # IGBTs: switching_w (turn-on + turn-off), reverse_recovery_w = 0; diodes: recovery loss.
+        src = {**per["igbt"], "reverse_recovery_w": 0.0} if k < 6 else per["diode"]
         devices.append({**src, "t_j_c": t[k], "t_case_c": t[n + k]})
     return {
         "total_w": sum(power),
