@@ -11,19 +11,41 @@ Owner: the `physics-verifier` role.
 
 ## Setup
 
+Pinned interpreter: **CPython 3.15**, with the NumPy and SciPy versions of `requirements.txt`.
+With [uv](https://docs.astral.sh/uv/) no setup is needed; it fetches the interpreter and the
+packages into its cache:
+
 ```bash
-python3 -m venv .venv && . .venv/bin/activate   # optional, .venv is git-ignored
+uv run --no-project --python 3.15 --with-requirements tests/oracle/requirements.txt \
+  python tests/oracle/run_all.py
+```
+
+Without uv:
+
+```bash
+python3.15 -m venv .venv && . .venv/bin/activate   # optional, .venv is git-ignored
 pip install -r tests/oracle/requirements.txt                   # numpy, scipy (pinned)
 ```
 
-Python ≥ 3.10. NumPy and SciPy are BSD-3-Clause; they are test tools only and never part of
+Python ≥ 3.10 still works (the scripts use nothing newer), but recorded results refer to the
+pinned version. NumPy and SciPy are BSD-3-Clause; they are test tools only and never part of
 the product.
+
+### Recorded runs
+
+| Date | Interpreter | NumPy, SciPy | Result |
+|------|-------------|--------------|--------|
+| 2026-11-29 (P5-VER-02, #136) | CPython 3.15.0b4 (uv build `cpython-3.15.0b4-linux-x86_64-gnu`, Clang 22.1.3); no final 3.15 release was available through uv | 2.5.3, 1.18.1 (binary wheels for cp315) | `run_all.py`: all 51 oracles pass (45 existing ones, the 3 `topology/b6-*` ones with the `reverse_recovery_w` keys, and 6 new magnetics cases) |
+| before (#127, noted in #132) | CPython 3.13 (no CPython 3.15 in the cloud uv then) | not recorded | all oracles passed |
+
+Re-run on the final CPython 3.15 release when uv offers it and add a row.
 
 ## Run
 
 ```bash
 python3 tests/oracle/buck_48v_12v_20a_si.py   # one oracle
 python3 tests/oracle/run_all.py               # all oracles, incl. tests/reference/**/oracle.py
+                                              # (prints the interpreter and package versions first)
 ```
 
 Exit code 0: every expected value of the case agrees with the oracle. Exit code 1: at least one
