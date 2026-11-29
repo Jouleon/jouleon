@@ -84,14 +84,24 @@ Lokal (jeweils auf dem Zielbetriebssystem, Voraussetzungen wie in `app/README.md
 cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. windows / macos
 scripts/package/smoke-linux.sh          # nur Linux: startet die App unter xvfb-run (Paket xvfb)
 scripts/package/package.sh linux        # bzw. windows (Git Bash) / macos
+scripts/package/package.sh appimage     # Linux: lädt appimagetool (fest gepinnt, SHA-256 geprüft)
+scripts/package/package.sh msi          # Windows (Git Bash): braucht `dotnet tool install --global wix --version 5.0.2`
+scripts/package/smoke-linux.sh app/build/dist/jouleon-<version>-linux-x64.AppImage 15
+pwsh scripts/package/smoke-msi.ps1 -Msi app/build/dist/jouleon-<version>-windows-x64.msi   # installiert, prüft, deinstalliert
 ```
+
+Die Quellen der Installer liegen in `app/windows/packaging/jouleon.wxs` (WiX v5; der
+`UpgradeCode` darf sich nie ändern) und `app/linux/packaging/jouleon.desktop`. WiX und
+appimagetool sind nur Build-Werkzeuge, nichts davon wird in die App gelinkt.
 
 Ergebnis in `app/build/dist/`:
 
 | Plattform | Datei | Inhalt |
 |-----------|-------|--------|
 | Linux | `jouleon-<version>-linux-x64.tar.gz` | Bundle-Ordner, Start mit `./Jouleon` (braucht GTK 3) |
+| Linux | `jouleon-<version>-linux-x64.AppImage` | eine Datei mit Desktop-Eintrag und Icon; `chmod +x`, dann starten (braucht GTK 3 und FUSE, sonst `--appimage-extract-and-run`) |
 | Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `Jouleon.exe` und `jouleon_ffi.dll` |
+| Windows | `jouleon-<version>-windows-x64.msi` | Installer pro Benutzer nach `%LOCALAPPDATA%\Programs\Jouleon`, ohne Administratorrechte; Startmenü-Eintrag, Deinstallation über *Apps & Features*; eine neuere Version ersetzt die ältere |
 | macOS | `jouleon-<version>-macos.dmg` | `Jouleon.app` (universal) zum Ziehen nach *Programme* |
 
 Die Pakete sind **nicht signiert und nicht notarisiert**: Windows SmartScreen und macOS
