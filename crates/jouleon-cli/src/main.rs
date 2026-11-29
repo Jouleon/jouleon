@@ -75,6 +75,20 @@ enum Command {
         #[arg(long)]
         compact: bool,
     },
+    /// Inductor / transformer core and winding losses from a JSON input file.
+    ///
+    /// The file holds the arguments of the tool `magnetics_losses` (`core` with Steinmetz
+    /// parameters, V_e and the flux waveform; `winding` with R_dc,20, conductor, temperature,
+    /// F_R model and current); see `jouleon mcp` / the tool schemas for the fields. All values
+    /// in SI units, temperatures in °C. Prints a summary, or the tool result with `--json`.
+    /// Exit code 0 ok, 2 for an unreadable file or invalid input.
+    Magnetics {
+        /// JSON input file, `-` for stdin.
+        input: PathBuf,
+        /// Print the tool result as JSON instead of the summary.
+        #[arg(long)]
+        json: bool,
+    },
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
     ///
     /// With `--http`, serve MCP over Streamable HTTP on `http://<bind>:<port>/mcp` instead.
@@ -138,8 +152,8 @@ fn check(dir: &Path, json: bool) -> u8 {
     }
 }
 
-/// Runs `jouleon transient` and returns the process exit code (0 ok, 2 usage error).
-fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
+/// Reads the JSON input file (`-` = stdin); prints the error and returns `None` on failure.
+fn read_json(input: &Path) -> Option<serde_json::Value> {
     let text = if input == Path::new("-") {
         let mut s = String::new();
         std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map(|_| s)
@@ -150,15 +164,22 @@ fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
         Ok(t) => t,
         Err(e) => {
             eprintln!("error: cannot read {}: {e}", input.display());
-            return 2;
+            return None;
         }
     };
-    let args: serde_json::Value = match serde_json::from_str(&text) {
-        Ok(v) => v,
+    match serde_json::from_str(&text) {
+        Ok(v) => Some(v),
         Err(e) => {
             eprintln!("error: {} is not valid JSON: {e}", input.display());
-            return 2;
+            None
         }
+    }
+}
+
+/// Runs `jouleon transient` and returns the process exit code (0 ok, 2 usage error).
+fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
+    let Some(args) = read_json(input) else {
+        return 2;
     };
     let tool = if periodic {
         "periodic_steady_state"
@@ -179,6 +200,75 @@ fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
             2
         }
     }
+}
+
+/// Runs `jouleon magnetics` and returns the process exit code (0 ok, 2 usage error).
+fn magnetics(input: &Path, json: bool) -> u8 {
+    let Some(args) = read_json(input) else {
+        return 2;
+    };
+    match jouleon_ai::tools::call("magnetics_losses", &args) {
+        Ok(r) if json => {
+            println!("{r:#}");
+            0
+        }
+        Ok(r) => {
+            print!("{}", magnetics_summary(&r));
+            0
+        }
+        Err(e) => {
+            eprintln!("error: magnetics_losses: {e}");
+            2
+        }
+    }
+}
+
+/// Human-readable summary of a `magnetics_losses` result (values printed, never computed).
+fn magnetics_summary(r: &serde_json::Value) -> String {
+    use std::fmt::Write;
+    let num = |v: &serde_json::Value| v.as_f64().unwrap_or(f64::NAN);
+    let mut s = String::new();
+    if let Some(c) = r.get("core") {
+        let _ = writeln!(
+            s,
+            "Core:    P_v = {:.6e} W/m³  P_core = {:.6} W  (k_i = {:.6e})",
+            num(&c["p_v_w_per_m3"]),
+            num(&c["p_core_w"]),
+            num(&c["k_i"])
+        );
+    }
+    if let Some(w) = r.get("winding") {
+        let _ = writeln!(
+            s,
+            "Winding: R_dc = {:.6e} Ω at {} °C",
+            num(&w["r_dc_ohm"]),
+            num(&w["t_winding_c"])
+        );
+        if w.get("p_winding_w").is_some() {
+            let _ = writeln!(
+                s,
+                "         I_rms = {:.6} A  P_dc = {:.6} W  P_ac = {:.6} W  P_winding = {:.6} W",
+                num(&w["i_rms_a"]),
+                num(&w["p_dc_w"]),
+                num(&w["p_ac_w"]),
+                num(&w["p_winding_w"])
+            );
+        }
+        for p in w["r_ac"].as_array().into_iter().flatten() {
+            let _ = writeln!(
+                s,
+                "         f = {:.6e} Hz  F_R = {:.6}  R_ac = {:.6e} Ω",
+                num(&p["f_hz"]),
+                num(&p["f_r"]),
+                num(&p["r_ac_ohm"])
+            );
+        }
+    }
+    let _ = writeln!(s, "Total:   {:.6} W", num(&r["total_w"]));
+    for w in r["warnings"].as_array().into_iter().flatten() {
+        let _ = writeln!(s, "warning: {}", w.as_str().unwrap_or_default());
+    }
+    s
 }
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
@@ -229,6 +319,7 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             periodic,
             compact,
         } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
+        Command::Magnetics { input, json } => return Ok(ExitCode::from(magnetics(&input, json))),
         Command::Mcp {
             http,
             port,
