@@ -832,6 +832,7 @@ dependencies = [
  "flutter_rust_bridge",
  "jouleon-ai",
  "jouleon-core",
+ "jouleon-fem2d",
  "jouleon-io",
  "jouleon-library",
  "jouleon-mcp",
