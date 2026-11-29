@@ -2,7 +2,7 @@
   "id": "transient/rlc-ringdown",
   "description": "Series RLC ring-down: C = 1 uF precharged to 10 V discharges through R = 2 Ohm and L = 100 uH. Damped frequency omega_d = sqrt(1/(LC) - (R/(2L))^2) = 99498.744 rad/s and decay rate alpha = R/(2L) = 1e4 1/s from the ringdown measure of v_c.",
   "source": "closed form, derivation in README.md, oracle.py (independent of the Rust implementation)",
-  "status": "pending",
+  "status": "active",
   "tool": "transient_simulate",
   "input": {
     "circuit": {

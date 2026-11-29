@@ -2,7 +2,7 @@
   "id": "transient/rl-step",
   "description": "RL current build-up: 12 V DC source switched on at t = 0, R = 2 Ohm, L = 1 mH (tau = 0.5 ms), i_l(0) = 0: i_l(t) = V/R·(1 - exp(-t/tau)), v_l(t) = V·exp(-t/tau), at dt_max = tau/100.",
   "source": "closed form, derivation in README.md, oracle.py (independent of the Rust implementation)",
-  "status": "pending",
+  "status": "active",
   "tool": "transient_simulate",
   "input": {
     "circuit": {

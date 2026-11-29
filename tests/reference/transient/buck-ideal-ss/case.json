@@ -2,7 +2,7 @@
   "id": "transient/buck-ideal-ss",
   "description": "Periodic steady state of an ideal synchronous buck (ideal switches, no dead time, lossless L and C), 48 V, D = 0.25, 100 kHz, L = 22 uH, C = 470 uF, 1.2 Ohm load: V_out = D·V_in, I_L,avg = V_out/R, Delta I_L = (V_in - V_out)·D/(L·f_sw), Delta V = Delta I/(8·f_sw·C).",
   "source": "closed form with written error estimate, README.md; oracle.py (exact piecewise-linear steady state)",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "template": "buck",
