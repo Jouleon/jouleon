@@ -3,12 +3,19 @@
 # the `flutter` job in ci.yml; Cargokit builds crates/jouleon-ffi in release mode during
 # `flutter build`. Packaging lives in scripts/package/ so it can be run locally as well.
 #
-# Output: jouleon-<version>-linux-x64.tar.gz, jouleon-<version>-windows-x64.zip and
-# jouleon-<version>-macos.dmg (unsigned, not notarised), plus the Python wheels
+# Output: jouleon-<version>-linux-x64.tar.gz and .AppImage, jouleon-<version>-windows-x64.zip
+# and .msi (per-user installer, BETA-INT-01) and jouleon-<version>-macos.dmg (unsigned, not
+# notarised), plus the Python wheels
 # jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux), Windows x86_64 and
 # macOS universal2 (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub
-# release (pre-release tags published at once, plain version tags as a draft). Signing and
+# release (pre-release tags published at once, plain version tags as a draft). A manual run
+# (workflow_dispatch) only builds, smoke-tests and uploads the artifacts; it never creates a
+# release. Its version is the pubspec version (version.sh without a tag). Signing and
 # notarisation are a follow-up. Nothing is uploaded to PyPI.
+#
+# Build tools fetched in the jobs, nothing of them is linked into the app: appimagetool 1.9.0 and
+# the type-2 runtime (MIT, pinned with SHA-256 in scripts/package/fetch-appimagetool.sh) and the
+# WiX Toolset 5.0.2 CLI (MS-RL, a .NET tool).
 
 name: Release
 
@@ -30,7 +37,7 @@ env:
 
 jobs:
   linux:
-    name: Linux (tar.gz)
+    name: Linux (tar.gz, AppImage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,15 +61,21 @@ jobs:
       - name: Smoke test (starts under xvfb and stays alive)
         run: scripts/package/smoke-linux.sh
       - name: Package
-        run: scripts/package/package.sh linux dist
+        run: |
+          scripts/package/package.sh linux dist
+          scripts/package/package.sh appimage dist
+      - name: Smoke test (AppImage starts under xvfb and stays alive)
+        run: scripts/package/smoke-linux.sh dist/jouleon-${{ steps.version.outputs.version }}-linux-x64.AppImage 15
       - uses: actions/upload-artifact@v4
         with:
           name: jouleon-${{ steps.version.outputs.version }}-linux-x64
-          path: dist/*.tar.gz
+          path: |
+            dist/*.tar.gz
+            dist/*.AppImage
           if-no-files-found: error
 
   windows:
-    name: Windows (zip)
+    name: Windows (zip, msi)
     runs-on: windows-latest
     defaults:
       run:
@@ -83,12 +96,24 @@ jobs:
         run: flutter pub get
       - working-directory: app
         run: flutter build windows --release
+      # WiX is an external build tool (MS-RL), pinned to an exact version; nothing is linked.
+      - name: WiX Toolset
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          echo "$USERPROFILE\.dotnet\tools" >> "$GITHUB_PATH"
       - name: Package
-        run: scripts/package/package.sh windows dist
+        run: |
+          scripts/package/package.sh windows dist
+          scripts/package/package.sh msi dist
+      - name: Smoke test (silent MSI install, files present, silent uninstall)
+        shell: pwsh
+        run: scripts/package/smoke-msi.ps1 -Msi dist/jouleon-${{ steps.version.outputs.version }}-windows-x64.msi
       - uses: actions/upload-artifact@v4
         with:
           name: jouleon-${{ steps.version.outputs.version }}-windows-x64
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.msi
           if-no-files-found: error
 
   macos:
