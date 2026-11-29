@@ -68,7 +68,7 @@ Owner: the `physics-verifier` role.
 | `field2d/mesh-convergence-round-wire` | pending | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
 | `field2d/round-wire-copper-loss` | pending | `field2d_rac_sweep` | F3 R_ac(f) at 12 harmonics → harmonic copper loss of a buck triangle current, rel 1 % (slow) |
 | `field2d/busbar-ac` | active | `field2d_extract_rl` | F3 busbar 10 × 2 mm R'(f), L'(f) up to t/δ = 9.6 vs. an independent volume integral equation (Richardson, ≤ 1e-5), DC Grover GMD |
-| `field2d/microstrip-field-gauss` | pending | `field2d_field_map` | microstrip field map: ∮D·n = C'·V within 1 % of the same solve, 2 % of the MoM C' (BETA-FEM-01) |
+| `field2d/microstrip-field-gauss` | active | `field2d_field_map` | microstrip field map: ∮D·n = C'·V within 1 % of the same solve, 2 % of the MoM C' (BETA-FEM-01) |
 | `losses/steinmetz-ige-sine` | pending | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
 | `losses/igse-triangle` | pending | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
 | `losses/dowell-foil` | pending | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |

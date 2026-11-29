@@ -1,9 +1,9 @@
 # Microstrip field map: Gauss's law
 
-Status **`pending`** until BETA-FEM-01 (#147, scope 2) and BETA-AI-01 (#149). Written test
-first in BETA-VER-01 (#148).
+Status **`active`** since BETA-AI-01 (#149) (BETA-FEM-01 #147, scope 2). Written test first
+in BETA-VER-01 (#148).
 
-## Proposed interface
+## Interface
 
 `field2d_field_map` gains `physics: "electrostatic"` for the F4 templates (here `microstrip`,
 geometry and materials as `field2d_capacitance`), `voltage` (strip potential in V against the
@@ -14,7 +14,10 @@ result adds `gauss`, computed in `jouleon-fem2d` (no arithmetic in the tool):
 - `gauss.c_f_per_m`: C' extracted from the same solve (energy or charge definition, F/m),
 - `gauss.mismatch`: Q'/(C'·V) − 1 (dimensionless).
 
-The implementing PR may rename these; the values stay.
+Computed by `jouleon_fem2d::templates::MicrostripModel::field_map_gauss_observed`
+(`MicrostripGauss`: Q' as the flux of the P1 field through rectangles around the strip at
+distance d, averaged over d ∈ [0.3·h, 0.7·h]; C' as the residual charge of the same solve);
+the tool copies the three values.
 
 ## Input and derivation
 
