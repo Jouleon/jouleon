@@ -1,0 +1,67 @@
+{
+  "milestones": [
+    {
+      "title": "v0.1.0-alpha – Alpha",
+      "due_on": "2026-11-29",
+      "state": "closed",
+      "description": "Phasen 0–4 und FEM-Kern (F1–F4). Pre-release mit Desktop-Paketen und Python-Wheels. Siehe docs/roadmap.md.",
+      "issues": []
+    },
+    {
+      "title": "v0.2.0-alpha – Phase 4/5 abrunden",
+      "due_on": "2026-12-06",
+      "state": "open",
+      "description": "Phase-4-Nacharbeit (#132), Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus jouleon-fem2d in Verlust- und Thermomodell.",
+      "issues": [132]
+    },
+    {
+      "title": "v0.3.0-beta – Desktop-Beta",
+      "due_on": "2026-12-13",
+      "state": "open",
+      "description": "Designfragen (#100), Praxistest, Bugfixes, Installer (MSI, AppImage), Onboarding, erste Messdaten-Validierung.",
+      "issues": [100]
+    },
+    {
+      "title": "v0.4.0-beta – Lokale KI",
+      "due_on": "2026-12-23",
+      "state": "open",
+      "description": "Phase 6: llama.cpp-Assistent über jouleon-ai-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in.",
+      "issues": []
+    },
+    {
+      "title": "v1.0.0 – Desktop-App fertig",
+      "due_on": "2027-01-15",
+      "state": "open",
+      "description": "Windows/Linux/macOS signiert und notarisiert, stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess.",
+      "issues": []
+    },
+    {
+      "title": "v1.1.0 – Android-App fertig",
+      "due_on": "2027-02-05",
+      "state": "open",
+      "description": "Phase 7 Android: Mobile-UI, Hintergrund-Rechnung, signiertes AAB im geschlossenen Play-Store-Test. Öffentlich nach 14 Tagen Test (ca. 19.02.2027).",
+      "issues": []
+    },
+    {
+      "title": "v1.2.0 – iOS-App fertig",
+      "due_on": "2027-03-05",
+      "state": "open",
+      "description": "Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
+      "issues": []
+    },
+    {
+      "title": "v1.3.0 – 2D-Feld ausgebaut",
+      "due_on": "2027-03-26",
+      "state": "open",
+      "description": "F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
+      "issues": []
+    },
+    {
+      "title": "v2.0.0 – Ausbau",
+      "due_on": "2027-05-28",
+      "state": "open",
+      "description": "Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM). Richtwert.",
+      "issues": []
+    }
+  ]
+}

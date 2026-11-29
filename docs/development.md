@@ -72,7 +72,9 @@ Der Workflow `.github/workflows/release.yml` baut die Desktop-Pakete. Er läuft 
 Tag `v*` (z. B. `v0.1.0`) oder von Hand (Actions → Release → *Run workflow*), nicht bei Push
 oder Pull Request. Die Pakete liegen danach als Artefakte am Workflow-Lauf; bei einem Tag hängt
 er sie zusätzlich an einen **Entwurf** eines GitHub-Release, den Lukas von Hand veröffentlicht.
-Der Tag muss zu `version:` in `app/pubspec.yaml` passen, sonst bricht der Lauf ab.
+Der Tag muss zu `version:` in `app/pubspec.yaml` passen, sonst bricht der Lauf ab. Ein
+Pre-release-Zusatz im Tag (`v0.1.0-alpha`, `v0.3.0-beta.1`) zählt dabei nicht; die Pakete tragen
+immer die pubspec-Version. Release Notes liegen unter `docs/releases/<tag>.md`.
 
 Lokal (jeweils auf dem Zielbetriebssystem, Voraussetzungen wie in `app/README.md`):
 
