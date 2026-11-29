@@ -10,16 +10,28 @@
     {
       "title": "v0.2.0-alpha – Phase 4/5 abrunden",
       "due_on": "2026-12-06",
-      "state": "open",
+      "state": "closed",
       "description": "Phase-4-Nacharbeit (#132), Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus jouleon-fem2d in Verlust- und Thermomodell.",
-      "issues": [132]
+      "issues": [
+        132,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140
+      ]
     },
     {
       "title": "v0.3.0-beta – Desktop-Beta",
       "due_on": "2026-12-13",
       "state": "open",
       "description": "Designfragen (#100), Praxistest, Bugfixes, Installer (MSI, AppImage), Onboarding, erste Messdaten-Validierung.",
-      "issues": [100]
+      "issues": [
+        100,
+        144
+      ]
     },
     {
       "title": "v0.4.0-beta – Lokale KI",
