@@ -55,6 +55,11 @@
       "rel_tol": 1e-09
     },
     {
+      "path": "/devices/0/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
       "path": "/devices/0/t_j_c",
       "value": 81.67240708516135,
       "rel_tol": 1e-09
@@ -75,7 +80,7 @@
       "rel_tol": 1e-09
     },
     {
-      "path": "/devices/6/switching_w",
+      "path": "/devices/6/reverse_recovery_w",
       "value": 8.488263631567753,
       "rel_tol": 1e-09
     },

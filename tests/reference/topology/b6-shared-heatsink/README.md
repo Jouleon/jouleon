@@ -38,6 +38,10 @@ R_th,sa = 0.05 K/W.
 By symmetry all six IGBTs (and all six diodes) have the same temperatures; the case checks
 the first and last device of each class.
 
+Loss fields per device: IGBTs `switching_w` (E_on + E_off) and `reverse_recovery_w` = 0; diodes
+`reverse_recovery_w` (E_rec). The case reads the diode recovery loss under `reverse_recovery_w`;
+the deprecated diode alias `switching_w` (removed after one release, P4-AI-01, #132) is not used.
+
 ## Tolerance
 
 rel 1e-9: closed form against a linear solve and a fixed point that converges in its first
