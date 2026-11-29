@@ -1,0 +1,108 @@
+{
+  "id": "examples/half-bridge",
+  "description": "Example project examples/projects/half-bridge.jouleon (format 5): SiC half bridge 800 V → 400 V, 20 A, ΔI = 8 A, 50 kHz, two example-sic-1200v at 1 K/W, 40 °C (operating point of topology/half-bridge-dcdc-d05). evaluate_project must reproduce the key results.",
+  "source": "reference oracles: topology/half_bridge_oracle.py; README.md",
+  "status": "active",
+  "tool": "evaluate_project",
+  "input": {
+    "project": {
+      "format_version": 5,
+      "name": "Example: SiC half bridge 800 V → 400 V, 20 A, 50 kHz",
+      "units": "si",
+      "parts": [
+        {
+          "id": "high_side",
+          "library_id": "example-sic-1200v",
+          "kind": "mosfet"
+        },
+        {
+          "id": "low_side",
+          "library_id": "example-sic-1200v",
+          "kind": "mosfet"
+        }
+      ],
+      "thermal": {
+        "type": "per_device",
+        "t_ambient": 40.0,
+        "devices": [
+          {
+            "part": "high_side",
+            "r_case_ambient": 1.0
+          },
+          {
+            "part": "low_side",
+            "r_case_ambient": 1.0
+          }
+        ]
+      },
+      "study": {
+        "type": "half_bridge",
+        "operating_point": {
+          "v_dc": 800.0,
+          "v_out": 400.0,
+          "i_l_avg": 20.0,
+          "i_ripple": 8.0,
+          "f_sw": 50000.0
+        },
+        "high_side": "high_side",
+        "low_side": "low_side"
+      },
+      "simulation": {
+        "mode": "analytic"
+      }
+    }
+  },
+  "expected": [
+    {
+      "path": "/devices/0/conduction_w",
+      "value": 5.929621099961618,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/switching_w",
+      "value": 14.5,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/0/t_j_c",
+      "value": 67.57998848494819,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/conduction_w",
+      "value": 5.521741514503483,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/t_j_c",
+      "value": 47.4543510445797,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/total_loss_w",
+      "value": 25.9513626144651,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/efficiency",
+      "value": 0.9967665686668189,
+      "rel_tol": 1e-06
+    }
+  ],
+  "slow": false
+}

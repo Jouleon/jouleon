@@ -1,0 +1,64 @@
+# Example projects
+
+Three `.jouleon` projects in the current schema (format version 5, `crates/jouleon-io/SCHEMA.md`)
+for the in-app examples and the beta test. They use only generic `example-*` library parts and
+the generic `example-ferrite` core material (illustrative values, no real datasheet). All
+numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).
+
+The expected key results below come from independent Python oracles (NumPy/SciPy, no
+Jouleon), not from running Jouleon. Each project is also a reference case in
+[`tests/reference/examples/`](../../tests/reference/examples/) (tool `evaluate_project`,
+the file embedded unchanged; its oracle asserts that), so `jouleon check tests/reference`
+and CI load and evaluate every example and compare these values (rel 1e-6).
+
+## `buck-inductor.jouleon`
+
+Synchronous buck 48 V → 12 V, 20 A, ΔI = 4 A (L = 11.25 µH), 200 kHz; two `example-si-100v`,
+2 K/W case-ambient each, 40 °C. Inductor: `example-ferrite` core, N = 10, A_e = 50 mm²,
+V_e = 3 cm³ (ΔB = 0.09 T, B̂ = 0.045 T, inside the fit range); copper foil winding
+R_dc,20 = 3 mΩ, Dowell m = 4, h = 0.3 mm, porosity 0.8; R_th = 15 K/W to ambient.
+
+| Result | Expected |
+|--------|----------|
+| HS conduction / switching | 0.49984 W / 7.5264 W, T_j = 60.066 °C |
+| LS conduction / switching | 1.35906 W / 0, T_j = 43.398 °C |
+| inductor core (iGSE, triangle flux) | 0.051588 W |
+| inductor winding (DC + Dowell harmonics, ρ(T) in δ) | 1.46482 W at T_winding = 62.746 °C |
+| total loss | 10.9017 W |
+| efficiency P_out/(P_out + P_loss), P_out = 240 W | 0.95655 |
+
+Oracles: `tests/reference/topology/buck_oracle.py` (devices, as `topology/buck-48v-12v-20a-si`)
+and the analytic inductor model of `tests/reference/transient/buck-mode3-inductor-ccm/oracle.py`.
+
+## `half-bridge.jouleon`
+
+DC-DC half bridge (buck mode) 800 V → 400 V, I_L = 20 A, ΔI = 8 A, 50 kHz; two
+`example-sic-1200v`, 1 K/W case-ambient each, 40 °C (operating point of
+`topology/half-bridge-dcdc-d05`).
+
+| Result | Expected |
+|--------|----------|
+| HS conduction / switching | 5.92962 W / 14.5 W, T_j = 67.580 °C |
+| LS conduction / switching | 5.52174 W / 0 (ZVS), T_j = 47.454 °C |
+| total loss | 25.9514 W |
+| efficiency, P_out = 8 kW | 0.99677 |
+
+Oracle: `tests/reference/topology/half_bridge_oracle.py`.
+
+## `b6-heatsink.jouleon`
+
+Two-level B6 inverter, 600 V, Î = 100 A, m = 0.8, cos φ = 0.85, 16 kHz; 6 IGBT + 6 diode
+positions of `example-igbt-1200v-100a` (temperature-dependent example data) on one heat sink
+R_sa = 0.1 K/W at 45 °C; IGBT R_jc = 0.3 K/W + R_cs = 0.1 K/W, diode 0.5 + 0.15 K/W (the setup
+of `topology/b6-shared-heatsink-tc`).
+
+| Result | Expected |
+|--------|----------|
+| each IGBT: conduction / switching | 44.690 W / 25.462 W, T_j = 124.968 °C |
+| each diode: conduction / recovery | 11.117 W / 5.2417 W, T_j = 107.540 °C |
+| heat sink | 96.907 °C |
+| total loss | 519.069 W |
+| efficiency, P_out = (3/2)·(m·V_dc/2)·Î·cos φ = 30.6 kW | 0.98332 |
+
+Oracle: `tests/reference/topology/b6-shared-heatsink-tc/oracle.py` (losses at each junction
+temperature by quadrature, 25-node thermal network).
