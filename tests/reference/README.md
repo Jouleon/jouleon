@@ -35,6 +35,13 @@ Owner: the `physics-verifier` role.
 | `thermal/shared-heatsink` | pending | `shared_heatsink_temperatures` | 2 devices on one sink, fixed losses |
 | `thermal/shared-heatsink-coupled` | pending | `shared_heatsink_temperatures` | multi-device electro-thermal fixed point |
 | `thermal/shared-heatsink-runaway` | pending | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
+| `transient/rc-step` | pending | `transient_simulate` | RC charging v_c(t), i_r(t), rel 1e-4 at dt = τ/100 |
+| `transient/rl-step` | pending | `transient_simulate` | RL build-up i_l(t), v_l(t), rel 1e-4 at dt = τ/100 |
+| `transient/rlc-ringdown` | pending | `transient_simulate` | series RLC ω_d and α (ringdown measure), rel 1e-3 |
+| `transient/buck-ideal-ss` | pending | `periodic_steady_state` | ideal buck PSS: V_out, I_L, ΔI_L, ΔV with written error estimates |
+| `transient/half-bridge-ss` | pending | `periodic_steady_state` | half bridge, R-L load to the midpoint: switch avg/RMS = triangle forms |
+| `transient/energy-balance` | pending | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
+| `transient/buck-mode1-vs-mode3` | pending | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
 | `field2d/laplace-manufactured` | pending | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
 | `field2d/bar-rdc` | pending | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
 | `field2d/coax-c` | pending | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
@@ -55,6 +62,8 @@ Owner: the `physics-verifier` role.
 | `field2d/mesh-convergence-coax-l` | pending | `field2d_convergence` | order 2 and Richardson value of coax L' |
 | `field2d/mesh-convergence-round-wire` | pending | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
 
+The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
+described in [`transient/README.md`](transient/README.md).
 The 2D field cases, their proposed tools and shared conventions are described in
 [`field2d/README.md`](field2d/README.md).
 
@@ -68,7 +77,8 @@ never the physical inputs or the expected values; it switches the status to `act
 Jouleon) and compares them with `case.json`: exit code 0 when all agree, 1 otherwise.
 Shared helpers: `oracle_util.py` (load, compare, report), `topology/buck_oracle.py` (buck from
 first principles), `thermal/thermal_oracle.py` (state-space step responses, exact Foster→Cauer,
-nodal solve), `field2d/field2d_oracle.py` (field closed forms, radial/1D diffusion ODEs, microstrip
+nodal solve), `transient/transient_oracle.py` (solve_ivp, exact periodic steady state of
+piecewise-linear converters), `field2d/field2d_oracle.py` (field closed forms, radial/1D diffusion ODEs, microstrip
 method of moments, two-wire series solution, a small P1 FEM for convergence checks). Run one with `python3 tests/reference/<id>/oracle.py`; packages:
 `pip install numpy scipy` (pinned versions follow with `tests/oracle/requirements.txt`).
 
