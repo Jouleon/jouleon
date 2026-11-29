@@ -32,9 +32,13 @@ enum Command {
         /// Output current in A.
         #[arg(long)]
         i_out: f64,
-        /// Peak-to-peak inductor ripple current in A.
-        #[arg(long, default_value_t = 0.0)]
-        i_ripple: f64,
+        /// Peak-to-peak inductor ripple current in A (default 0 unless `--l` is given).
+        #[arg(long)]
+        i_ripple: Option<f64>,
+        /// Output inductance in H; the ripple follows from it (CCM). With `--i-ripple` both
+        /// must agree (rel 1e-3).
+        #[arg(long)]
+        l: Option<f64>,
         /// Switching frequency in Hz.
         #[arg(long)]
         f_sw: f64,
@@ -283,25 +287,28 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             v_out,
             i_out,
             i_ripple,
+            l,
             f_sw,
             part,
             t_ambient,
             r_th_ca,
         } => {
             let s = jouleon_library::find(&part).ok_or(format!("unknown component: {part}"))?;
-            let op = jouleon_core::topology::BuckOperatingPoint {
-                v_in,
-                v_out,
-                i_out,
-                i_ripple,
-                f_sw,
+            let i_ripple = if l.is_none() {
+                i_ripple.or(Some(0.0))
+            } else {
+                i_ripple
             };
+            let op = jouleon_core::topology::BuckOperatingPoint::from_ripple_or_inductance(
+                v_in, v_out, i_out, f_sw, i_ripple, l,
+            )?;
             let r_th = s.z_th_jc.r_th() + r_th_ca;
             let r = op.losses_coupled(&s.electrical, &s.electrical, (r_th, r_th), t_ambient)?;
             println!(
-                "Buck {v_in} V → {v_out} V, {i_out} A, {:.0} kHz, D = {:.3}",
+                "Buck {v_in} V → {v_out} V, {i_out} A, {:.0} kHz, D = {:.3}, ΔI = {:.3} A",
                 f_sw / 1e3,
-                op.duty()
+                op.duty(),
+                op.i_ripple
             );
             println!(
                 "  High side: P_cond = {:7.3} W  P_sw = {:7.3} W  T_j = {:6.1} °C",
@@ -312,6 +319,9 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                 r.losses.low_side.conduction, r.losses.low_side.switching, r.t_j_low_side
             );
             println!("  Total switch losses: {:.3} W", r.losses.total());
+            for w in op.model_warnings()? {
+                println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
+            }
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
         Command::Transient {
