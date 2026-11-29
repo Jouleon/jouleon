@@ -4,8 +4,8 @@ Status: `ready` (dependencies merged), `blocked` (waits for a dependency), `done
 `in progress` = the issue has the label `status:in-progress` or an open PR `[<id>] ...` exists.
 Only the task-planner (or the integrator in a task that names this file) edits it.
 The GitHub issues (label `agent-task`) are the source of truth; this table is the index
-(`#n` is the issue, `PR #m` the pull request that closed it). Last refresh: 2026-11-28, after
-PR #71 (task P0-INT-03).
+(`#n` is the issue, `PR #m` the pull request that closed it). Last refresh: 2026-11-29: phases 2 and 3
+done (last PR #117, P3-APP-06); phase 4 tasks added (section G).
 
 Tasks with different roles and no dependency between them are parallel-safe. A good first wave
 runs one task from each of the sections A–E at the same time.
@@ -81,3 +81,17 @@ runs one task from each of the sections A–E at the same time.
 | P0-INT-01 | `cargo deny` licence gate and WASM check for core in CI | integrator | `.github/workflows/**`, `deny.toml` | – | CI fails on a GPL dependency; core builds for wasm32 | done (#20, PR #50) |
 | P0-INT-02 | Flutter job in CI | integrator | `.github/workflows/**` | P0-APP-01 | `flutter analyze` and `flutter test` on Linux | done (#27, PR #84) |
 | P0-INT-03 | Skip slow reference cases in the debug gate; refresh field2d case table | integrator | `crates/jouleon-ai/src/reference.rs`, `crates/jouleon-ai/tests/reference_cases.rs`, `scripts/check.sh`, `.github/workflows/ci.yml`, `tests/reference/field2d/README.md`, `docs/agents/**` | – | Slow cases run once (release `jouleon check`), CI runs every active case; check.sh faster | done (#73, PR #77) |
+
+## G. Transient solver (phase 4)
+
+| Id | Title | Role | Paths | Depends | Acceptance (short) | Status |
+|----|-------|------|-------|---------|--------------------|--------|
+| P4-CORE-01 | MNA circuit model, DC operating point, fixed-step transient (TR/BDF2) | core-solver | `crates/jouleon-core/src/circuit/**`, `lib.rs` (additive), `crates/jouleon-core/tests/circuit_*.rs` | – | RC/RL step rel 1e-4, order 2 ± 0.15 under h halving; RLC ω_d, α within 1e-3; DC divider/bridge | ready (#118) |
+| P4-VER-01 | Phase-4 reference cases (pending) with proposed tool schemas and oracles | physics-verifier | `tests/reference/transient/**`, `tests/oracle/**`, `docs/agents/verification/physics-validation.md` (phase-4 rows), `docs/agents/tasks/backlog.md` | – | Oracles reproduce every expected value; `jouleon check` reports the cases pending | in progress (#119) |
+| P4-CORE-02 | Ideal switches, diodes, switching events; adaptive step control (mode 2) | core-solver | `crates/jouleon-core/src/circuit/**`, `crates/jouleon-core/tests/circuit_*.rs` | P4-CORE-01 | Ideal buck ΔI_L within 1e-3; diode commutation; dead time in both current signs; `StepTooSmall` | blocked (#120) |
+| P4-CORE-03 | Loss extraction from waveforms, electro-thermal coupling (modes 2/3) | core-solver | `crates/jouleon-core/src/circuit/losses.rs`, `crates/jouleon-core/src/losses/**` (additive), `crates/jouleon-core/tests/circuit_losses*.rs` | P4-CORE-02 | Energy balance 1e-6·P_in; example-* buck = mode 1 within 1e-3; T_j within 1e-3 K | blocked (#121) |
+| P4-CORE-04 | Periodic steady state by shooting (mode 3), templates buck / half bridge / B6 | core-solver | `crates/jouleon-core/src/circuit/shooting.rs`, `crates/jouleon-core/src/circuit/templates/**`, `crates/jouleon-core/src/topology/**` (additive), `crates/jouleon-core/tests/circuit_shooting*.rs` | P4-CORE-02, P4-CORE-03 | Shooting = brute force within 1e-6, ≤ 10 Newton iterations; HB/B6 vs. mode 1; DCM buck | blocked (#122) |
+| P4-AI-01 | Tools `transient_simulate`, `periodic_steady_state`; activate transient cases | interfaces | `crates/jouleon-ai/**` (tools.rs additive), `crates/jouleon-mcp/**`, `crates/jouleon-py/**`, `crates/jouleon-cli/**`, `tests/reference/transient/**` (status only) | P4-CORE-04, P4-VER-01 | All `transient/*` cases active and passing; MCP lists the tools | blocked (#123) |
+| P4-IO-01 | Project schema v4 with simulation mode; SPICE netlist subset import | library-io | `crates/jouleon-io/**` | P4-CORE-04 | v3 → v4 migration round-trips; imported RC netlist = `transient/rc-step` | blocked (#124) |
+| P4-APP-01 | App: mode selector and waveform view (switching/shooting simulation) | flutter-app | `app/**`, `crates/jouleon-ffi/**` (additive) | P4-IO-01, P4-AI-01 | Widget tests; ffi mode-3 buck losses = core call | blocked (#125) |
+| P4-VER-02 | Independent validation of modes 2/3: proptests and mode cross-check | test-engineer | `crates/jouleon-core/tests/circuit_props*.rs`, `tests/reference/transient/**` (new cross-check cases) | P4-CORE-04 | Each found bug has a regression test and an issue; proptests < 60 s in debug | blocked (#126) |

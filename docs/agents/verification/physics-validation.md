@@ -62,12 +62,18 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 
 ### Transient circuits (phase 4)
 
+Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simulate` and
+`periodic_steady_state`, see [`tests/reference/transient/README.md`](../../../tests/reference/transient/README.md).
+
 | Id | Check | Expected value |
 |----|-------|----------------|
-| ○ `transient/rc-step`, `transient/rl-step` | Step responses; error order 2 under dt halving | closed form |
-| ○ `transient/rlc-ringdown` | Damped frequency ω_d = √(1/(LC) − (R/(2L))²) and decay R/(2L) | closed form |
-| ○ `transient/buck-ideal-ss` | Periodic steady state of an ideal buck: inductor ripple ΔI = (V_in − V_out)·D/(L·f_sw) | closed form |
-| ○ `transient/energy-balance` | ∫ p_in − ∫ p_out − Σ losses per period ≈ 0 | conservation |
+| ✓ `transient/rc-step`, `transient/rl-step` | Step responses at dt = τ/100, rel 1e-4 (error estimate for 2nd-order methods); error order 2 under dt halving in the core tests (P4-CORE-01) and P4-VER-02 | closed form |
+| ✓ `transient/rlc-ringdown` | Damped frequency ω_d = √(1/(LC) − (R/(2L))²) and decay α = R/(2L), rel 1e-3 | closed form |
+| ✓ `transient/buck-ideal-ss` | Periodic steady state of an ideal buck: V_out = D·V_in, I_L = V_out/R, ΔI = (V_in − V_out)·D/(L·f_sw), ΔV ≈ ΔI/(8·f_sw·C); tolerances from a written error estimate | closed form + exact PWL steady state |
+| ✓ `transient/half-bridge-ss` | DC-DC half bridge, R-L load to the midpoint: switch avg/RMS currents = mode-1 triangle forms, rel 1e-3 | closed form + exact PWL steady state |
+| ✓ `transient/energy-balance` | Buck with R_on, R_L, ESR: ∫ p_in − ∫ p_out − Σ losses per period ≤ 1e-6·P_in | conservation |
+| ✓ `transient/buck-mode1-vs-mode3` | `example-si-100v` buck: mode-3 losses and T_j = mode-1 `buck_losses`, rel 1e-3 (T_j abs 1e-3 K) | mode-1 closed form |
+| ○ `transient/b6-*` | B6 template vs. mode-1 `b6_losses` (P4-CORE-04) | mode-1 closed form |
 
 ### 2D field cases (phase 5) {#2d-field-cases}
 
