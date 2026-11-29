@@ -120,3 +120,27 @@ value depends on them except where noted):
   `{rho_20, alpha_20}` needs `rho_20` only for `f_r.kind = "dowell"` and `rho_ohm_m`.
 - Answers to the open questions: one tool (`field2d_rac_sweep` takes `current`); ρ(T) enters δ in
   Dowell; the table is linear in F_R over ln f (P5-CORE-01).
+
+## Steinmetz fit-range warning (BETA-CORE-01)
+
+Cases `losses/steinmetz-fit-range-inside`, `-b-outside`, `-f-outside` (BETA-VER-01, #148),
+`pending` until #146/#149. A Steinmetz fit is only valid inside the frequency and flux-density
+range of the loss curves it was fitted to; outside it Jouleon returns the extrapolated value
+and a warning (#146 scope 3), never a silent extrapolation or an error.
+
+Proposed input (additive to `core`):
+
+| Field | Unit | Meaning |
+|-------|------|---------|
+| `core.material` | – | library id (e.g. `example-ferrite`), alternative to `core.steinmetz`; brings Steinmetz values and fit range |
+| `core.fit_range` (optional) | Hz, T | `{f_min, f_max, b_peak_min, b_peak_max}` with inline `steinmetz`; absent = no range check |
+
+Result: `warnings` (list of strings) gets one entry per violated range that contains the
+words `fit range` (e.g. "core: B_peak = 0.35 T outside the Steinmetz fit range 0.02 … 0.3 T").
+The temperature of the fit (`SteinmetzFitRange::t_core`) is a single value, not a range; how it
+enters a warning is left to #146 and not checked here.
+
+Proposed case key `expect_warnings` (runner extension for #149, like `expect_error`): a list of
+substrings; the case passes only if every substring occurs in some entry of the result's
+`/warnings`, and an empty list requires `/warnings` to be empty (or absent). The numeric
+`expected` values are checked as usual.
