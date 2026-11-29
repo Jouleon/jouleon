@@ -52,8 +52,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Linux desktop toolchain (+ xvfb for the smoke test)
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb libgl1-mesa-dri
+      # desktop-file-utils: appimagetool refuses to run without desktop-file-validate.
+      - name: Linux desktop toolchain (+ xvfb for the smoke test, desktop-file-utils for appimagetool)
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb libgl1-mesa-dri desktop-file-utils
       - working-directory: app
         run: flutter pub get
       - working-directory: app
