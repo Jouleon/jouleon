@@ -17,7 +17,7 @@ coefficients in 1/K. Oracles: `oracle.py` per case, shared models in
 | `losses/igse-triangle` | `magnetics_losses` | piecewise-linear iGSE, triangle with D = 0.25 | rel 1e-9 |
 | `losses/dowell-foil` | `magnetics_losses` | Dowell F_R(f), m = 4 foil layers, Δ = 1e-3 … 3 | rel 1e-8 |
 | `losses/copper-tc` | `magnetics_losses` | R(T) = R20·(1 + 0.00393·(T − 20 °C)), library copper (IEC 60028) | rel 1e-9 |
-| `losses/winding-harmonic-triangle` | `magnetics_losses` | harmonic copper loss of a buck triangle current, F_R ∝ √f above a corner | remainder bound of 32 harmonics (abs 2.5e-6 W) |
+| `losses/winding-harmonic-triangle` | `magnetics_losses` | harmonic copper loss of a buck triangle current, F_R ∝ √f above a corner | remainder bound of 32 harmonics (abs 3e-6 W) |
 | `field2d/round-wire-copper-loss` | `field2d_rac_sweep` | FEM R_ac(f) of a round wire at 12 harmonics → harmonic copper loss | rel 1 % (FEM eddy current) |
 
 The last case lives in [`../field2d/round-wire-copper-loss`](../field2d/round-wire-copper-loss/)
