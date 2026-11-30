@@ -803,6 +803,7 @@ dependencies = [
  "jouleon-ai",
  "jouleon-core",
  "jouleon-library",
+ "jouleon-llm",
  "jouleon-mcp",
  "serde_json",
 ]
