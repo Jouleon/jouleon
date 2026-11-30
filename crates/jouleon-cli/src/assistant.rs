@@ -47,6 +47,11 @@ pub struct AssistantArgs {
     /// Tools offered to the model (default: compact for a local model, full for the cloud).
     #[arg(long, value_enum)]
     tools: Option<ToolsArg>,
+    /// A `.jouleon` project file the assistant works on (like the project open in the app):
+    /// evaluate_project / validate_project use it when the model leaves out the project, and
+    /// its summary goes into the system prompt. Not with `--eval`.
+    #[arg(long, conflicts_with = "eval")]
+    project: Option<PathBuf>,
     /// Maximum model turns per message (count, >= 1).
     #[arg(long, default_value_t = jouleon_ai::assistant::DEFAULT_MAX_STEPS)]
     max_steps: usize,
@@ -96,6 +101,13 @@ pub fn run(args: &AssistantArgs) -> u8 {
     } else {
         Vec::new()
     };
+    let project = match args.project.as_deref().map(load_project).transpose() {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 2;
+        }
+    };
     let backend = match backend(args) {
         Ok(b) => b,
         Err((code, msg)) => {
@@ -115,6 +127,10 @@ pub fn run(args: &AssistantArgs) -> u8 {
     }
     config.max_steps = args.max_steps;
     let mut assistant = Assistant::new(backend, config);
+    if let Err(e) = assistant.set_project(project) {
+        eprintln!("error: --project: {e}");
+        return 2;
+    }
     if args.eval {
         let mut stderr = std::io::stderr();
         let report = eval::run_in(&mut assistant, &prompts, forced_language, &mut |id, e| {
@@ -135,6 +151,18 @@ pub fn run(args: &AssistantArgs) -> u8 {
         &mut std::io::stdout(),
         &mut std::io::stderr(),
     )
+}
+
+/// Reads a `.jouleon` file as the JSON object the assistant gets as its open project. The
+/// project itself is checked by the tools when the model calls them.
+fn load_project(path: &std::path::Path) -> Result<serde_json::Value, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read project {}: {e}", path.display()))?;
+    match serde_json::from_str(&text) {
+        Ok(v @ serde_json::Value::Object(_)) => Ok(v),
+        Ok(_) => Err(format!("project {}: not a JSON object", path.display())),
+        Err(e) => Err(format!("project {}: invalid JSON: {e}", path.display())),
+    }
 }
 
 /// The backend for the arguments, or (exit code, message).
@@ -350,6 +378,29 @@ mod tests {
         assert_eq!(run(&parse(&["--max-steps", "0", "--cloud"])), 2);
         assert!(Wrap::try_parse_from(["a", "--model", "m.gguf", "--cloud"]).is_err());
         assert!(Wrap::try_parse_from(["a", "--json"]).is_err());
+        assert!(Wrap::try_parse_from(["a", "--eval", "--project", "p.jouleon"]).is_err());
+        assert_eq!(
+            run(&parse(&["--cloud", "--project", "/nonexistent/p.jouleon"])),
+            2
+        );
+    }
+
+    #[test]
+    fn project_file_is_read_as_a_json_object() {
+        let dir = std::env::temp_dir().join(format!("jouleon-cli-project-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ok = dir.join("ok.jouleon");
+        std::fs::write(&ok, r#"{"format_version": 6, "name": "x"}"#).unwrap();
+        assert_eq!(load_project(&ok).unwrap()["name"], "x");
+        let arr = dir.join("arr.jouleon");
+        std::fs::write(&arr, "[1]").unwrap();
+        assert!(load_project(&arr)
+            .unwrap_err()
+            .contains("not a JSON object"));
+        let bad = dir.join("bad.jouleon");
+        std::fs::write(&bad, "{").unwrap();
+        assert!(load_project(&bad).unwrap_err().contains("invalid JSON"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[cfg(not(feature = "local"))]

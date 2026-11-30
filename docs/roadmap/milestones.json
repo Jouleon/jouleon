@@ -51,7 +51,7 @@
       "title": "v1.0.0 – Desktop-App fertig",
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Windows und Linux (Windows signiert), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS folgt mit v1.2.0.",
+      "description": "Windows und Linux (unsigniert; Signierung/Microsoft Store später), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS folgt mit v1.2.0.",
       "issues": []
     },
     {

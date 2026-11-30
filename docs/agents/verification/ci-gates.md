@@ -62,6 +62,17 @@ x86_64 (macOS universal2 is paused with the other Apple builds). Each wheel must
 `pytest crates/jouleon-py/tests` on its runner, and is attached to the draft release. Nothing is
 uploaded to PyPI.
 
+Package checks in the release run (V1-INT-01): the Linux job starts the bundle and the AppImage
+under xvfb and checks the AppImage's desktop entry, icons and launcher
+(`scripts/package/check-appimage.sh`). The Windows job signs the unsigned `.exe`/`.dll` of the
+build and the MSI (Azure Artifact Signing, PFX fallback, or unsigned with a notice when no
+secrets are set; a half-configured set fails), verifies every signature with
+`signtool verify /pa`, and runs `scripts/package/smoke-msi.ps1`: per-user package flags, licence
+and install-folder dialogs, silent install into the default and into a chosen folder, clean
+uninstall. The release job adds a `SHA256SUMS` file over all packages. Signing is optional
+(v1.0.0 ships unsigned, Lukas 2026-11-30). Secrets, variables and the release checklist:
+[docs/releasing.md](../../releasing.md).
+
 ## Integrator duties
 
 1. **Contract files.** Review every change to the files listed in `AGENTS.md`. Workspace
