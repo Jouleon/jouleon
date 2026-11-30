@@ -88,6 +88,23 @@ does not prove an answer right, and a number can match a tool result by chance. 
 (0 to 10), years and text in code spans are not checked. The tool calls of each answer are always
 shown, so you can check the inputs the model chose.
 
+## The open project
+
+The assistant can work on a project as context (the app passes the project that is open; on the
+command line `--project <file.jouleon>`). Then:
+
+- a short summary of the project (name, study and operating point as written, parts, thermal
+  setup, embedded components; at most 1200 characters) is added to the model's instructions;
+- "evaluate my project" works without pasting it: `evaluate_project` and `validate_project` use
+  the open project when the model leaves out the `project` argument (a project the model passes
+  explicitly still wins);
+- `list_components` and `get_component` also show the components stored in the project
+  (`origin: "project"`);
+- numbers quoted from the project are not marked as unverified.
+
+The project goes to the model only as that summary and, when a tool is called, to the tool. With
+the cloud backend, the summary and the tool results leave the device like every other message.
+
 ## Datasheet import
 
 "Einstellungen" → "Eigene Bauteilbibliothek" → "Datenblatt importieren …" reads a PDF datasheet
@@ -124,6 +141,7 @@ ANTHROPIC_API_KEY=... target/release/jouleon assistant --cloud --i-consent-to-cl
 target/release/jouleon assistant --model model.gguf --eval
 ```
 
-Further options: `--lang en|de`, `--tools compact|full`, `--n-ctx <tokens>`, `--max-steps <n>`,
+Further options: `--project <file.jouleon>`, `--lang en|de`, `--tools compact|full`,
+`--n-ctx <tokens>`, `--max-steps <n>`,
 `--prompts <file>` and `--json` for `--eval`; see `jouleon assistant --help`. The example prompts
 are described in [example-prompts.md](example-prompts.md).
