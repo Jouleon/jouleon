@@ -40,9 +40,10 @@ pub struct AssistantArgs {
     /// Print the `--eval` report as JSON.
     #[arg(long, requires = "eval")]
     json: bool,
-    /// Language of the system prompt: en or de.
-    #[arg(long, default_value = "en")]
-    lang: String,
+    /// Language of the system prompt and the answers: en or de (default en). With `--eval` the
+    /// default is each prompt's own language; `--lang` then forces one language for all prompts.
+    #[arg(long)]
+    lang: Option<String>,
     /// Tools offered to the model (default: compact for a local model, full for the cloud).
     #[arg(long, value_enum)]
     tools: Option<ToolsArg>,
@@ -63,10 +64,17 @@ enum ToolsArg {
 /// Runs `jouleon assistant`; returns the exit code (0 ok, 1 eval failure or backend error,
 /// 2 usage error).
 pub fn run(args: &AssistantArgs) -> u8 {
-    let Some(language) = Language::from_code(&args.lang) else {
-        eprintln!("error: --lang must be en or de, got {}", args.lang);
-        return 2;
+    let forced_language = match args.lang.as_deref() {
+        None => None,
+        Some(code) => match Language::from_code(code) {
+            Some(l) => Some(l),
+            None => {
+                eprintln!("error: --lang must be en or de, got {code}");
+                return 2;
+            }
+        },
     };
+    let language = forced_language.unwrap_or(Language::English);
     if args.max_steps == 0 {
         eprintln!("error: --max-steps must be at least 1");
         return 2;
@@ -109,7 +117,7 @@ pub fn run(args: &AssistantArgs) -> u8 {
     let mut assistant = Assistant::new(backend, config);
     if args.eval {
         let mut stderr = std::io::stderr();
-        let report = eval::run(&mut assistant, &prompts, &mut |id, e| {
+        let report = eval::run_in(&mut assistant, &prompts, forced_language, &mut |id, e| {
             print_progress(&mut stderr, id, &e);
             true
         });
@@ -224,6 +232,9 @@ fn print_progress(err: &mut dyn Write, id: &str, e: &AssistantEvent) {
         } => {
             let _ = writeln!(err, "[{id}] {name} failed: {msg}");
         }
+        AssistantEvent::Retry { reason } => {
+            let _ = writeln!(err, "[{id}] discarded: {reason}");
+        }
         AssistantEvent::Error(e) => {
             let _ = writeln!(err, "[{id}] no answer: {e}");
         }
@@ -296,6 +307,10 @@ fn repl(
                             list.join("; ")
                         );
                     }
+                }
+                AssistantEvent::Retry { reason } => {
+                    let _ = writeln!(out);
+                    let _ = writeln!(err, "[discarded: {reason}; asking the model again]");
                 }
                 AssistantEvent::Error(e) => {
                     let _ = writeln!(out);
