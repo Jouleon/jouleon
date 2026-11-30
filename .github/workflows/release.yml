@@ -11,8 +11,19 @@
 # universal2 wheel) is switched off until the desktop application is finished (Lukas,
 # 2026-11-30); scripts/package/package.sh still knows `macos`. A manual run
 # (workflow_dispatch) only builds, smoke-tests and uploads the artifacts; it never creates a
-# release. Its version is the pubspec version (version.sh without a tag). Signing and
-# notarisation are a follow-up. Nothing is uploaded to PyPI.
+# release. Its version is the pubspec version (version.sh without a tag). Nothing is uploaded to
+# PyPI.
+#
+# Windows code signing (V1-INT-01, setup in docs/releasing.md): the Windows job signs every
+# unsigned .exe/.dll of the build before packaging (so the zip and the MSI carry signed files),
+# then the MSI, and verifies all signatures with `signtool verify /pa`. Preferred is Azure
+# Artifact Signing (formerly Trusted Signing) through azure/artifact-signing-action, pinned by
+# commit, with the secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET and the
+# repository variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, AZURE_SIGNING_PROFILE.
+# Fallback: a PFX certificate in the secrets WINDOWS_PFX_BASE64 and WINDOWS_PFX_PASSWORD, signed
+# with signtool and an RFC 3161 timestamp. Without any of them the packages stay unsigned and the
+# run says so in a notice; a half-configured set fails the run. The Linux packages are not
+# signed (AppImage signatures are not checked by desktops).
 #
 # The desktop library links llama.cpp (MIT) statically for the local assistant (P6-INT-01):
 # CMake, a C++ compiler and libclang must be on the runner (Linux: apt below; Windows: MSVC,
@@ -22,7 +33,7 @@
 #
 # Build tools fetched in the jobs, nothing of them is linked into the app: appimagetool 1.9.0 and
 # the type-2 runtime (MIT, pinned with SHA-256 in scripts/package/fetch-appimagetool.sh) and the
-# WiX Toolset 5.0.2 CLI (MS-RL, a .NET tool).
+# WiX Toolset 5.0.2 CLI with its UI extension (MS-RL, a .NET tool).
 
 name: Release
 
@@ -74,6 +85,8 @@ jobs:
           scripts/package/package.sh appimage dist
       - name: Smoke test (AppImage starts under xvfb and stays alive)
         run: scripts/package/smoke-linux.sh dist/jouleon-${{ steps.version.outputs.version }}-linux-x64.AppImage 15
+      - name: AppImage desktop integration (desktop entry, icons, launcher)
+        run: scripts/package/check-appimage.sh dist/jouleon-${{ steps.version.outputs.version }}-linux-x64.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: jouleon-${{ steps.version.outputs.version }}-linux-x64
@@ -116,18 +129,133 @@ jobs:
         env:
           CARGOKIT_TARGET_TEMP_DIR_OVERRIDE: C:/jk
         run: flutter build windows --release
+      # Which signing path this run takes: azure, pfx or none (see the note at the top). Secrets
+      # cannot be used in `if:`, so this step turns them into an output.
+      - name: Signing mode
+        id: signing
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          azure=(AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_SIGNING_PROFILE)
+          pfx=(WINDOWS_PFX_BASE64 WINDOWS_PFX_PASSWORD)
+          count() { local n=0 v; for v in "$@"; do [[ -n "${!v}" ]] && n=$((n + 1)); done; echo "$n"; }
+          set_a=$(count "${azure[@]}")
+          set_p=$(count "${pfx[@]}")
+          if (( set_a == ${#azure[@]} )); then
+            mode=azure
+          elif (( set_a > 0 )); then
+            echo "::error title=Windows signing::Azure Artifact Signing is only partly configured ($set_a of ${#azure[@]} secrets/variables: ${azure[*]}). See docs/releasing.md."
+            exit 1
+          elif (( set_p == ${#pfx[@]} )); then
+            mode=pfx
+          elif (( set_p > 0 )); then
+            echo "::error title=Windows signing::PFX signing needs both WINDOWS_PFX_BASE64 and WINDOWS_PFX_PASSWORD. See docs/releasing.md."
+            exit 1
+          else
+            mode=none
+            echo "::notice title=Windows signing::No signing secrets set: the Windows zip and MSI of this run are NOT signed (SmartScreen warns). See docs/releasing.md."
+          fi
+          echo "Windows signing: $mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      # Only files without a signature: vendor-signed DLLs keep their own signature.
+      - name: Files to sign
+        id: unsigned
+        if: steps.signing.outputs.mode != 'none'
+        shell: pwsh
+        run: |
+          $files = @(& scripts/package/sign-windows.ps1 -Action list -Path app/build/windows/x64/runner/Release)
+          if ($files.Count -eq 0) { throw 'no unsigned .exe/.dll in the build' }
+          $files | Write-Host
+          $delim = "FILES_$([guid]::NewGuid().ToString('N'))"
+          @("files<<$delim") + $files + @($delim) | Add-Content -Path $env:GITHUB_OUTPUT
+      - name: Sign app files (Azure Artifact Signing)
+        if: steps.signing.outputs.mode == 'azure'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ steps.unsigned.outputs.files }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Jouleon
+          description-url: https://github.com/lki1354/Jouleon
+      - name: Sign app files (PFX)
+        if: steps.signing.outputs.mode == 'pfx'
+        shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+          FILES: ${{ steps.unsigned.outputs.files }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+          try {
+            & scripts/package/sign-windows.ps1 -Action pfx -Pfx $pfx -Path ($env:FILES -split "`r?`n" | Where-Object { $_ })
+          } finally {
+            Remove-Item -Force $pfx
+          }
       # WiX is an external build tool (MS-RL), pinned to an exact version; nothing is linked.
+      # The UI extension provides the setup dialogs (WixUI_InstallDir).
       - name: WiX Toolset
         run: |
           dotnet tool install --global wix --version 5.0.2
           echo "$USERPROFILE\.dotnet\tools" >> "$GITHUB_PATH"
+          "$(cygpath -u "$USERPROFILE")/.dotnet/tools/wix.exe" extension add -g WixToolset.UI.wixext/5.0.2
       - name: Package
         run: |
           scripts/package/package.sh windows dist
           scripts/package/package.sh msi dist
-      - name: Smoke test (silent MSI install, files present, silent uninstall)
+      - name: Sign MSI (Azure Artifact Signing)
+        if: steps.signing.outputs.mode == 'azure'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\jouleon-${{ steps.version.outputs.version }}-windows-x64.msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Jouleon
+          description-url: https://github.com/lki1354/Jouleon
+      - name: Sign MSI (PFX)
+        if: steps.signing.outputs.mode == 'pfx'
         shell: pwsh
-        run: scripts/package/smoke-msi.ps1 -Msi dist/jouleon-${{ steps.version.outputs.version }}-windows-x64.msi
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+          try {
+            & scripts/package/sign-windows.ps1 -Action pfx -Pfx $pfx -Path dist/jouleon-${{ steps.version.outputs.version }}-windows-x64.msi
+          } finally {
+            Remove-Item -Force $pfx
+          }
+      # Every .exe/.dll of the build (also inside the zip and the MSI) and the MSI itself.
+      - name: Verify signatures
+        if: steps.signing.outputs.mode != 'none'
+        shell: pwsh
+        run: |
+          & scripts/package/sign-windows.ps1 -Action verify -Path app/build/windows/x64/runner/Release, dist/jouleon-${{ steps.version.outputs.version }}-windows-x64.msi
+      - name: Smoke test (per-user MSI, install into default and chosen folder, clean uninstall)
+        shell: pwsh
+        run: scripts/package/smoke-msi.ps1 -Msi dist/jouleon-${{ steps.version.outputs.version }}-windows-x64.msi ${{ steps.signing.outputs.mode != 'none' && '-Signed' || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: jouleon-${{ steps.version.outputs.version }}-windows-x64
