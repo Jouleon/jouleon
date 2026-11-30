@@ -85,7 +85,7 @@ cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. win
 scripts/package/smoke-linux.sh          # nur Linux: startet die App unter xvfb-run (Paket xvfb)
 scripts/package/package.sh linux        # bzw. windows (Git Bash)
 scripts/package/package.sh appimage     # Linux: lädt appimagetool (fest gepinnt, SHA-256 geprüft)
-scripts/package/package.sh msi          # Windows (Git Bash): braucht `dotnet tool install --global wix --version 5.0.2`
+scripts/package/package.sh msi          # Windows (Git Bash): braucht `dotnet tool install --global wix --version 5.0.2` und `wix extension add -g WixToolset.UI.wixext/5.0.2`
 scripts/package/smoke-linux.sh app/build/dist/jouleon-<version>-linux-x64.AppImage 15
 pwsh scripts/package/smoke-msi.ps1 -Msi app/build/dist/jouleon-<version>-windows-x64.msi   # installiert, prüft, deinstalliert
 ```
@@ -108,9 +108,11 @@ Desktop-App (Windows, Linux) mit Meilenstein v1.2.0 wieder gebaut und getestet. 
 Release-Workflow haben keine macOS-Jobs; die Ordner `app/macos`, `app/ios` und
 `package.sh macos` bleiben im Repository, werden aber nicht gepflegt.
 
-Die Pakete sind **nicht signiert**: Windows SmartScreen warnt beim ersten Start. Signieren
-(Windows Authenticode) ist eine eigene Folgeaufgabe und braucht Lukas' Zertifikat als
-Repository-Secret.
+Die Pakete sind **nicht signiert** (Entscheidung Lukas, 30.11.2026: kein bezahltes Zertifikat;
+Signierung bzw. Microsoft Store frühestens 2027): Windows SmartScreen warnt beim ersten Start,
+die Prüfsummen stehen in `SHA256SUMS` am Release. `release.yml` kann optional signieren, sobald
+Secrets gesetzt sind (siehe `docs/releasing.md`, Abschnitt 5); ohne Secrets wird der Schritt
+übersprungen.
 
 ## Arbeit mit mehreren Agenten
 
