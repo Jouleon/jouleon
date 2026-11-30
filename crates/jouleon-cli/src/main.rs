@@ -294,6 +294,7 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             r_th_ca,
         } => {
             let s = jouleon_library::find(&part).ok_or(format!("unknown component: {part}"))?;
+            let ripple_assumed = l.is_none() && i_ripple.is_none();
             let i_ripple = if l.is_none() {
                 i_ripple.or(Some(0.0))
             } else {
@@ -319,6 +320,12 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                 r.losses.low_side.conduction, r.losses.low_side.switching, r.t_j_low_side
             );
             println!("  Total switch losses: {:.3} W", r.losses.total());
+            if ripple_assumed {
+                println!(
+                    "  Warning: neither --l nor --i-ripple given: i_ripple = 0 A assumed \
+                     (ideal DC inductor current)"
+                );
+            }
             for w in op.model_warnings()? {
                 println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
             }
