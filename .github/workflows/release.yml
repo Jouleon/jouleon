@@ -13,6 +13,13 @@
 # release. Its version is the pubspec version (version.sh without a tag). Signing and
 # notarisation are a follow-up. Nothing is uploaded to PyPI.
 #
+# The desktop library links llama.cpp (MIT) statically for the local assistant (P6-INT-01):
+# CMake, a C++ compiler and libclang must be on the runner (Linux: apt below; Windows: MSVC,
+# CMake and LLVM preinstalled; macOS: Xcode, CMake preinstalled). llama-cpp-sys-2 builds it with
+# GGML_NATIVE=OFF unless RUSTFLAGS set target-cpu=native (never here), so the packages run on
+# other CPUs: x86_64 needs AVX2/FMA/F16C (default ggml x86 set), arm64 the baseline; Metal on
+# macOS. Its licence ships in app/assets/licenses/.
+#
 # Build tools fetched in the jobs, nothing of them is linked into the app: appimagetool 1.9.0 and
 # the type-2 runtime (MIT, pinned with SHA-256 in scripts/package/fetch-appimagetool.sh) and the
 # WiX Toolset 5.0.2 CLI (MS-RL, a .NET tool).
@@ -93,6 +100,13 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # llama.cpp (linked statically into jouleon_ffi.dll) is built with the preinstalled MSVC and
+      # CMake; bindgen needs libclang from the preinstalled LLVM.
+      - name: libclang for bindgen
+        run: |
+          if [[ -f "/c/Program Files/LLVM/bin/libclang.dll" ]]; then
+            echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
+          fi
       - working-directory: app
         run: flutter pub get
       - working-directory: app
