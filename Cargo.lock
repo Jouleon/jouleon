@@ -861,6 +861,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "jouleon-llm"
+version = "0.3.0"
+dependencies = [
+ "jouleon-ai",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "jouleon-mcp"
 version = "0.3.0"
 dependencies = [
