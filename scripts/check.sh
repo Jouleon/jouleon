@@ -4,7 +4,9 @@
 #   scripts/check.sh                     full gate: fmt, clippy -D warnings, all tests
 #   scripts/check.sh --quick -p <crate>  fmt + tests for the named crates only (repeat -p)
 #   scripts/check.sh --mobile            also type-check core/library/ffi for Android
-#                                        (needs: rustup target add aarch64-linux-android)
+#                                        (needs: rustup target add aarch64-linux-android and
+#                                        the Android NDK in $ANDROID_NDK or $ANDROID_HOME/ndk,
+#                                        because llama.cpp is built for Android since v1.1.0)
 #                                        iOS is paused until the Apple milestone (v1.2.0).
 #   scripts/check.sh --wasm              also type-check core/library for wasm32-unknown-unknown
 #                                        (needs: rustup target add wasm32-unknown-unknown)
@@ -75,9 +77,20 @@ else
 fi
 
 if [[ $mobile -eq 1 ]]; then
+  # Same environment as the CI job: NDK clang for API 28 (the app's minSdk) for cc-rs and for
+  # llama.cpp's CMake build.
+  ndk=${ANDROID_NDK:-${ANDROID_NDK_HOME:-}}
+  if [[ -z "$ndk" && -n "${ANDROID_HOME:-}" ]]; then
+    ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+  fi
+  [[ -n "$ndk" ]] || { echo "--mobile: Android NDK not found (set ANDROID_NDK)" >&2; exit 1; }
+  bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
   for t in aarch64-linux-android; do
     step "cargo check --target $t"
-    cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
+    env ANDROID_NDK="$ndk" ANDROID_API_LEVEL=28 \
+      "CC_${t//-/_}=$bin/${t}28-clang" "CXX_${t//-/_}=$bin/${t}28-clang++" \
+      "AR_${t//-/_}=$bin/llvm-ar" \
+      cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
   done
 fi
 

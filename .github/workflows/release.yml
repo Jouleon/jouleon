@@ -4,7 +4,8 @@
 # `flutter build`. Packaging lives in scripts/package/ so it can be run locally as well.
 #
 # Output: jouleon-<version>-linux-x64.tar.gz and .AppImage, jouleon-<version>-windows-x64.zip
-# and .msi (per-user installer, BETA-INT-01), plus the Python wheels
+# and .msi (per-user installer, BETA-INT-01), jouleon-<version>-android.aab (Google Play) and
+# .apk (universal, direct install; V11-INT-01, upload key from secrets, docs/releasing.md), plus the Python wheels
 # jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux) and Windows x86_64
 # (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub release together
 # with a SHA256SUMS file (sha256sum format) over all of them (pre-release tags published at once,
@@ -265,6 +266,93 @@ jobs:
             dist/*.msi
           if-no-files-found: error
 
+  android:
+    name: Android (aab, apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: |
+          echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
+          echo "code=$(scripts/package/android-version-code.sh)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> app/build/rust_lib_jouleon/build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      # llama.cpp (static in libjouleon_ffi.so) is built by CMake from the Android SDK with the
+      # NDK that app/android/app/build.gradle.kts names (installed by Gradle / Cargokit when
+      # missing); bindgen needs the host libclang.
+      - name: Host toolchain for bindgen
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - working-directory: app
+        run: flutter pub get
+      # Upload key (docs/releasing.md, Android). All four secrets or none; without them the
+      # build is signed with a throw-away debug key and must not go to Google Play.
+      - name: Upload key
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          vars=(ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD)
+          n=0; for v in "${vars[@]}"; do [[ -n "${!v}" ]] && n=$((n + 1)); done
+          if ((n == 0)); then
+            echo "::notice::No Android upload key in the secrets: the AAB/APK are signed with a debug key (not for Google Play)."
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          elif ((n < ${#vars[@]})); then
+            echo "::error::Android upload key half configured: set all of ${vars[*]} or none."
+            exit 1
+          else
+            keystore="$RUNNER_TEMP/upload.jks"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$keystore"
+              echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "mode=upload" >> "$GITHUB_OUTPUT"
+          fi
+      # AAB for Google Play (arm64-v8a, armeabi-v7a, x86_64) and one universal APK for
+      # direct installation from the GitHub release.
+      - name: Build
+        working-directory: app
+        run: |
+          flutter build appbundle --release --build-number=${{ steps.version.outputs.code }}
+          flutter build apk --release --build-number=${{ steps.version.outputs.code }}
+      - name: Package and check
+        run: |
+          v=${{ steps.version.outputs.version }}
+          mkdir -p dist
+          cp app/build/app/outputs/bundle/release/app-release.aab "dist/jouleon-$v-android.aab"
+          cp app/build/app/outputs/flutter-apk/app-release.apk "dist/jouleon-$v-android.apk"
+          scripts/package/check-android.sh "dist/jouleon-$v-android.aab"
+          scripts/package/check-android.sh "dist/jouleon-$v-android.apk"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$apksigner" verify --print-certs "dist/jouleon-$v-android.apk" | head -3
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-android
+          path: |
+            dist/*.aab
+            dist/*.apk
+          if-no-files-found: error
+
   python:
     name: Python wheel (${{ matrix.name }})
     strategy:
@@ -314,7 +402,7 @@ jobs:
   draft-release:
     name: Draft GitHub release
     if: github.ref_type == 'tag'
-    needs: [linux, windows, python]
+    needs: [linux, windows, android, python]
     runs-on: ubuntu-latest
     permissions:
       contents: write
