@@ -10,7 +10,7 @@ named in [`examples_oracle.py`](examples_oracle.py) and in the projects' README.
 | `examples/buck-inductor` | buck + inductor (format 5) | `topology/buck_oracle.py` + analytic inductor of `transient/buck-mode3-inductor-ccm` |
 | `examples/half-bridge` | DC-DC half bridge | `topology/half_bridge_oracle.py` |
 | `examples/b6-heatsink` | B6 on a shared heat sink, T_j-dependent IGBT | `topology/b6-shared-heatsink-tc/oracle.py` |
-| `examples/user-component` | buck with an embedded component (format 7), **pending** | closed form in its `oracle.py` (stdlib only) |
+| `examples/user-component` | buck with an embedded component (format 7), active | closed form in its `oracle.py` (stdlib only) |
 
 ## Warnings
 
@@ -32,11 +32,9 @@ must equal the built-in part: the device values of `examples/buck-inductor` and
 form, T_j = (T_a + R·(P_sw + P_c0·(1 − 25α)))/(1 − R·P_c0·α), independently of the scipy
 oracle used for the other buck cases (agreement 0 to 1 ulp).
 
-Status **pending**: `evaluate_project` reads the project with `ProjectFile::from_json`, which
-refuses embedded components ("read it as a ProjectDocument"). The task that moves the tools
-to `ProjectDocument` (V1-AI-01) switches it to `active`; the values are not to be changed.
-Until then `crates/jouleon-io/tests/golden.rs` checks the same equality through
-`evaluate_document`.
+Status **active** since V1-AI-01: `evaluate_project` reads the project as a
+`ProjectDocument` and evaluates it with `evaluate_document`; the values were not changed.
+`crates/jouleon-io/tests/golden.rs` checks the same equality through `evaluate_document`.
 
 ## Tolerance
 

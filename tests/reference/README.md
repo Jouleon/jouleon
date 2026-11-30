@@ -90,7 +90,7 @@ Owner: the `physics-verifier` role.
 | `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency, DC-bias warning |
 | `examples/half-bridge` | active | `evaluate_project` | example project: SiC half bridge |
 | `examples/b6-heatsink` | active | `evaluate_project` | example project: B6 with T_j-dependent IGBTs on one heat sink |
-| `examples/user-component` | pending | `evaluate_project` | format 7 project with an embedded copy of example-si-100v = built-in part, total 9.38530 W (V1-IO-01; active once the tool reads `ProjectDocument`) |
+| `examples/user-component` | active | `evaluate_project` | format 7 project with an embedded copy of example-si-100v = built-in part, total 9.38530 W (V1-IO-01; the tool reads `ProjectDocument`) |
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).

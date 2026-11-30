@@ -2,7 +2,7 @@
   "id": "examples/user-component",
   "description": "Example project examples/projects/user-component.jouleon (format 7, V1-IO-01 #167): the high side uses the embedded component example-user-si-100v (a copy of the built-in example-si-100v values), the low side the built-in part; buck 48 V → 12 V, 20 A, ΔI = 4 A, 200 kHz, 2 K/W, 40 °C. Must evaluate exactly like the built-in part (operating point of topology/buck-48v-12v-20a-si): total 9.38530 W.",
   "source": "closed form: mode-1 buck with linear-TC junction fixed point solved in closed form; the embedded record is asserted equal to the built-in example-si-100v values; README.md, oracle.py",
-  "status": "pending",
+  "status": "active",
   "tool": "evaluate_project",
   "input": {
     "project": {
