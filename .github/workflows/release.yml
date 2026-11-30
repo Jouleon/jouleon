@@ -6,15 +6,16 @@
 # Output: jouleon-<version>-linux-x64.tar.gz and .AppImage, jouleon-<version>-windows-x64.zip
 # and .msi (per-user installer, BETA-INT-01), plus the Python wheels
 # jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux) and Windows x86_64
-# (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub
-# release (pre-release tags published at once, plain version tags as a draft). macOS (dmg,
-# universal2 wheel) is switched off until the desktop application is finished (Lukas,
+# (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub release together
+# with a SHA256SUMS file (sha256sum format) over all of them (pre-release tags published at once,
+# plain version tags as a draft). macOS (dmg, universal2 wheel) is switched off until the desktop application is finished (Lukas,
 # 2026-11-30); scripts/package/package.sh still knows `macos`. A manual run
 # (workflow_dispatch) only builds, smoke-tests and uploads the artifacts; it never creates a
 # release. Its version is the pubspec version (version.sh without a tag). Nothing is uploaded to
 # PyPI.
 #
-# Windows code signing (V1-INT-01, setup in docs/releasing.md): the Windows job signs every
+# Windows code signing (V1-INT-01, optional, setup in docs/releasing.md; v1.0.0 ships unsigned,
+# Lukas 2026-11-30, signing or the Microsoft Store may follow in 2027): the Windows job signs every
 # unsigned .exe/.dll of the build before packaging (so the zip and the MSI carry signed files),
 # then the MSI, and verifies all signatures with `signtool verify /pa`. Preferred is Azure
 # Artifact Signing (formerly Trusted Signing) through azure/artifact-signing-action, pinned by
@@ -336,6 +337,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          # Checksums of every package, so users can verify a download (the Windows packages
+          # are unsigned unless signing is set up).
+          (cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           ls -l dist
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber

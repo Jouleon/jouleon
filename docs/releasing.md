@@ -12,8 +12,9 @@ tag, runs the manual smoke test and publishes the release. Agents never create t
 - [ ] All issues of the milestone are closed or moved; no open `bug` issue with high priority.
 - [ ] The last CI run on `main` is green, including the Windows jobs (full CI runs on every push
       to `main`).
-- [ ] Windows signing is set up (section 5) if the release is to be signed. Check under
-      *Settings → Secrets and variables → Actions* that the secrets and variables exist.
+- [ ] Windows signing: **v1.0.0 ships unsigned** (Lukas, 30.11.2026); nothing to set up. Only
+      if signing has been set up later (section 5, optional), check under *Settings → Secrets
+      and variables → Actions* that all its secrets and variables exist.
 
 ## 2. Release PR
 
@@ -34,7 +35,7 @@ One PR on a branch `agent/<task-id>-release-vX.Y.Z` (or as part of the release t
       new or changed features.
 - [ ] `scripts/check.sh` passes; the PR template is filled in.
 - [ ] Optional dry run before merging: *Actions → Release → Run workflow* on the release branch.
-      It builds, signs (if set up), smoke-tests and uploads the packages as workflow artifacts,
+      It builds, signs (only if set up), smoke-tests and uploads the packages as workflow artifacts,
       but creates no release. The tag check is skipped; the packages carry the pubspec version.
 
 Lukas merges the PR. The release notes must be on `main` **before** the tag is created; the
@@ -53,10 +54,12 @@ workflow reads them from the tagged commit.
    The workflow attaches all packages to the existing release (it only creates a release itself
    when none exists for the tag). Check in the run:
    - [ ] all jobs green;
-   - [ ] the step *Signing mode* of the Windows job prints `Windows signing: azure` (or `pfx`),
-     not the notice "NOT signed";
-   - [ ] *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
-   - [ ] the release has 6 files: `.msi`, `.zip`, `.AppImage`, `.tar.gz` and two `.whl`.
+   - [ ] the step *Signing mode* of the Windows job prints the expected mode: `none` with the
+     notice "NOT signed" for an unsigned release (v1.0.0), `azure` or `pfx` once signing is set
+     up; when signed, *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
+   - [ ] the release has 7 files: `.msi`, `.zip`, `.AppImage`, `.tar.gz`, two `.whl` and
+     `SHA256SUMS`;
+   - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each.
 
 The tag must match `app/pubspec.yaml` (a pre-release suffix such as `-beta` is ignored for the
 check); otherwise the run stops in its first step. Fix the version, delete the tag and the
@@ -67,9 +70,11 @@ release, and start again.
 Download the packages from the release and test on real machines, not on the build runner:
 
 **Windows (a standard user account without administrator rights, Windows 10 or 11):**
-- [ ] MSI: double-click; the publisher shown is yours (file *Properties → Digital Signatures*
-      shows the signature with a timestamp); licence page, folder page; install into the default
-      folder; no UAC prompt.
+- [ ] MSI downloaded with a browser (so it carries the download mark): double-click.
+      Unsigned release: SmartScreen shows "Windows protected your PC"; "More info" → "Run
+      anyway" works as described in `docs/user/README.md`. Signed release: the publisher is
+      yours (*Properties → Digital Signatures* shows the signature with a timestamp). Then
+      licence page, folder page; install into the default folder; no UAC prompt.
 - [ ] Start from the Start menu; the window and task bar show the Jouleon icon.
 - [ ] Update from the previous release: install the old MSI into a custom folder, then the new
       one; the new version is in the same folder, only one entry in *Installed apps*.
@@ -108,7 +113,14 @@ Download the packages from the release and test on real machines, not on the bui
 Delete*, *Tags → Delete*), fix it on `main` and start again with the same version. After
 publishing, never move a tag: release a patch version `X.Y.Z+1` instead.
 
-## 5. Windows code signing (one-time setup)
+## 5. Windows code signing (optional, not used for v1.0.0)
+
+**Decision (Lukas, 30.11.2026):** v1.0.0 ships **unsigned**; no paid certificate or signing
+account for now. Distribution through the **Microsoft Store** (which signs the package itself) is
+planned for 2027 once all features exist. The workflow keeps the signing steps: without secrets
+they are skipped with a notice and cost nothing. Users verify downloads with `SHA256SUMS` and
+confirm the SmartScreen prompt (`docs/user/README.md`, section 1). This section stays as the
+reference for when signing is wanted.
 
 The Windows job signs every unsigned `.exe`/`.dll` of the build (so the zip and the MSI contain
 signed files), then the MSI, with SHA-256 and an RFC 3161 timestamp, and verifies everything with
@@ -219,6 +231,7 @@ reputation belongs to the validated identity and carries over to later releases.
 
 ## 6. Not covered yet
 
+- Windows code signing (section 5) and the Microsoft Store (planned 2027).
 - macOS (signed and notarised DMG) and iOS return with milestone v1.2.0; the workflow has no
   Apple jobs until then.
 - Android (signed AAB) comes with v1.1.0.

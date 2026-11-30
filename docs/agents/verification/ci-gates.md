@@ -69,7 +69,9 @@ build and the MSI (Azure Artifact Signing, PFX fallback, or unsigned with a noti
 secrets are set; a half-configured set fails), verifies every signature with
 `signtool verify /pa`, and runs `scripts/package/smoke-msi.ps1`: per-user package flags, licence
 and install-folder dialogs, silent install into the default and into a chosen folder, clean
-uninstall. Secrets, variables and the release checklist: [docs/releasing.md](../../releasing.md).
+uninstall. The release job adds a `SHA256SUMS` file over all packages. Signing is optional
+(v1.0.0 ships unsigned, Lukas 2026-11-30). Secrets, variables and the release checklist:
+[docs/releasing.md](../../releasing.md).
 
 ## Integrator duties
 
