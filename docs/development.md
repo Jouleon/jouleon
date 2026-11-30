@@ -102,7 +102,7 @@ Ergebnis in `app/build/dist/`:
 | Linux | `jouleon-<version>-linux-x64.AppImage` | eine Datei mit Desktop-Eintrag und Icon; `chmod +x`, dann starten (braucht GTK 3 und FUSE, sonst `--appimage-extract-and-run`) |
 | Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `Jouleon.exe` und `jouleon_ffi.dll` |
 | Windows | `jouleon-<version>-windows-x64.msi` | Installer pro Benutzer nach `%LOCALAPPDATA%\Programs\Jouleon`, ohne Administratorrechte; Startmenü-Eintrag, Deinstallation über *Apps & Features*; eine neuere Version ersetzt die ältere |
-| macOS | `jouleon-<version>-macos.dmg` | `Jouleon.app` (universal) zum Ziehen nach *Programme* |
+| macOS | `jouleon-<version>-macos.dmg` | `Jouleon.app` (universal) zum Ziehen nach *Programme*; nur lokal, die Release-Pipeline baut macOS derzeit nicht |
 
 Die Pakete sind **nicht signiert und nicht notarisiert**: Windows SmartScreen und macOS
 Gatekeeper warnen beim ersten Start (macOS: Rechtsklick → *Öffnen*). Signieren (Windows

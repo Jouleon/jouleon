@@ -21,10 +21,12 @@ env:
   # builds (release.yml, `--release`) use Release anyway.
   LLAMA_LIB_PROFILE: Release
 
-# Full CI: macOS and Windows minutes cost a multiple of Linux minutes. Pull requests run only
-# the Linux jobs; pushes to main, manual runs and PRs labelled `ci:full` run every platform.
-# The condition is repeated in the `rust` and `mobile-targets` matrices (env is not available
-# in `strategy`).
+# Full CI: Windows minutes cost a multiple of Linux minutes. Pull requests run only the Linux
+# jobs; pushes to main, manual runs and PRs labelled `ci:full` also run Windows. The condition
+# is repeated in the `rust` matrix (env is not available in `strategy`).
+#
+# macOS and iOS are switched off (Lukas, 2026-11-30): Apple support comes back once the desktop
+# application is finished. The Apple sources (app/macos, app/ios, podspecs) stay in the tree.
 
 jobs:
   rust:
@@ -33,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         # Full CI only, see the note at the top.
-        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +43,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      # llama.cpp needs CMake, a C++ compiler and libclang (bindgen). ubuntu-latest and
-      # macos-latest have them (clang-18 with libclang1-18; Xcode). Windows: MSVC and CMake are
+      # llama.cpp needs CMake, a C++ compiler and libclang (bindgen). ubuntu-latest has
+      # them (clang-18 with libclang1-18). Windows: MSVC and CMake are
       # preinstalled, libclang comes from the preinstalled LLVM.
       - name: libclang for bindgen (Windows)
         if: runner.os == 'Windows'
@@ -113,8 +115,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The iOS check needs a macOS runner and only runs in full CI (see the note at the top).
-        include: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '[{"os":"ubuntu-latest","target":"aarch64-linux-android"},{"os":"macos-latest","target":"aarch64-apple-ios"}]' || '[{"os":"ubuntu-latest","target":"aarch64-linux-android"}]') }}
+        # iOS is switched off with macOS (see the note at the top).
+        include:
+          - { os: ubuntu-latest, target: aarch64-linux-android }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
