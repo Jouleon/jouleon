@@ -289,8 +289,8 @@ Observations:
   prompt's (the eval does not compare argument values; not investigated).
 - `busbar-rl`: right template and geometry (busbar, 0.01 × 0.002 m, r_return 0.05 m) but no
   `frequencies` (optional, default DC), so the 100 kHz point is missing; the answer then
-  misreads the exponents (0.862 Ω/m and 5.84 µH/m for 8.62e-4 Ω/m and about 5.8e-7 H/m); the
-  guard flags both.
+  misreads the exponents of the result (it writes 0.862 Ω/m and 5.84 µH/m; the DC resistance
+  of a 10 mm × 2 mm copper bar is 1/(σ·A) = 8.62e-4 Ω/m); the guard flags both numbers.
 - `components`: with the changed prompt text the model stopped after list_components and
   wrote "5 mΩ" for the GaN part's 50 mΩ (flagged). Greedy decoding makes the result depend
   on small prompt changes; one run per prompt is not a stable measure.
