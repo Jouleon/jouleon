@@ -38,7 +38,14 @@
       "due_on": "2026-12-23",
       "state": "open",
       "description": "Phase 6: llama.cpp-Assistent über jouleon-ai-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in.",
-      "issues": []
+      "issues": [
+        158,
+        159,
+        160,
+        161,
+        162,
+        163
+      ]
     },
     {
       "title": "v1.0.0 – Desktop-App fertig",

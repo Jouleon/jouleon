@@ -1,6 +1,6 @@
 # Jouleon – Zeitplan und Meilensteine
 
-Stand: 29.11.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
+Stand: 30.11.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
 [strategy.md §11](strategy.md#11-roadmap). Die Meilensteine gibt es zusätzlich als
 [GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) mit Fälligkeitsdatum; sie
 werden aus [roadmap/milestones.json](roadmap/milestones.json) erzeugt
@@ -26,7 +26,8 @@ gantt
     Beta-Umsetzung (Installer, Onboarding)  :done, beta1, 2026-11-29, 2026-11-29
     Desktop-Beta Praxistest, Bugfixes       :beta, 2026-12-07, 2026-12-13
     v0.3.0-beta Desktop-Beta                :milestone, m03, 2026-12-13, 0d
-    Phase 6 Lokale KI                       :p6, 2026-12-14, 2026-12-23
+    Phase 6 Lokale KI (Umsetzung)           :done, p6, 2026-11-30, 2026-11-30
+    Phase 6 Modell-Test, Praxistest         :p6t, 2026-12-14, 2026-12-23
     v0.4.0-beta Lokale KI                   :milestone, m04, 2026-12-23, 0d
     Feiertage (wenig Kapazität)             :hol, 2026-12-24, 2027-01-06
     Release-Härtung, Signierung             :rc, 2027-01-07, 2027-01-15
@@ -53,7 +54,7 @@ gantt
 | **v0.1.0-alpha – Alpha** | 29.11.2026 ✅ | Phasen 0–4, FEM-Kern F1–F4 | Pre-release mit Desktop-Paketen und Python-Wheels auf GitHub |
 | **v0.2.0-alpha – Phase 4/5 abrunden** | 06.12.2026 ✅ (29.11.) | Nacharbeit aus #132; Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus `jouleon-fem2d` in Verlust- und Thermomodell, FEM-Werkzeuge im App-Projekt | Alle Phase-4/5-Issues geschlossen, Referenzfälle aktiv |
 | **v0.3.0-beta – Desktop-Beta** | 13.12.2026 (Umsetzung ✅ 29.11., Praxistest offen) | Designfragen aus #100, Praxistest durch Lukas, Bugfixes, Installer (MSI, AppImage), Hilfe/Onboarding in der App, erste Messdaten-Validierung (falls Daten vorhanden) | Lukas kann ein reales Projekt ohne CLI durchrechnen |
-| **v0.4.0-beta – Lokale KI** | 23.12.2026 | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
+| **v0.4.0-beta – Lokale KI** | 23.12.2026 (Umsetzung ✅ 30.11., Modell-Test offen) | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in (Issues #158–#163; Release Notes `docs/releases/v0.4.0-beta.md`) | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
 | **v1.0.0 – Desktop-App fertig** | 15.01.2027 | Windows/Linux/macOS signiert und notarisiert, stabiles Projektformat, Benutzer-Doku, Release-Prozess erprobt | Signierte Installer, keine offenen `bug`-Issues mit Priorität hoch |
 | **v1.1.0 – Android-App fertig** | 05.02.2027 | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
