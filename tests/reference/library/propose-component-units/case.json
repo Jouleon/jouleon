@@ -72,7 +72,7 @@
         "value": 0.45,
         "unit": "°C/W",
         "page": 1,
-        "quote": "Thermal resistance, junction - case Rth(j-c) – 0.45 0.55 K/W",
+        "quote": "Thermal resistance, junction - case Rth(j-c) – 0.45 0.55 °C/W",
         "statistic": "typ"
       }
     ]

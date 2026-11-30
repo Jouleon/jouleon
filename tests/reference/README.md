@@ -14,6 +14,8 @@ Owner: the `physics-verifier` role.
 | `transient/` | Phase 4 circuit simulation |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
+| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01) |
+| `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 
 ## Cases
@@ -78,6 +80,10 @@ Owner: the `physics-verifier` role.
 | `losses/steinmetz-fit-range-b-outside` | active | `magnetics_losses` | B̂ above the fit range: value plus a fit-range warning |
 | `losses/steinmetz-fit-range-f-outside` | active | `magnetics_losses` | f above the fit range: value plus a fit-range warning |
 | `losses/winding-harmonic-triangle` | pending | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
+| `magnetics/fit-range-triangle-symmetric` | active | `magnetics_losses` | triangle D = 0.5: both ramp f_eq = f = 100 kHz, inside the fit range, no warning; P_v by iGSE closed form |
+| `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
+| `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
+| `library/propose-component-implausible` | active | `propose_component` | 45 Ω for R_DS(on) (lost "m") outside 10 µΩ … 20 Ω → error (`expect_error`) |
 | `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency |
 | `examples/half-bridge` | active | `evaluate_project` | example project: SiC half bridge |
 | `examples/b6-heatsink` | active | `evaluate_project` | example project: B6 with T_j-dependent IGBTs on one heat sink |
