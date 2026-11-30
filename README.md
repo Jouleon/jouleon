@@ -33,7 +33,9 @@ and the resulting thermal behaviour of the system.
   conductors (inductance, skin and proximity effect, eddy currents, AC resistance) and for
   capacitances on PCBs and between conductors. Results feed the loss and thermal models.
 - **AI features:** an assistant helps to set up circuits, choose components and
-  interpret loss and temperature results.
+  interpret loss and temperature results. It runs a local model by default (cloud only as
+  opt-in) and takes every number from Jouleon's own tools, see
+  [docs/assistant/README.md](docs/assistant/README.md).
 - **MCP interface:** Jouleon exposes its models and solvers through the
   [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
   other tools can run simulations and read results.
