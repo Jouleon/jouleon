@@ -1109,6 +1109,7 @@ dependencies = [
  "jouleon-library",
  "jouleon-llm",
  "jouleon-mcp",
+ "serde",
  "serde_json",
 ]
 
