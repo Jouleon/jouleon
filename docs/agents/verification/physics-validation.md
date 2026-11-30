@@ -63,7 +63,7 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 |----|-------|----------------|
 | ✓ `library/propose-component-units` | `propose_component` converts printed units to SI (mΩ, nC, µJ/uJ, kV, °C/W = K/W) and keeps the page; rel 1e-12 (P6-LIB-01) | SI prefix definitions (BIPM SI Brochure, 9th ed., Table 7); fictional fixture `example-mosfet-650v` |
 | ✓ `library/propose-component-implausible` | A lost prefix (45 Ω for a 45 mΩ R_DS(on)) is outside the plausible range 10 µΩ … 20 Ω → error | plausibility range |
-| ○ `library/propose-component-energy-prefix` | A lost µ on a small switching energy (e.g. 25 µJ read as 25 J) → error, e.g. by a cross-check E/(V_test·I_test) in 1 ns … 10 µs | order-of-magnitude bound E ≈ ½·V·I·(t_r + t_f) |
+| ✓ `library/propose-component-energy-prefix` | A lost µ on a small switching energy (e.g. 25 µJ read as 25 J) → error, e.g. by a cross-check E/(V_test·I_test) in 1 ns … 10 µs | order-of-magnitude bound E ≈ ½·V·I·(t_r + t_f) |
 
 ### Thermal
 
