@@ -64,7 +64,7 @@
         "value": 0.4,
         "unit": "kV",
         "page": 3,
-        "quote": "Turn-on energy Eon VDS = 400 V, ID = 15 A, RG = 10 Ω, Tj = 25 °C – 120 – µJ",
+        "quote": "Switching test conditions VDS = 0.4 kV, ID = 15 A (fictional fixture)",
         "statistic": "unknown"
       },
       {

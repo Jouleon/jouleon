@@ -83,6 +83,7 @@ Owner: the `physics-verifier` role.
 | `magnetics/fit-range-triangle-symmetric` | active | `magnetics_losses` | triangle D = 0.5: both ramp f_eq = f = 100 kHz, inside the fit range, no warning; P_v by iGSE closed form |
 | `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
 | `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
+| `library/propose-component-energy-prefix` | active | `propose_component` | 25 µJ read as 25 J: E/(V·I) = 4.17 ms outside 1 ns … 10 µs → error (`expect_error`) |
 | `library/propose-component-implausible` | active | `propose_component` | 45 Ω for R_DS(on) (lost "m") outside 10 µΩ … 20 Ω → error (`expect_error`) |
 | `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency |
 | `examples/half-bridge` | active | `evaluate_project` | example project: SiC half bridge |
