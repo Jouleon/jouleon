@@ -9,7 +9,7 @@ Architektur, Rechenkern, KI-Funktionen, MCP-Schnittstelle und eine Roadmap in Ph
 
 | # | Anforderung | Konsequenz für die Technik |
 |---|-------------|----------------------------|
-| A1 | Läuft auf Windows, Linux, macOS, Android und iOS | Ein gemeinsamer Kern, der für alle fünf Plattformen kompiliert; UI-Framework mit Mobile-Support |
+| A1 | Läuft auf Windows, Linux, macOS, Android und iOS | Ein gemeinsamer Kern, der für alle fünf Plattformen kompiliert; UI-Framework mit Mobile-Support. Reihenfolge: Windows/Linux zuerst, dann Android; macOS und iOS erst nach der fertigen Desktop-App (Entscheidung 30.11.2026) |
 | A2 | Möglichst alles lokal / offline | Solver, Bauteil-Bibliothek, Projektdaten und KI-Modell laufen auf dem Gerät; Cloud nur optional |
 | A3 | Berechnung von Verlustleistung, elektrisch und thermisch gekoppelt | Eigener numerischer Kern (Netzwerk-Solver, Verlustmodelle, thermische Netzwerke) |
 | A4 | KI-Funktionen | Lokales LLM (on-device) plus optional Cloud-Modell; der Assistent nutzt dieselben Werkzeuge wie MCP |
@@ -341,7 +341,8 @@ einzubinden.
 
 | Plattform | Hinweis |
 |-----------|---------|
-| Windows / Linux / macOS | **Erste Zielplattform**, volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak, DMG (signiert, notarisiert) |
+| Windows / Linux | **Erste Zielplattform**, volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak |
+| macOS | Erst nach der fertigen Desktop-App (v1.2.0, zusammen mit iOS): DMG universal, signiert und notarisiert; bis dahin keine macOS-Jobs in CI und Release |
 | Android | Flutter-Build, Rust-Kern als `.so` (cargo-ndk); große Simulationen im Hintergrund-Service; Modelle zum Nachladen |
 | iOS | Flutter-Build, Rust-Kern als statische Bibliothek/XCFramework; App-Store-Regeln: Modelle als On-Demand-Download, keine Code-Nachladung |
 | Web (optional) | `jouleon-core` als WASM, UI über Flutter Web, für eine Demo im Browser |
@@ -362,7 +363,7 @@ Zeitplan mit Terminen und Meilensteinen: [roadmap.md](roadmap.md).
 | **4 – Transient-Solver** | Genauer | MNA-Solver, Schaltzyklus-Simulation (Modus 2), Shooting (Modus 3), Validierung | 3–4 Monate |
 | **5 – 2D-Feldsimulation** | Feldeffekte | `jouleon-fem2d`: Vernetzer, F2–F4 (Magnetostatik, Wirbelstrom, Elektrostatik) plus F1, Vorlagen (Spule/Wicklung, Stromschiene, PCB-Stack-up), R_ac/L- und C-Matrix-Extraktion, Kopplung an Verlust- und Thermomodell, Feldbilder in der App, Validierung | 3–4 Monate |
 | **6 – Lokale KI** | Assistent | llama.cpp-Integration, Werkzeug-Aufrufe, Datenblatt-Import, Cloud-Opt-in | 2 Monate |
-| **7 – Mobile-Release** | Überall | Mobile-UI, Android- und iOS-Store-Release, Modell-Download | 2 Monate |
+| **7 – Mobile- und Apple-Release** | Überall | Mobile-UI, Android-Store-Release; danach macOS und iOS (Store-Release, Signierung), Modell-Download | 2 Monate |
 | **8 – Ausbau** | Breite | Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), F5–F6 (transiente Feld-Netzwerk-Kopplung, 2D-Wärmeleitung), Optimierer | laufend |
 
 Phase 5 hängt nur vom Kern (Phase 1) ab und kann parallel zu Phase 4 laufen.

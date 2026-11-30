@@ -51,7 +51,7 @@
       "title": "v1.0.0 – Desktop-App fertig",
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Windows/Linux/macOS signiert und notarisiert, stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess.",
+      "description": "Windows und Linux (Windows signiert), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS folgt mit v1.2.0.",
       "issues": []
     },
     {
@@ -62,10 +62,10 @@
       "issues": []
     },
     {
-      "title": "v1.2.0 – iOS-App fertig",
+      "title": "v1.2.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": "2027-03-05",
       "state": "open",
-      "description": "Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
+      "description": "macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
       "issues": []
     },
     {

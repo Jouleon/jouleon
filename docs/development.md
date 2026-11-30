@@ -81,9 +81,9 @@ immer die pubspec-Version. Release Notes liegen unter `docs/releases/<tag>.md`.
 Lokal (jeweils auf dem Zielbetriebssystem, Voraussetzungen wie in `app/README.md`):
 
 ```bash
-cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. windows / macos
+cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. windows
 scripts/package/smoke-linux.sh          # nur Linux: startet die App unter xvfb-run (Paket xvfb)
-scripts/package/package.sh linux        # bzw. windows (Git Bash) / macos
+scripts/package/package.sh linux        # bzw. windows (Git Bash)
 scripts/package/package.sh appimage     # Linux: lädt appimagetool (fest gepinnt, SHA-256 geprüft)
 scripts/package/package.sh msi          # Windows (Git Bash): braucht `dotnet tool install --global wix --version 5.0.2`
 scripts/package/smoke-linux.sh app/build/dist/jouleon-<version>-linux-x64.AppImage 15
@@ -102,12 +102,15 @@ Ergebnis in `app/build/dist/`:
 | Linux | `jouleon-<version>-linux-x64.AppImage` | eine Datei mit Desktop-Eintrag und Icon; `chmod +x`, dann starten (braucht GTK 3 und FUSE, sonst `--appimage-extract-and-run`) |
 | Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `Jouleon.exe` und `jouleon_ffi.dll` |
 | Windows | `jouleon-<version>-windows-x64.msi` | Installer pro Benutzer nach `%LOCALAPPDATA%\Programs\Jouleon`, ohne Administratorrechte; Startmenü-Eintrag, Deinstallation über *Apps & Features*; eine neuere Version ersetzt die ältere |
-| macOS | `jouleon-<version>-macos.dmg` | `Jouleon.app` (universal) zum Ziehen nach *Programme*; nur lokal, die Release-Pipeline baut macOS derzeit nicht |
 
-Die Pakete sind **nicht signiert und nicht notarisiert**: Windows SmartScreen und macOS
-Gatekeeper warnen beim ersten Start (macOS: Rechtsklick → *Öffnen*). Signieren (Windows
-Authenticode, Apple Developer ID) und Notarisieren sind eine eigene Folgeaufgabe und brauchen
-Lukas' Zertifikate als Repository-Secrets. Ein AppImage für Linux ist ebenfalls eine Folgeaufgabe.
+**macOS und iOS ruhen** (Entscheidung Lukas, 30.11.2026): Sie werden erst nach der fertigen
+Desktop-App (Windows, Linux) mit Meilenstein v1.2.0 wieder gebaut und getestet. CI und
+Release-Workflow haben keine macOS-Jobs; die Ordner `app/macos`, `app/ios` und
+`package.sh macos` bleiben im Repository, werden aber nicht gepflegt.
+
+Die Pakete sind **nicht signiert**: Windows SmartScreen warnt beim ersten Start. Signieren
+(Windows Authenticode) ist eine eigene Folgeaufgabe und braucht Lukas' Zertifikat als
+Repository-Secret.
 
 ## Arbeit mit mehreren Agenten
 

@@ -25,8 +25,8 @@ and the resulting thermal behaviour of the system.
 
 ## Vision
 
-- **Runs everywhere:** one tool for Windows, Linux and macOS on the desktop, and
-  Android and iOS on mobile devices.
+- **Runs everywhere:** one tool for Windows and Linux on the desktop first, then
+  Android, and macOS and iOS once the desktop application is finished.
 - **Local first:** simulations, models and data stay on your device. No cloud
   account is needed to calculate losses.
 - **2D field simulation:** finite-element solver for the magnetic field of coils and

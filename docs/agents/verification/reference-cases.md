@@ -46,7 +46,7 @@ tests/reference/topology/buck-48v-12v-20a-si/
 ## Slow cases
 
 A case with `"slow": true` runs in one place only: the release-mode `jouleon check tests/reference`
-(the `Rust` CI job on Linux, Windows and macOS, and `scripts/check.sh`). That run executes every
+(the `Rust` CI job on Linux and Windows, and `scripts/check.sh`). That run executes every
 active case, slow or not, on every PR.
 
 The runner (`jouleon_ai::reference::run_dir`) decides by build profile: **release builds run slow

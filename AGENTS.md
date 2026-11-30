@@ -8,7 +8,8 @@ own `AGENTS.md` with area rules; read the one for the area you change.
 
 Electro-thermal loss simulation for power electronics, plus a planned 2D electrodynamic field
 solver. Rust core (Cargo workspace in `crates/`) and Flutter (Dart) UI in `app/`, connected
-through `flutter_rust_bridge`. Desktop first; Android and iOS later. Local first.
+through `flutter_rust_bridge`. Desktop first (Windows, Linux); Android later; macOS and iOS
+only after the desktop application is finished (v1.2.0). Local first.
 
 - Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md) (German).
 - Build commands: [docs/development.md](docs/development.md).
@@ -34,7 +35,9 @@ cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --
 2. **The AI never calculates.** Assistant and MCP call tools from `jouleon-ai::tools`; there is
    exactly one definition per tool.
 3. **`jouleon-core` has no I/O** (no files, network, threads, global state, printing) and must
-   compile for `aarch64-linux-android`, `aarch64-apple-ios` and later `wasm32-unknown-unknown`.
+   compile for `aarch64-linux-android` and later `wasm32-unknown-unknown` and `aarch64-apple-ios`
+   (Apple targets are not built or checked until the Apple milestone v1.2.0; do not spend work
+   on macOS/iOS before that).
 4. **SI units everywhere** (V, A, W, Ω, H, F, J, s, Hz, K/W, J/K, S/m). Temperatures in °C at the
    API, temperature *differences* in K. Every public numeric field or parameter states its unit
    in the doc comment. Do not use other units internally (no mm, µH, nF in core code; convert at
