@@ -3,8 +3,9 @@
 #
 #   scripts/check.sh                     full gate: fmt, clippy -D warnings, all tests
 #   scripts/check.sh --quick -p <crate>  fmt + tests for the named crates only (repeat -p)
-#   scripts/check.sh --mobile            also type-check core/library/ffi for Android and iOS
-#                                        (needs: rustup target add aarch64-linux-android aarch64-apple-ios)
+#   scripts/check.sh --mobile            also type-check core/library/ffi for Android
+#                                        (needs: rustup target add aarch64-linux-android)
+#                                        iOS is paused until the Apple milestone (v1.2.0).
 #   scripts/check.sh --wasm              also type-check core/library for wasm32-unknown-unknown
 #                                        (needs: rustup target add wasm32-unknown-unknown)
 #   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
@@ -48,6 +49,12 @@ fi
 step "cargo clippy --all-targets -D warnings"
 cargo clippy --all-targets -- -D warnings
 
+# jouleon-llm on its own with both backends (CI: Linux rust job). The workspace build already
+# compiles it with `local,cloud` through jouleon-ffi; this catches features it fails to declare.
+# Needs CMake, a C++ compiler and libclang (llama.cpp).
+step "cargo clippy -p jouleon-llm --features local,cloud -D warnings"
+cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
+
 step "cargo test"
 # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
 cargo test
@@ -68,7 +75,7 @@ else
 fi
 
 if [[ $mobile -eq 1 ]]; then
-  for t in aarch64-linux-android aarch64-apple-ios; do
+  for t in aarch64-linux-android; do
     step "cargo check --target $t"
     cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
   done

@@ -1,6 +1,6 @@
 # Jouleon – Zeitplan und Meilensteine
 
-Stand: 29.11.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
+Stand: 30.11.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
 [strategy.md §11](strategy.md#11-roadmap). Die Meilensteine gibt es zusätzlich als
 [GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) mit Fälligkeitsdatum; sie
 werden aus [roadmap/milestones.json](roadmap/milestones.json) erzeugt
@@ -26,18 +26,19 @@ gantt
     Beta-Umsetzung (Installer, Onboarding)  :done, beta1, 2026-11-29, 2026-11-29
     Desktop-Beta Praxistest, Bugfixes       :beta, 2026-12-07, 2026-12-13
     v0.3.0-beta Desktop-Beta                :milestone, m03, 2026-12-13, 0d
-    Phase 6 Lokale KI                       :p6, 2026-12-14, 2026-12-23
+    Phase 6 Lokale KI (Umsetzung)           :done, p6, 2026-11-30, 2026-11-30
+    Phase 6 Modell-Test, Praxistest         :p6t, 2026-12-14, 2026-12-23
     v0.4.0-beta Lokale KI                   :milestone, m04, 2026-12-23, 0d
     Feiertage (wenig Kapazität)             :hol, 2026-12-24, 2027-01-06
     Release-Härtung, Signierung             :rc, 2027-01-07, 2027-01-15
     v1.0.0 Desktop-App fertig               :milestone, crit, m10, 2027-01-15, 0d
 
-    section Mobile
+    section Mobile und Apple
     Android: Mobile-UI, Play-Store-Build    :and, 2027-01-18, 2027-02-05
     v1.1.0 Android-App fertig               :milestone, crit, m11, 2027-02-05, 0d
     Play-Store geschlossener Test (14 Tage) :play, 2027-02-05, 2027-02-19
-    iOS: Xcode-Build, TestFlight, Review    :ios, 2027-02-08, 2027-03-05
-    v1.2.0 iOS-App fertig                   :milestone, m12, 2027-03-05, 0d
+    macOS + iOS: Builds, Signierung, Review :ios, 2027-02-08, 2027-03-05
+    v1.2.0 Apple-Apps fertig                :milestone, m12, 2027-03-05, 0d
 
     section Ausbau
     2D-Feld Ausbau (F5/F6, Feldbilder)      :f56, 2027-03-08, 2027-03-26
@@ -53,11 +54,11 @@ gantt
 | **v0.1.0-alpha – Alpha** | 29.11.2026 ✅ | Phasen 0–4, FEM-Kern F1–F4 | Pre-release mit Desktop-Paketen und Python-Wheels auf GitHub |
 | **v0.2.0-alpha – Phase 4/5 abrunden** | 06.12.2026 ✅ (29.11.) | Nacharbeit aus #132; Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus `jouleon-fem2d` in Verlust- und Thermomodell, FEM-Werkzeuge im App-Projekt | Alle Phase-4/5-Issues geschlossen, Referenzfälle aktiv |
 | **v0.3.0-beta – Desktop-Beta** | 13.12.2026 (Umsetzung ✅ 29.11., Praxistest offen) | Designfragen aus #100, Praxistest durch Lukas, Bugfixes, Installer (MSI, AppImage), Hilfe/Onboarding in der App, erste Messdaten-Validierung (falls Daten vorhanden) | Lukas kann ein reales Projekt ohne CLI durchrechnen |
-| **v0.4.0-beta – Lokale KI** | 23.12.2026 | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
-| **v1.0.0 – Desktop-App fertig** | 15.01.2027 | Windows/Linux/macOS signiert und notarisiert, stabiles Projektformat, Benutzer-Doku, Release-Prozess erprobt | Signierte Installer, keine offenen `bug`-Issues mit Priorität hoch |
+| **v0.4.0-beta – Lokale KI** | 23.12.2026 (Umsetzung ✅ 30.11., Modell-Test offen) | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in (Issues #158–#163; Release Notes `docs/releases/v0.4.0-beta.md`) | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
+| **v1.0.0 – Desktop-App fertig** | 15.01.2027 | Windows und Linux (Windows signiert), stabiles Projektformat, Benutzer-Doku, Release-Prozess erprobt; macOS folgt mit v1.2.0 | Signierte Installer, keine offenen `bug`-Issues mit Priorität hoch |
 | **v1.1.0 – Android-App fertig** | 05.02.2027 | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
-| **v1.2.0 – iOS-App fertig** | 05.03.2027 | Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | App in TestFlight bzw. im App Store |
+| **v1.2.0 – Apple-Apps fertig (macOS + iOS)** | 05.03.2027 | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 | **v1.3.0 – 2D-Feld ausgebaut** | 26.03.2027 | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
 | **v2.0.0 – Ausbau** | 28.05.2027 | Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM) | laufend; Termin ist ein Richtwert |
 
@@ -72,12 +73,14 @@ gantt
   Monatslimit; z. B. Abbruch am 29.11. bis zum Reset). Gerechnet wird darum mit etwa **4–5
   produktiven Agenten-Tagen pro Woche** und **2–3 Tagen pro kleinerer Phase** statt einer Phase
   pro Tag.
-- **CI-Budget:** wenige, größere PRs; Windows/macOS/iOS-Jobs nur auf `main` oder mit Label
-  `ci:full`. Ein Release-Lauf (alle Plattformen und Wheels) kostet deutlich mehr als ein PR.
+- **CI-Budget:** wenige, größere PRs; Windows-Jobs nur auf `main` oder mit Label `ci:full`.
+  macOS- und iOS-Jobs sind bis v1.2.0 abgeschaltet. Ein Release-Lauf (alle Plattformen und
+  Wheels) kostet deutlich mehr als ein PR.
 - **Menschliche Engpässe** bestimmen ab der Beta den Takt, nicht die Agenten:
   - Praxistest und Rückmeldungen von Lukas (Beta, KI-Qualität).
-  - **Signierung:** Windows-Code-Signing-Zertifikat und Apple Developer Program (99 USD/Jahr)
-    müssen von Lukas beschafft werden; ohne sie bleibt v1.0 unsigniert.
+  - **Signierung:** Windows-Code-Signing-Zertifikat (für v1.0) und Apple Developer Program
+    (99 USD/Jahr, erst für v1.2.0) müssen von Lukas beschafft werden; ohne Zertifikat bleibt
+    v1.0 unsigniert.
   - **Play Store:** Google-Play-Konto (25 USD einmalig) und 12 Tester für 14 Tage.
   - **App Store:** Review-Dauer ist nicht planbar (meist 1–3 Tage, Ablehnungen möglich).
   - **Echte Geräte:** Leistung auf Android/iOS und 60 fps im Plot lassen sich nur auf echter
@@ -88,9 +91,9 @@ gantt
 
 ## Abhängigkeiten
 
-- Android und iOS bauen auf der Desktop-App 1.0 auf (gleicher Flutter-Code, eigene Mobile-UI).
-  Der Rust-Kern läuft heute schon im CI-Build-Check für `aarch64-linux-android` und
-  `aarch64-apple-ios`.
+- Android, macOS und iOS bauen auf der Desktop-App 1.0 (Windows, Linux) auf (gleicher
+  Flutter-Code, eigene Mobile-UI). Der Rust-Kern läuft im CI-Build-Check für
+  `aarch64-linux-android`; der iOS-Check ist wie alle Apple-Jobs bis v1.2.0 abgeschaltet.
 - Die lokale KI (v0.4.0) ist für Desktop 1.0 eingeplant; auf Mobile kommt sie mit kleinen
   Modellen als Download.
 - Der 2D-Feld-Ausbau (v1.3.0) hängt nur vom Kern ab und kann vorgezogen werden, wenn Mobile

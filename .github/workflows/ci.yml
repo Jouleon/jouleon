@@ -15,11 +15,18 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # llama.cpp (jouleon-llm `local`, linked by jouleon-ffi on desktop) is built by llama-cpp-sys-2
+  # with CMake as RelWithDebInfo in debug builds: about 1.3 GB per build tree, which bloats the
+  # rust-cache entries. Release (same -O level, no debug info) keeps the cache small. Release
+  # builds (release.yml, `--release`) use Release anyway.
+  LLAMA_LIB_PROFILE: Release
 
-# Full CI: macOS and Windows minutes cost a multiple of Linux minutes. Pull requests run only
-# the Linux jobs; pushes to main, manual runs and PRs labelled `ci:full` run every platform.
-# The condition is repeated in the `rust` and `mobile-targets` matrices (env is not available
-# in `strategy`).
+# Full CI: Windows minutes cost a multiple of Linux minutes. Pull requests run only the Linux
+# jobs; pushes to main, manual runs and PRs labelled `ci:full` also run Windows. The condition
+# is repeated in the `rust` matrix (env is not available in `strategy`).
+#
+# macOS and iOS are switched off (Lukas, 2026-11-30): Apple support comes back once the desktop
+# application is finished. The Apple sources (app/macos, app/ios, podspecs) stay in the tree.
 
 jobs:
   rust:
@@ -28,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         # Full CI only, see the note at the top.
-        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,9 +43,30 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      # llama.cpp needs CMake, a C++ compiler and libclang (bindgen). ubuntu-latest has
+      # them (clang-18 with libclang1-18). Windows: MSVC and CMake are
+      # preinstalled, libclang comes from the preinstalled LLVM.
+      - name: libclang for bindgen (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [[ -f "/c/Program Files/LLVM/bin/libclang.dll" ]]; then
+            echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
+          fi
       - run: cargo fmt --all --check
+      # The workspace build already compiles jouleon-llm with `local,cloud`, because jouleon-ffi
+      # (a default member) enables both on desktop targets.
       - run: cargo clippy --all-targets -- -D warnings
+      # jouleon-llm on its own, so a feature it forgets to declare is not hidden by the
+      # workspace's feature unification (costs one more llama.cpp build on a cold cache).
+      # Linux only: not worth it on the paid runners.
+      - name: Clippy jouleon-llm (local, cloud)
+        if: runner.os == 'Linux'
+        run: cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
       # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
+      # Includes the jouleon-llm tests with `local,cloud` (tiny GGUF model through llama.cpp,
+      # cloud mock) through the same feature unification; a separate `cargo test -p jouleon-llm`
+      # would only build llama.cpp once more.
       - run: cargo test
       # Every active reference case, slow ones included, in release (P0-INT-03). This is the
       # only place where slow cases run; do not remove it without moving them elsewhere.
@@ -51,7 +79,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # Second entry: Cargokit's own target dir of `flutter build linux` (release), so the
+      # release build of jouleon-ffi and llama.cpp is cached too instead of rebuilt on every run.
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            . -> app/build/linux/x64/release/plugins/rust_lib_jouleon/cargokit_build
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.1
@@ -81,8 +115,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The iOS check needs a macOS runner and only runs in full CI (see the note at the top).
-        include: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '[{"os":"ubuntu-latest","target":"aarch64-linux-android"},{"os":"macos-latest","target":"aarch64-apple-ios"}]' || '[{"os":"ubuntu-latest","target":"aarch64-linux-android"}]') }}
+        # iOS is switched off with macOS (see the note at the top).
+        include:
+          - { os: ubuntu-latest, target: aarch64-linux-android }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

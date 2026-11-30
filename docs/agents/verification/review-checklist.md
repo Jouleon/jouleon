@@ -32,7 +32,7 @@ Copy the relevant sections into the review comment and tick them.
 - [ ] `scripts/check.sh` passes (CI green on all three desktop OS).
 - [ ] Mobile check passes if dependencies changed (`scripts/check.sh --mobile` or CI job).
 - [ ] Public items documented with units; no `unwrap()` on user input in library code.
-- [ ] New dependencies: permissive licence, pure Rust or reason given, builds for Android/iOS.
+- [ ] New dependencies: permissive licence, pure Rust or reason given, builds for Android.
 - [ ] Interface changes: tool schemas / ffi API / file schema changes are additive or the task is an
       API-change task; `jouleon-io` schema bumps include a migration test.
 

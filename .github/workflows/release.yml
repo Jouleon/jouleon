@@ -4,14 +4,21 @@
 # `flutter build`. Packaging lives in scripts/package/ so it can be run locally as well.
 #
 # Output: jouleon-<version>-linux-x64.tar.gz and .AppImage, jouleon-<version>-windows-x64.zip
-# and .msi (per-user installer, BETA-INT-01) and jouleon-<version>-macos.dmg (unsigned, not
-# notarised), plus the Python wheels
-# jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux), Windows x86_64 and
-# macOS universal2 (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub
-# release (pre-release tags published at once, plain version tags as a draft). A manual run
+# and .msi (per-user installer, BETA-INT-01), plus the Python wheels
+# jouleon-<version>-cp315-abi3-<platform>.whl for Linux x86_64 (manylinux) and Windows x86_64
+# (P3-INT-06), as workflow artifacts; on a `v*` tag also attached to a GitHub
+# release (pre-release tags published at once, plain version tags as a draft). macOS (dmg,
+# universal2 wheel) is switched off until the desktop application is finished (Lukas,
+# 2026-11-30); scripts/package/package.sh still knows `macos`. A manual run
 # (workflow_dispatch) only builds, smoke-tests and uploads the artifacts; it never creates a
 # release. Its version is the pubspec version (version.sh without a tag). Signing and
 # notarisation are a follow-up. Nothing is uploaded to PyPI.
+#
+# The desktop library links llama.cpp (MIT) statically for the local assistant (P6-INT-01):
+# CMake, a C++ compiler and libclang must be on the runner (Linux: apt below; Windows: MSVC,
+# CMake and LLVM preinstalled). llama-cpp-sys-2 builds it with
+# GGML_NATIVE=OFF unless RUSTFLAGS set target-cpu=native (never here), so the packages run on
+# other CPUs: x86_64 needs AVX2/FMA/F16C (default ggml x86 set), arm64 the baseline. Its licence ships in app/assets/licenses/.
 #
 # Build tools fetched in the jobs, nothing of them is linked into the app: appimagetool 1.9.0 and
 # the type-2 runtime (MIT, pinned with SHA-256 in scripts/package/fetch-appimagetool.sh) and the
@@ -93,9 +100,21 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # llama.cpp (linked statically into jouleon_ffi.dll) is built with the preinstalled MSVC and
+      # CMake; bindgen needs libclang from the preinstalled LLVM.
+      - name: libclang for bindgen
+        run: |
+          if [[ -f "/c/Program Files/LLVM/bin/libclang.dll" ]]; then
+            echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
+          fi
       - working-directory: app
         run: flutter pub get
+      # Short cargo target dir: llama.cpp's CMake try-compile paths under the default
+      # app\build\windows\x64\plugins\rust_lib_jouleon\cargokit_build exceed MSBuild's 260
+      # characters (FileTracker FTK1011). Read by app/rust_builder/cargokit/cmake/cargokit.cmake.
       - working-directory: app
+        env:
+          CARGOKIT_TARGET_TEMP_DIR_OVERRIDE: C:/jk
         run: flutter build windows --release
       # WiX is an external build tool (MS-RL), pinned to an exact version; nothing is linked.
       - name: WiX Toolset
@@ -117,36 +136,6 @@ jobs:
             dist/*.msi
           if-no-files-found: error
 
-  macos:
-    name: macOS (dmg, unsigned)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Version
-        id: version
-        run: echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
-      # The release build is universal (arm64 + x86_64); Cargokit builds the Rust library for both.
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - working-directory: app
-        run: flutter pub get
-      - working-directory: app
-        run: flutter build macos --release
-      - name: Package
-        run: scripts/package/package.sh macos dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jouleon-${{ steps.version.outputs.version }}-macos
-          path: dist/*.dmg
-          if-no-files-found: error
-
   python:
     name: Python wheel (${{ matrix.name }})
     strategy:
@@ -155,7 +144,6 @@ jobs:
         include:
           - { name: linux-x64, os: ubuntu-latest, target: x86_64, manylinux: auto }
           - { name: windows-x64, os: windows-latest, target: x64 }
-          - { name: macos-universal2, os: macos-latest, target: universal2-apple-darwin }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -165,7 +153,7 @@ jobs:
       - name: Version
         id: version
         run: echo "version=$(scripts/package/version.sh "${{ github.ref_type == 'tag' && github.ref_name || '' }}")" >> "$GITHUB_OUTPUT"
-      # Host interpreter for the Windows and macOS builds and for the smoke test; the Linux
+      # Host interpreter for the Windows build and for the smoke test; the Linux
       # wheel is built in a manylinux container that brings its own.
       - uses: actions/setup-python@v6
         with:
@@ -197,7 +185,7 @@ jobs:
   draft-release:
     name: Draft GitHub release
     if: github.ref_type == 'tag'
-    needs: [linux, windows, macos, python]
+    needs: [linux, windows, python]
     runs-on: ubuntu-latest
     permissions:
       contents: write

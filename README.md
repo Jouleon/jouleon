@@ -25,15 +25,17 @@ and the resulting thermal behaviour of the system.
 
 ## Vision
 
-- **Runs everywhere:** one tool for Windows, Linux and macOS on the desktop, and
-  Android and iOS on mobile devices.
+- **Runs everywhere:** one tool for Windows and Linux on the desktop first, then
+  Android, and macOS and iOS once the desktop application is finished.
 - **Local first:** simulations, models and data stay on your device. No cloud
   account is needed to calculate losses.
 - **2D field simulation:** finite-element solver for the magnetic field of coils and
   conductors (inductance, skin and proximity effect, eddy currents, AC resistance) and for
   capacitances on PCBs and between conductors. Results feed the loss and thermal models.
 - **AI features:** an assistant helps to set up circuits, choose components and
-  interpret loss and temperature results.
+  interpret loss and temperature results. It runs a local model by default (cloud only as
+  opt-in) and takes every number from Jouleon's own tools, see
+  [docs/assistant/README.md](docs/assistant/README.md).
 - **MCP interface:** Jouleon exposes its models and solvers through the
   [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
   other tools can run simulations and read results.
