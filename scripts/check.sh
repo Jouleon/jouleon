@@ -48,6 +48,12 @@ fi
 step "cargo clippy --all-targets -D warnings"
 cargo clippy --all-targets -- -D warnings
 
+# jouleon-llm on its own with both backends (CI: Linux rust job). The workspace build already
+# compiles it with `local,cloud` through jouleon-ffi; this catches features it fails to declare.
+# Needs CMake, a C++ compiler and libclang (llama.cpp).
+step "cargo clippy -p jouleon-llm --features local,cloud -D warnings"
+cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
+
 step "cargo test"
 # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
 cargo test
