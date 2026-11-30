@@ -1,6 +1,7 @@
 # Magnetics reference cases
 
-Cases for the magnetics loss models beyond those in [`../losses/`](../losses/README.md).
+Cases for the magnetics loss models beyond those in [`../losses/`](../losses/README.md): the
+Steinmetz fit range for triangular flux and the DC-bias warning of the buck inductor.
 
 ## Steinmetz fit range for triangular flux (P6-CORE-01)
 
@@ -53,3 +54,30 @@ datasheet), V_e = 3 cm³.
 Tolerances: f_eq rel 1e-12 (one division in the tool; bisection converged to rounding in the
 oracle), losses rel 1e-9 (closed-form powers and the Gamma function of k_i, as in
 `losses/igse-triangle`).
+
+## DC bias of the buck inductor (V1-CORE-01)
+
+The Steinmetz / iGSE core loss is evaluated from the AC swing ΔB only; a DC flux B_dc is not
+modelled. Steinmetz parameters are fitted with B_dc = 0, and under DC bias the loss density is
+generally higher (Mühlethaler, Biela, Kolar, Ecklebe, "Core losses under the DC bias condition
+based on Steinmetz parameters", IEEE TPEL 27(2), 2012). The model warns ("core loss ignores DC
+bias") when |B_dc| > ΔB/2, i.e. when the flux B(t) is unipolar (engineering threshold
+`DC_BIAS_RATIO_THRESHOLD = 1`, strict).
+
+Flux linkage of a linear inductor: λ = L·i = N·A_e·B, so B(t) = L·i(t)/(N·A_e). For a CCM
+buck (D = V_out/V_in, L = (V_in − V_out)·D/(ΔI·f_sw)):
+
+```text
+B_dc = L·I_out/(N·A_e)      ΔB = L·ΔI/(N·A_e)      |B_dc|/(ΔB/2) = 2·I_out/ΔI
+```
+
+so the warning appears at every CCM point away from the CCM/DCM boundary I_out = ΔI/2.
+
+| Case | Input | B_dc, ΔB/2 | Warnings |
+|------|-------|------------|----------|
+| `dc-bias-buck-above` | 48 → 12 V, 20 A, ΔI = 4 A, 200 kHz, N = 10, A_e = 50 mm² (L = 11.25 µH) | 0.45 T, 0.045 T | DC bias |
+| `dc-bias-buck-at-threshold` | same, I_out = 2 A = ΔI/2 | 0.045 T, 0.045 T | none (strict threshold, CCM boundary) |
+
+Both have P_core = 0.0515881 W (iGSE triangle, independent of B_dc). Oracle:
+[`dc_bias_oracle.py`](dc_bias_oracle.py) (standard library only; it also predicts the exact
+warning list and asserts `expect_warnings`). Tolerance P_core rel 1e-9 as above.

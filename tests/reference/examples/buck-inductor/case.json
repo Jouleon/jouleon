@@ -77,6 +77,9 @@
       }
     }
   },
+  "expect_warnings": [
+    "core loss ignores DC bias"
+  ],
   "expected": [
     {
       "path": "/devices/0/conduction_w",
