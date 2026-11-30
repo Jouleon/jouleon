@@ -109,7 +109,12 @@ jobs:
           fi
       - working-directory: app
         run: flutter pub get
+      # Short cargo target dir: llama.cpp's CMake try-compile paths under the default
+      # app\build\windows\x64\plugins\rust_lib_jouleon\cargokit_build exceed MSBuild's 260
+      # characters (FileTracker FTK1011). Read by app/rust_builder/cargokit/cmake/cargokit.cmake.
       - working-directory: app
+        env:
+          CARGOKIT_TARGET_TEMP_DIR_OVERRIDE: C:/jk
         run: flutter build windows --release
       # WiX is an external build tool (MS-RL), pinned to an exact version; nothing is linked.
       - name: WiX Toolset
