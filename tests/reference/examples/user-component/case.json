@@ -1,0 +1,144 @@
+{
+  "id": "examples/user-component",
+  "description": "Example project examples/projects/user-component.jouleon (format 7, V1-IO-01 #167): the high side uses the embedded component example-user-si-100v (a copy of the built-in example-si-100v values), the low side the built-in part; buck 48 V → 12 V, 20 A, ΔI = 4 A, 200 kHz, 2 K/W, 40 °C. Must evaluate exactly like the built-in part (operating point of topology/buck-48v-12v-20a-si): total 9.38530 W.",
+  "source": "closed form: mode-1 buck with linear-TC junction fixed point solved in closed form; the embedded record is asserted equal to the built-in example-si-100v values; README.md, oracle.py",
+  "status": "pending",
+  "tool": "evaluate_project",
+  "input": {
+    "project": {
+      "format_version": 7,
+      "name": "Example: buck 48→12 V, 20 A with an embedded user component",
+      "units": "si",
+      "parts": [
+        {
+          "id": "high_side",
+          "library_id": "example-user-si-100v",
+          "kind": "mosfet"
+        },
+        {
+          "id": "low_side",
+          "library_id": "example-si-100v",
+          "kind": "mosfet"
+        }
+      ],
+      "thermal": {
+        "type": "per_device",
+        "t_ambient": 40.0,
+        "devices": [
+          {
+            "part": "high_side",
+            "r_case_ambient": 2.0
+          },
+          {
+            "part": "low_side",
+            "r_case_ambient": 2.0
+          }
+        ]
+      },
+      "study": {
+        "type": "buck",
+        "operating_point": {
+          "v_in": 48.0,
+          "v_out": 12.0,
+          "i_out": 20.0,
+          "i_ripple": 4.0,
+          "f_sw": 200000.0
+        },
+        "high_side": "high_side",
+        "low_side": "low_side"
+      },
+      "simulation": {
+        "mode": "analytic"
+      },
+      "components": {
+        "parts": [
+          {
+            "id": "example-user-si-100v",
+            "description": "Generic 100 V silicon MOSFET stored in the project like an imported user part (example values, the same as the built-in example-si-100v)",
+            "technology": "Si MOSFET",
+            "v_ds_max": 100.0,
+            "electrical": {
+              "r_ds_on_25": 0.004,
+              "r_ds_on_tc": 0.007,
+              "e_on_ref": 6e-05,
+              "e_off_ref": 4e-05,
+              "i_ref": 50.0,
+              "v_ref": 50.0
+            },
+            "z_th_jc": {
+              "elements": [
+                {
+                  "r": 0.15,
+                  "tau": 0.0002
+                },
+                {
+                  "r": 0.35,
+                  "tau": 0.005
+                }
+              ]
+            },
+            "source": {
+              "kind": "example",
+              "note": "Illustrative values; not taken from any datasheet. A real imported part carries a datasheet source (title, manufacturer, revision, page) instead."
+            }
+          }
+        ],
+        "igbts": []
+      }
+    }
+  },
+  "expect_warnings": [],
+  "expected": [
+    {
+      "path": "/devices/0/conduction_w",
+      "value": 0.49984432262590933,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/switching_w",
+      "value": 7.526399999999999,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/0/t_j_c",
+      "value": 60.06561080656477,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/conduction_w",
+      "value": 1.3590552950670631,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/t_j_c",
+      "value": 43.39763823766766,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/total_loss_w",
+      "value": 9.385299617692972,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/efficiency",
+      "value": 0.9623662676505769,
+      "rel_tol": 1e-06
+    }
+  ],
+  "slow": false
+}

@@ -14,7 +14,7 @@ Owner: the `physics-verifier` role.
 | `transient/` | Phase 4 circuit simulation |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
-| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01) |
+| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01) |
 | `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 
@@ -82,12 +82,15 @@ Owner: the `physics-verifier` role.
 | `losses/winding-harmonic-triangle` | pending | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
 | `magnetics/fit-range-triangle-symmetric` | active | `magnetics_losses` | triangle D = 0.5: both ramp f_eq = f = 100 kHz, inside the fit range, no warning; P_v by iGSE closed form |
 | `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
+| `magnetics/dc-bias-buck-above` | active | `evaluate_project` | buck 20 A, L = 11.25 µH, N·A_e = 5e-4 m²: B_dc = 0.45 T > ΔB/2 = 0.045 T → DC-bias warning; P_core unchanged (V1-CORE-01) |
+| `magnetics/dc-bias-buck-at-threshold` | active | `evaluate_project` | same at I_out = ΔI/2 = 2 A: B_dc = ΔB/2 (strict threshold, CCM boundary) → no warning at all |
 | `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
 | `library/propose-component-energy-prefix` | active | `propose_component` | 25 µJ read as 25 J: E/(V·I) = 4.17 ms outside 1 ns … 10 µs → error (`expect_error`) |
 | `library/propose-component-implausible` | active | `propose_component` | 45 Ω for R_DS(on) (lost "m") outside 10 µΩ … 20 Ω → error (`expect_error`) |
-| `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency |
+| `examples/buck-inductor` | active | `evaluate_project` | example project: buck + ferrite inductor, devices and inductor losses, efficiency, DC-bias warning |
 | `examples/half-bridge` | active | `evaluate_project` | example project: SiC half bridge |
 | `examples/b6-heatsink` | active | `evaluate_project` | example project: B6 with T_j-dependent IGBTs on one heat sink |
+| `examples/user-component` | pending | `evaluate_project` | format 7 project with an embedded copy of example-si-100v = built-in part, total 9.38530 W (V1-IO-01; active once the tool reads `ProjectDocument`) |
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).
@@ -124,5 +127,6 @@ tool returns an error.
 
 `"expect_warnings": ["fit range"]` lists substrings that must each occur in some entry of the
 result's `/warnings` (list of strings); `[]` requires `/warnings` to be empty or absent. The
-numeric `expected` values are checked as usual. Used by `losses/steinmetz-fit-range-*`;
+numeric `expected` values are checked as usual. Used by `losses/steinmetz-fit-range-*`,
+`magnetics/*` and `examples/buck-inductor`;
 implemented in `jouleon_ai::reference` (BETA-AI-01).
