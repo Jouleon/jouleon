@@ -77,7 +77,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # Second entry: Cargokit's own target dir of `flutter build linux` (release), so the
+      # release build of jouleon-ffi and llama.cpp is cached too instead of rebuilt on every run.
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            . -> app/build/linux/x64/release/plugins/rust_lib_jouleon/cargokit_build
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.1
