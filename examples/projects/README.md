@@ -1,8 +1,9 @@
 # Example projects
 
-Three `.jouleon` projects in the current schema (format version 5, `crates/jouleon-io/SCHEMA.md`)
-for the in-app examples and the beta test. They use only generic `example-*` library parts and
-the generic `example-ferrite` core material (illustrative values, no real datasheet). All
+`.jouleon` projects for the in-app examples and the beta test (format versions 5 and 7, see
+[`docs/project-format.md`](../../docs/project-format.md)). They use only generic `example-*`
+parts and the generic `example-ferrite` core material (illustrative values, no real
+datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
@@ -62,3 +63,24 @@ of `topology/b6-shared-heatsink-tc`).
 
 Oracle: `tests/reference/topology/b6-shared-heatsink-tc/oracle.py` (losses at each junction
 temperature by quadrature, 25-node thermal network).
+
+## `user-component.jouleon`
+
+Format version 7 with an **embedded component**: the high side uses `example-user-si-100v`,
+stored in the project's `components` section the way a part from the datasheet import is
+stored (a copy of the generic `example-si-100v` values with an `example` source, no real
+datasheet); the low side uses the built-in `example-si-100v`. Operating point and cooling of
+`topology/buck-48v-12v-20a-si`: buck 48 V → 12 V, 20 A, ΔI = 4 A, 200 kHz, 2 K/W case-ambient
+each, 40 °C.
+
+| Result | Expected |
+|--------|----------|
+| HS conduction / switching | 0.49984 W / 7.5264 W, T_j = 60.066 °C |
+| LS conduction / switching | 1.35906 W / 0, T_j = 43.398 °C |
+| total loss | 9.38530 W |
+
+Oracle: `tests/reference/topology/buck_oracle.py` (case `topology/buck-48v-12v-20a-si`). The
+test `example_user_component_evaluates_like_the_builtin_part` in
+`crates/jouleon-io/tests/golden.rs` checks these values and that the embedded part gives the
+same result as the built-in one. Open it with `jouleon_io::ProjectDocument::from_json`;
+`Project::from_json` refuses a file with embedded components so that they are not lost.
