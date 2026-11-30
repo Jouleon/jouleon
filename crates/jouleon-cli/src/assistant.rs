@@ -159,11 +159,11 @@ fn local_backend(
     n_ctx: Option<u32>,
 ) -> Result<Box<dyn LlmBackend>, (u8, String)> {
     use jouleon_llm::local::{LocalBackend, LocalOptions};
-    let mut options = LocalOptions::new(model);
+    let mut options = LocalOptions::default();
     if let Some(n) = n_ctx {
         options.n_ctx = n;
     }
-    LocalBackend::load(options)
+    LocalBackend::load(model, options)
         .map(|b| Box::new(b) as Box<dyn LlmBackend>)
         .map_err(|e| (1, format!("local model {}: {e}", model.display())))
 }
@@ -192,7 +192,11 @@ fn cloud_backend() -> Result<Box<dyn LlmBackend>, (u8, String)> {
             "--cloud needs the environment variable ANTHROPIC_API_KEY".to_string(),
         ))?;
     // The user gave --i-consent-to-cloud on the command line (checked by the caller).
-    CloudBackend::new(CloudConsent::Granted, CloudOptions::new(api_key))
+    let options = CloudOptions {
+        api_key,
+        ..CloudOptions::default()
+    };
+    CloudBackend::new(CloudConsent::UserOptedIn, options)
         .map(|b| Box::new(b) as Box<dyn LlmBackend>)
         .map_err(|e| (1, format!("cloud backend: {e}")))
 }
