@@ -54,7 +54,16 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ✓ `losses/dowell-foil-hot` | Dowell F_R at 100 °C with ρ(T) = ρ20·(1 + α20·ΔT) in δ (Δ falls by √1.3144); F_R normalised to R_dc(T), rel 1e-8 | Dowell 1966, IEC 60028 |
 | ✓ `losses/steinmetz-fit-range-*` | P_v = k·f^α·B̂^β returned outside the fit range (f or B̂) with a fit-range warning, none inside (`expect_warnings`, pending, BETA-CORE-01) | closed form |
 | ✓ `topology/buck-ripple-from-l` | ΔI = (V_in − V_out)·D/(L·f_sw) from L, then mode-1 losses; inconsistent L and i_ripple → error (pending, BETA-CORE-01) | closed form |
+| ✓ `magnetics/fit-range-triangle-*` | Steinmetz fit range for triangular flux checked at the iGSE segment equivalent frequency f_eq,j = \|ΔB_j\|/(2·ΔB·Δt_j) (rise f/(2D), fall f/(2(1−D))), at most one warning per bound; P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α)); f_eq rel 1e-12, P_v rel 1e-9 (P6-CORE-01) | loss equivalence with a symmetric triangle by bisection, Venkatachalam 2002, Sullivan 2010, Mühlethaler 2012 |
 | ✓ `examples/*` | Example projects (`examples/projects/`) through `evaluate_project`: buck + inductor, half bridge, B6 on a heat sink, rel 1e-6 | reference-case oracles |
+
+### Library data (datasheet import, phase 6)
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ✓ `library/propose-component-units` | `propose_component` converts printed units to SI (mΩ, nC, µJ/uJ, kV, °C/W = K/W) and keeps the page; rel 1e-12 (P6-LIB-01) | SI prefix definitions (BIPM SI Brochure, 9th ed., Table 7); fictional fixture `example-mosfet-650v` |
+| ✓ `library/propose-component-implausible` | A lost prefix (45 Ω for a 45 mΩ R_DS(on)) is outside the plausible range 10 µΩ … 20 Ω → error | plausibility range |
+| ✓ `library/propose-component-energy-prefix` | A lost µ on a small switching energy (e.g. 25 µJ read as 25 J) → error, e.g. by a cross-check E/(V_test·I_test) in 1 ns … 10 µs | order-of-magnitude bound E ≈ ½·V·I·(t_r + t_f) |
 
 ### Thermal
 

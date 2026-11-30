@@ -6,6 +6,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+mod assistant;
+
 #[derive(Parser)]
 #[command(
     name = "jouleon",
@@ -93,6 +95,14 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Chat with the built-in assistant, or score a model against the example prompts.
+    ///
+    /// The model calls Jouleon's tools and never computes numbers itself; numbers in an answer
+    /// that no tool result or your message supports are marked as unverified. Backends:
+    /// `--model file.gguf` (local, build feature `local`) or `--cloud --i-consent-to-cloud`
+    /// (opt-in, build feature `cloud`, ANTHROPIC_API_KEY). Exit code 0 ok, 1 eval failure or
+    /// backend error, 2 usage error.
+    Assistant(assistant::AssistantArgs),
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
     ///
     /// With `--http`, serve MCP over Streamable HTTP on `http://<bind>:<port>/mcp` instead.
@@ -294,6 +304,7 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             r_th_ca,
         } => {
             let s = jouleon_library::find(&part).ok_or(format!("unknown component: {part}"))?;
+            let ripple_assumed = l.is_none() && i_ripple.is_none();
             let i_ripple = if l.is_none() {
                 i_ripple.or(Some(0.0))
             } else {
@@ -319,6 +330,12 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                 r.losses.low_side.conduction, r.losses.low_side.switching, r.t_j_low_side
             );
             println!("  Total switch losses: {:.3} W", r.losses.total());
+            if ripple_assumed {
+                println!(
+                    "  Warning: neither --l nor --i-ripple given: i_ripple = 0 A assumed \
+                     (ideal DC inductor current)"
+                );
+            }
             for w in op.model_warnings()? {
                 println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
             }
@@ -330,6 +347,7 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             compact,
         } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
         Command::Magnetics { input, json } => return Ok(ExitCode::from(magnetics(&input, json))),
+        Command::Assistant(args) => return Ok(ExitCode::from(assistant::run(&args))),
         Command::Mcp {
             http,
             port,

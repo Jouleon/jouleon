@@ -11,11 +11,20 @@ rust-version.workspace = true
 name = "jouleon"
 path = "src/main.rs"
 
+[features]
+default = []
+# `jouleon assistant --model file.gguf`: local models through llama.cpp (needs cmake and a C++ compiler).
+local = ["dep:jouleon-llm", "jouleon-llm/local"]
+# `jouleon assistant --cloud`: the opt-in cloud backend.
+cloud = ["dep:jouleon-llm", "jouleon-llm/cloud"]
+
 [dependencies]
 jouleon-ai = { workspace = true }
 jouleon-core = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-mcp = { workspace = true }
+# Assistant backends, only with the `local` / `cloud` features (workspace crate, task P6-LLM-01).
+jouleon-llm = { workspace = true, optional = true }
 clap = { workspace = true }
 # Parses the JSON input file of `jouleon transient` (already a workspace dependency).
 serde_json = { workspace = true }

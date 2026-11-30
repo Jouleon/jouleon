@@ -9,6 +9,7 @@ members = [
     "crates/jouleon-ffi",
     "crates/jouleon-cli",
     "crates/jouleon-fem2d",
+    "crates/jouleon-llm",
     "crates/jouleon-py",
 ]
 # jouleon-py needs a Python toolchain (maturin); it is built separately.
@@ -21,6 +22,7 @@ default-members = [
     "crates/jouleon-ffi",
     "crates/jouleon-cli",
     "crates/jouleon-fem2d",
+    "crates/jouleon-llm",
 ]
 
 [workspace.package]
@@ -36,6 +38,7 @@ jouleon-library = { path = "crates/jouleon-library" }
 jouleon-io = { path = "crates/jouleon-io" }
 jouleon-ai = { path = "crates/jouleon-ai" }
 jouleon-mcp = { path = "crates/jouleon-mcp" }
+jouleon-llm = { path = "crates/jouleon-llm" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
