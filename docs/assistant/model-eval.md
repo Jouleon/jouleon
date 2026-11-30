@@ -121,7 +121,7 @@ Verdict: **usable with the number guard**, clearly better than 1.5B. Main weakne
 (a) stopping before the tool call, (b) multi-step prompts (list → get), (c) nested arguments of
 the field and magnetics tools.
 
-## Suggested follow-ups (not done here)
+## Suggested follow-ups of the first run
 
 1. Treat a final answer that starts with `Tool result:` without a preceding tool call as a
    guard violation (both models fake tool output this way).
@@ -130,3 +130,107 @@ the field and magnetics tools.
 3. Add a repetition stop / lower `max_tokens` for the local backend (1.5B `zth` loop).
 4. Make `--lang` with `--eval` an error or document that the prompt's language wins.
 5. Evaluate Phi-3-mini; re-run on a typical desktop CPU to give realistic latency.
+
+## Second run: after P6-LLM-02 hardening (2026-11-30)
+
+Changes on branch `agent/P6-LLM-02-model-check` (commits `9e34b4f` and the follow-up):
+
+1. **Forced tool call**: `GenerateOptions::require_tool_call`; with `AssistantConfig::local`
+   the first model turn after a user message may only be a tool call or `{"no_tool": reason}`
+   (GBNF), the latter answered with a short fixed hint (`Language::no_tool_answer`).
+2. **Invented tool results**: an answer that says "tool result" (en/de wording) or starts with
+   JSON, without a tool call for this message, is discarded (`AssistantEvent::Retry`), retried
+   once with a hint, then `AssistantError::InventedToolResult`.
+3. **Loops**: repetition penalty 1.1 over the last 64 tokens and a loop stop (block of ≤ 16
+   tokens repeated ≥ 4 times over ≥ 32 tokens) in `LocalBackend` (`LocalOptions::
+   repeat_penalty`, `stop_on_loop`).
+4. **KV cache prefix reuse**: the llama.cpp context is kept; only the prompt suffix after the
+   common token prefix is evaluated.
+5. **`--lang` with `--eval`** now forces that language (`eval::run_in`); without it each
+   prompt keeps its own. The report has `elapsed_s` per prompt.
+6. **Tool error hints**: the tool message to the model is `{"error", "hint"}`; the hint names
+   the missing field with its schema description and unit, or says "pass only one of a and b".
+   Tool schemas and the user-visible error are unchanged.
+7. After a failed tool call the next turn is forced again (at most 2×,
+   `assistant::MAX_REPAIRS`); if the model answers `no_tool` there, it is asked once more
+   without constraint and answers from what it has.
+
+Also fixed: the grammar allowed 3-digit exponents (`4.22E601`), which overflow f64 and failed
+to parse; now at most 2 digits.
+
+Setup as above, but all 8 prompts in **one process** (`jouleon assistant --eval --json`), so
+the times below are per prompt from the report's `elapsed_s` (no model load; cache shared
+between prompts, each prompt still a fresh conversation). Peak RSS of the whole process.
+
+### Qwen2.5-1.5B-Instruct Q4_K_M: 37.5 % → **65.6 %**, 0 → **2 of 8** passed
+
+Run after change 7 (`v4`; the run before change 7 gave the identical score and tool calls).
+
+| prompt | tool | args | nums | cite | tools called | time / s |
+|---|---|---|---|---|---|---|
+| `buck-losses` | ✓ | ✓ | ✓ | ✓ | buck_losses | 123 |
+| `b6-losses` | ✓ | ✓ | ✗ | ✓ | b6_losses | 98 |
+| `tj-step` | ✓ | ✗ | ✓ | ✗ | thermal_step_response | 91 |
+| `zth` | ✓ | ✓ | ✓ | ✓ | thermal_impedance | 105 |
+| `components` | ✓ | ✗ | ✓ | ✓ | list_components, get_component, buck_losses | 111 |
+| `busbar-rl` | ✓ | ✗ | ✓ | ✗ | field2d_extract_rl | 101 |
+| `inductor-losses` | ✗ | ✗ | ✓ | ✗ | buck_losses | 93 |
+| `project-eval` | ✓ | ✗ | ✓ | ✗ | evaluate_project | 103 |
+
+Peak RSS 2.06 GiB, total 826 s. Right tool in 7 of 8 prompts (before: 1 of 8); no invented
+tool results any more. Remaining errors are wrong arguments: `tj-step` passes `foster` and
+`cauer`, `busbar-rl` picks template `coaxial_coils`, `inductor-losses` calls `buck_losses` with
+a made-up component id, `project-eval` leaves out `format_version`, `components` passes an
+unknown `id` to `list_components`; `b6-losses` states two sums that are not in the tool result
+(the guard flags them).
+
+### Qwen2.5-7B-Instruct Q4_K_M: 68.8 % → **75.0 %**, 3 → **4 of 8** passed
+
+Full run before change 7 (`v2`, 71.9 %); the four prompts that did not pass were run again
+after change 7 (`v4`). Change 7 only acts after a failed tool call, which did not happen in
+the four passing prompts, so the table combines both runs.
+
+| prompt | tool | args | nums | cite | tools called | time / s | run |
+|---|---|---|---|---|---|---|---|
+| `buck-losses` | ✓ | ✓ | ✓ | ✓ | buck_losses | 441 | v2 |
+| `b6-losses` | ✓ | ✓ | ✓ | ✓ | b6_losses | 403 | v2 |
+| `tj-step` | ✓ | ✓ | ✓ | ✓ | thermal_step_response | 403 | v2 |
+| `zth` | ✓ | ✓ | ✓ | ✓ | thermal_impedance | 414 | v2 |
+| `components` | ✓ | ✓ | ✗ | ✓ | list_components, get_component | 419 | v4 |
+| `busbar-rl` | ✓ | ✗ | ✓ | ✗ | field2d_extract_rl | 364 | v4 |
+| `inductor-losses` | ✓ | ✗ | ✓ | ✗ | magnetics_losses | 414 | v4 |
+| `project-eval` | ✗ | ✗ | ✓ | ✗ | half_bridge_losses | 383 | v4 |
+
+Peak RSS 7.93 GiB. Times 6–8 min per prompt on 4 vCPU (first run: 4.7–10.7 min incl. model
+load, with fewer model turns per prompt).
+
+Observations:
+
+- `tj-step` now passes (forced call instead of "let's calculate").
+- `components` now calls `get_component` too; the guard flags "25 °C", which the model wrote
+  for the key `R_DS_ON_25` (the tool result has no separate 25 °C value).
+- `busbar-rl` and `inductor-losses`: the model reads the hint correctly ("the return radius is
+  50 mm, use 0.05 m", "use Steinmetz and omit material") but in the forced repair turn always
+  chose `no_tool`, then explained the error instead of calling again. Change 7 therefore did
+  not help with this model; it costs one short extra turn after an error.
+- `project-eval`: calls `half_bridge_losses` with the part ids instead of `evaluate_project`.
+- The eval counts a call that returned an error as `args` failure even if a later call would
+  succeed, so a repaired call would still not pass `args`.
+
+### Not reached: 7B ≥ 7 of 8
+
+What stands between 4/8 and 7/8, and why it was not changed here:
+
+1. Optional schema members that a template needs (`geometry.r_return` for `busbar`) and
+   mutually exclusive members (`core.steinmetz` vs `core.material`) cannot be expressed in the
+   grammar without changing the tool schemas (MCP contract, needs a contract task). A
+   per-tool `oneOf`/template-dependent `required` in the schema, mapped to GBNF alternatives,
+   would make both prompts pass by construction.
+2. Tool choice for `project-eval` (half_bridge_losses vs evaluate_project): a prompt-level
+   rule ("a pasted .jouleon project → evaluate_project") or a description tweak in
+   `tools.rs` (contract file).
+3. Guard false positive "25 °C" from a key name like `R_DS_ON_25` (guard change, owner
+   jouleon-ai).
+4. Decide whether `args` should accept an errored call that was repaired in the same turn.
+
+Raw reports (JSON) of all runs are not committed; they were produced with the commands above.
