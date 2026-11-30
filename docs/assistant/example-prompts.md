@@ -59,7 +59,7 @@ The score is the fraction of passed checks. A scripted perfect transcript scores
 ## Running
 
 ```bash
-jouleon assistant --model qwen2.5-3b-instruct-q4_k_m.gguf --eval    # needs the `local` feature
+jouleon assistant --model qwen2.5-1.5b-instruct-q4_k_m.gguf --eval  # needs the `local` feature
 jouleon assistant --cloud --i-consent-to-cloud --eval              # needs the `cloud` feature and ANTHROPIC_API_KEY
 ```
 
