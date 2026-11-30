@@ -55,7 +55,8 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ✓ `losses/steinmetz-fit-range-*` | P_v = k·f^α·B̂^β returned outside the fit range (f or B̂) with a fit-range warning, none inside (`expect_warnings`, pending, BETA-CORE-01) | closed form |
 | ✓ `topology/buck-ripple-from-l` | ΔI = (V_in − V_out)·D/(L·f_sw) from L, then mode-1 losses; inconsistent L and i_ripple → error (pending, BETA-CORE-01) | closed form |
 | ✓ `magnetics/fit-range-triangle-*` | Steinmetz fit range for triangular flux checked at the iGSE segment equivalent frequency f_eq,j = \|ΔB_j\|/(2·ΔB·Δt_j) (rise f/(2D), fall f/(2(1−D))), at most one warning per bound; P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α)); f_eq rel 1e-12, P_v rel 1e-9 (P6-CORE-01) | loss equivalence with a symmetric triangle by bisection, Venkatachalam 2002, Sullivan 2010, Mühlethaler 2012 |
-| ✓ `examples/*` | Example projects (`examples/projects/`) through `evaluate_project`: buck + inductor, half bridge, B6 on a heat sink, rel 1e-6 | reference-case oracles |
+| ✓ `examples/*` | Example projects (`examples/projects/`) through `evaluate_project`: buck + inductor, half bridge, B6 on a heat sink, project with an embedded user component (format 7, equal to the built-in part), rel 1e-6 | reference-case oracles |
+| ✓ `magnetics/dc-bias-buck-*` | DC-bias warning of the buck inductor: B_dc = L·I_dc/(N·A_e) against ΔB/2 (strict), warning above (20 A), none at the CCM/DCM boundary (2 A); P_core unchanged, rel 1e-9 (V1-CORE-01) | closed form, Mühlethaler 2012 |
 
 ### Library data (datasheet import, phase 6)
 
