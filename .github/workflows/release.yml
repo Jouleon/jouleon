@@ -156,12 +156,7 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter pub get
-      # No OpenSSL for llama.cpp's cpp-httplib: Homebrew's single-arch OpenSSL breaks the
-      # universal link. Also set in .cargo/config.toml; repeated here because the Xcode build
-      # runs cargo from inside the app folder.
       - working-directory: app
-        env:
-          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
         run: flutter build macos --release
       - name: Package
         run: scripts/package/package.sh macos dist
