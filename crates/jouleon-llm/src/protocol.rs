@@ -24,9 +24,10 @@ use std::fmt::Write as _;
 /// Instructions appended to the system prompt: the reply format and the list of tools.
 ///
 /// Each tool is listed with its name, description (which states the units) and its input schema
-/// as compact JSON, without top-level combinators ([`ToolSpec::client_input_schema`]): the
-/// template conditions they hold are long, the descriptions state them and the grammar
-/// ([`grammar_for`]) enforces them, so the prompt stays short for an 8k context.
+/// as compact JSON, without top-level combinators ([`ToolSpec::client_input_schema`]) and
+/// without `allOf` conditions at any depth: the template and kind conditions they hold are
+/// long, the descriptions state them and the grammar ([`grammar_for`]) enforces them, so the
+/// prompt stays short for an 8k context.
 pub fn instructions(tools: &[ToolSpec]) -> String {
     let mut s = String::from(
         "Reply with exactly one JSON object and nothing else.\n\
@@ -49,10 +50,24 @@ pub fn instructions(tools: &[ToolSpec]) -> String {
             "\n\n## {}\n{}\nInput schema: {}",
             t.name,
             t.description,
-            t.client_input_schema()
+            without_all_of(t.client_input_schema())
         );
     }
     s
+}
+
+/// `schema` without `allOf` members at any depth (see [`instructions`]).
+fn without_all_of(schema: Value) -> Value {
+    match schema {
+        Value::Object(m) => Value::Object(
+            m.into_iter()
+                .filter(|(k, _)| k != "allOf")
+                .map(|(k, v)| (k, without_all_of(v)))
+                .collect(),
+        ),
+        Value::Array(a) => Value::Array(a.into_iter().map(without_all_of).collect()),
+        other => other,
+    }
 }
 
 /// One message of a flattened conversation for a chat template.
@@ -383,7 +398,9 @@ impl GrammarBuilder {
                 let alts: Vec<String> = variants
                     .iter()
                     .map(|v| match v.get("properties") {
-                        Some(Value::Object(props)) if !props.is_empty() => self.object(v, props),
+                        Some(Value::Object(props)) if !props.is_empty() => {
+                            self.object(v, props, variants.len() > 1)
+                        }
                         _ => "object".into(),
                     })
                     .collect();
@@ -396,12 +413,37 @@ impl GrammarBuilder {
         }
     }
 
-    fn object(&mut self, s: &Map, props: &Map) -> String {
+    /// An object rule. Normally the required members come first (in `required` order), then
+    /// the optional ones in schema order. With `interleave` (an alternative of an object with
+    /// variants, see [`object_variants`]) only the first required member (the discriminator,
+    /// e.g. `template` or `kind`) comes first and all other members follow in schema order,
+    /// required ones mandatory: a model then still meets optional members such as
+    /// `frequencies` before the object can close.
+    fn object(&mut self, s: &Map, props: &Map, interleave: bool) -> String {
         let required: Vec<&str> = s
             .get("required")
             .and_then(Value::as_array)
             .map(|r| r.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
+        if interleave {
+            if let Some(first) = required.iter().find(|n| props.contains_key(**n)) {
+                let member = |name: &str, p: &Value, g: &mut Self| -> String {
+                    let v = g.schema(p);
+                    let key = literal(&Value::from(name).to_string());
+                    g.new_rule(format!("{key} ws \":\" ws {v} ws"))
+                };
+                let mut body = member(first, &props[*first], self);
+                for (name, p) in props.iter().filter(|(n, _)| n.as_str() != *first) {
+                    let r = member(name, p, self);
+                    if required.contains(&name.as_str()) {
+                        body.push_str(&format!(" \",\" ws {r}"));
+                    } else {
+                        body.push_str(&format!(" ( \",\" ws {r} )?"));
+                    }
+                }
+                return self.new_rule(format!("\"{{\" ws {body} \"}}\""));
+            }
+        }
         let mut req = Vec::new();
         let mut opt = Vec::new();
         for name in &required {
@@ -1116,16 +1158,25 @@ mod tests {
         use crate::gbnf_match::Gbnf;
         let g = Gbnf::parse(&grammar_for(&[real_spec("field2d_extract_rl")], true));
         let ok = |args: &str| g.accepts(&call_json("field2d_extract_rl", args));
-        assert!(ok(
-            r#"{"template":"busbar","geometry":{"width":0.02,"thickness":0.002,"r_return":0.05},"materials":{"sigma":5.8e7},"frequencies":[0,1e5]}"#
+        // The discriminator first, then the members in schema order (frequencies before
+        // geometry, so the model meets it before it can close the object).
+        let busbar =
+            |fr: &str, g: &str, m: &str| ok(&format!(r#"{{"template":"busbar"{fr}{g}{m}}}"#));
+        let (fr, geo) = (
+            r#","frequencies":[0,1e5]"#,
+            r#","geometry":{"width":0.02,"thickness":0.002,"r_return":0.05}"#,
+        );
+        let mat = r#","materials":{"sigma":5.8e7}"#;
+        assert!(busbar(fr, geo, mat));
+        assert!(busbar("", geo, mat));
+        assert!(!ok(&format!(r#"{{"template":"busbar"{geo}{mat}{fr}}}"#)));
+        // Without r_return or without materials.
+        assert!(!busbar(
+            fr,
+            r#","geometry":{"width":0.02,"thickness":0.002}"#,
+            mat
         ));
-        // Without r_return, or with the members in another order, or without materials.
-        assert!(!ok(
-            r#"{"template":"busbar","geometry":{"width":0.02,"thickness":0.002},"materials":{"sigma":5.8e7},"frequencies":[0,1e5]}"#
-        ));
-        assert!(!ok(
-            r#"{"template":"busbar","geometry":{"width":0.02,"thickness":0.002,"r_return":0.05},"frequencies":[0,1e5]}"#
-        ));
+        assert!(!busbar(fr, geo, ""));
         // Other templates keep their own fields: two_wire needs radius and distance.
         assert!(ok(
             r#"{"template":"two_wire","geometry":{"radius":0.001,"distance":0.01},"materials":{"sigma":5.8e7}}"#
@@ -1162,6 +1213,30 @@ mod tests {
         assert!(!ok(""));
         assert!(!ok(&format!(",{st},{mat}")));
         assert!(!ok(&format!(",{mat},{st}")));
+    }
+
+    /// Kind-dependent fields of a current waveform (V1-AI-01 eval: the model left out `duty`).
+    #[test]
+    fn grammar_enforces_current_kind_fields() {
+        use crate::gbnf_match::Gbnf;
+        let g = Gbnf::parse(&grammar_for(&[real_spec("magnetics_losses")], true));
+        let ok = |current: &str| {
+            g.accepts(&call_json(
+                "magnetics_losses",
+                &format!(
+                    r#"{{"winding":{{"r_dc_20":0.01,"conductor":"copper","t_winding":80,"current":{current}}}}}"#
+                ),
+            ))
+        };
+        assert!(ok(
+            r#"{"kind":"triangle","delta_i":4,"duty":0.25,"f":2e5,"i_dc":10}"#
+        ));
+        assert!(!ok(r#"{"kind":"triangle","delta_i":4,"f":2e5,"i_dc":10}"#));
+        assert!(ok(r#"{"kind":"dc","i":10}"#));
+        assert!(!ok(r#"{"kind":"dc"}"#));
+        let i = instructions(&[real_spec("magnetics_losses")]);
+        assert!(!i.contains("allOf"), "{i}");
+        assert!(i.contains("oneOf"));
     }
 
     #[test]

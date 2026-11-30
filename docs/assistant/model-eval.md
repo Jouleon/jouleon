@@ -234,3 +234,74 @@ What stands between 4/8 and 7/8, and why it was not changed here:
 4. Decide whether `args` should accept an errored call that was repaired in the same turn.
 
 Raw reports (JSON) of all runs are not committed; they were produced with the commands above.
+
+## Third run: V1-AI-01 schema and context changes (2026-11-30)
+
+Changes on branch `agent/V1-AI-01-assistant-context` (#166 items 1 to 4, #168):
+
+1. Template-dependent `required` in the field tools (`allOf` of `if`/`then` on `template`,
+   e.g. busbar needs `geometry.width`, `thickness`, `r_return` and `materials`), `oneOf`
+   `core.steinmetz` | `core.material`, and kind-dependent fields of the magnetics waveforms
+   (`current`, `flux`, `f_r`). The GBNF generator turns them into object alternatives, so the
+   local model cannot leave such a field out or send both alternatives.
+2. evaluate_project is named as the tool for a pasted project (tool descriptions, compact set,
+   system prompt rule 7).
+3. The number guard accepts a reference temperature taken from a key name (`r_ds_on_25` →
+   25 °C).
+4. Compact `field2d_extract_rl` describes the templates by conductor shape; variant objects
+   are generated discriminator first, then in schema order; local tool results are cut at
+   2 000 instead of 3 000 characters (the inductor prompt needed 8 387 tokens of 8 192 once
+   its call succeeded).
+
+Setup as in the first run (Qwen2.5-7B-Instruct Q4_K_M split file, same SHA-256), but **one
+process per prompt** (`--prompts` with a single prompt), because the container's memory
+cgroup was shared with other agents' builds and a whole-eval process was OOM-killed twice.
+Wall time per prompt includes loading the model; the machine was shared (load average 3.6
+to 6 on 4 vCPU), so times are upper bounds. Peak RSS 8.2 to 8.3 GiB.
+
+### Qwen2.5-7B-Instruct Q4_K_M: **6 of 8** passed, score **84.4 %** (27 of 32 checks)
+
+Final code (`ab0fc09`, run `v3`, all 8 prompts):
+
+| prompt | tool | args | nums | cite | tools called | wall time / s |
+|---|---|---|---|---|---|---|
+| `buck-losses` | ✓ | ✓ | ✓ | ✓ | buck_losses | 327 |
+| `b6-losses` | ✓ | ✓ | ✓ | ✓ | b6_losses | 319 |
+| `tj-step` | ✓ | ✓ | ✓ | ✓ | thermal_step_response | 315 |
+| `zth` | ✓ | ✓ | ✓ | ✓ | thermal_impedance | 318 |
+| `components` | ✗ | ✓ | ✗ | ✓ | list_components | 426 |
+| `busbar-rl` | ✓ | ✗ | ✗ | ✗ | field2d_extract_rl | 638 |
+| `inductor-losses` | ✓ | ✓ | ✓ | ✓ | magnetics_losses | 350 |
+| `project-eval` | ✓ | ✓ | ✓ | ✓ | evaluate_project | 423 |
+
+An earlier run in this task (`dfea984`, before changes 4 and the waveform conditions) also
+passed 6 of 8, but a different six: `components` passed (list_components, get_component,
+"25 °C" no longer flagged), `inductor-losses` failed (triangle current without `duty`) and
+`busbar-rl` failed (template `round_wire`). The target of 7 of 8 in one run was **not
+reached**.
+
+Observations:
+
+- `project-eval` now passes: evaluate_project with the pasted project, all numbers from the
+  result (it calls the switching loss "Wechselrichter-Verluste", wrong wording).
+- `inductor-losses` passes since the waveform conditions; the model's core loss (0.112 W)
+  differs from the one of the example call (0.306 W), so its flux arguments differ from the
+  prompt's (the eval does not compare argument values; not investigated).
+- `busbar-rl`: right template and geometry (busbar, 0.01 × 0.002 m, r_return 0.05 m) but no
+  `frequencies` (optional, default DC), so the 100 kHz point is missing; the answer then
+  misreads the exponents of the result (it writes 0.862 Ω/m and 5.84 µH/m; the DC resistance
+  of a 10 mm × 2 mm copper bar is 1/(σ·A) = 8.62e-4 Ω/m); the guard flags both numbers.
+- `components`: with the changed prompt text the model stopped after list_components and
+  wrote "5 mΩ" for the GaN part's 50 mΩ (flagged). Greedy decoding makes the result depend
+  on small prompt changes; one run per prompt is not a stable measure.
+
+### Remaining gaps (follow-up)
+
+1. `field2d_extract_rl`: `frequencies` is optional (default `[0]`); a question with "DC and
+   100 kHz" needs it. Options: make `frequencies` required for the local grammar only, or a
+   repair hint when the user's message names a frequency that no call used.
+2. Small exponents in tool results (`8.62e-4`) are misread by the 7B model; results in
+   engineering units (`r_mohm_per_m`) or a formatted summary line per result would help.
+3. Multi-step prompts (list → get) are not stable under greedy decoding; consider forcing a
+   tool call again after a list result when the message names an id that was not fetched.
+4. The eval needs several runs (or sampling with seeds) to give a stable score.
