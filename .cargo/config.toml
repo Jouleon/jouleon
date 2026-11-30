@@ -2,3 +2,10 @@
 # workspace rust-version (MSRV, checked in CI). Example: uuid 1.29 needs 1.89.
 [resolver]
 incompatible-rust-versions = "fallback"
+
+[env]
+# llama.cpp's vendored cpp-httplib (pulled in by llama-common, used only for model downloads
+# Jouleon never calls) links OpenSSL when CMake finds one. On macOS that is a Homebrew
+# single-arch OpenSSL that the universal app cannot link. llama-cpp-sys-2 forwards CMAKE_*
+# variables to CMake, so this switches the OpenSSL lookup off on every platform.
+CMAKE_DISABLE_FIND_PACKAGE_OpenSSL = "TRUE"
