@@ -24,6 +24,11 @@ per-segment view of the composite waveform hypothesis (Sullivan, Harris, Herbert
 and of Mühlethaler et al., IEEE TPEL 27(2), 2012. For a triangle of frequency f with rise
 fraction D: `f_rise = f/(2D)`, `f_fall = f/(2(1−D))`.
 
+For a general piecewise-linear flux the check groups the segments into ramps (monotonic runs
+between turning points; reversals below 1e-3·ΔB and idle segments slower than 1 % of the
+ramp's mean slope ignored) and uses ΔB_k and Δt_k of each ramp, so a sampled sine of
+frequency f gives f_eq = f. For the two-ramp triangles of these cases this is the formula above.
+
 The oracle ([`triangle_fit_oracle.py`](triangle_fit_oracle.py), standard library only) does not
 use this formula: it finds f_eq by bisection on the loss equality above, and computes the core
 loss from the two-segment closed form `P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α))`
