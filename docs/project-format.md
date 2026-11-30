@@ -1,0 +1,265 @@
+# Jouleon project format (`.jouleon`), version 7
+
+Version 7 is the project format of Jouleon 1.x. This document describes every field and its
+unit, the compatibility promise and the migration chain from version 1. The implementation is
+`crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
+in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
+
+## Compatibility promise
+
+1. **Every Jouleon 1.x reads every older file.** Files of versions 1 to 7 open and are
+   migrated in memory to the current version (chain below). Saving writes the current version.
+2. **A newer file is refused with a clear error, never half-read.** A file whose
+   `format_version` is above what this Jouleon supports gives the typed error
+   `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
+   "project format version v is newer than this Jouleon supports (up to 7); update Jouleon to
+   open it". Version 0, a missing, negative or non-integer version is also an error.
+3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
+   later 1.x release still opens), but a section that this reader would drop on the next save
+   is an error: a `components` section in a file older than version 7, and
+   `Project::from_json` of a file that embeds components (use `ProjectDocument::from_json`).
+4. **Lossless and byte-stable.** Reading a file written by Jouleon and writing it again gives
+   the same text, byte for byte (canonical writer: 2-space indentation, fixed key order,
+   shortest round-trip number formatting, no trailing newline). Numbers must be finite; NaN
+   and infinity cannot be written.
+5. **Any change to the shape bumps the version** and adds a migration plus a stored golden
+   file (`crates/jouleon-io/tests/golden/vN.jouleon`) that is loaded, migrated and evaluated
+   in the tests.
+
+## General rules
+
+- The file is UTF-8 JSON, one object. Key order when written: `format_version`, `name`,
+  `units`, `parts`, `thermal`, `study`, `simulation`, `components`.
+- **Units:** SI everywhere (V, A, W, Ω, H, F, J, s, Hz, T, m, m², m³, K/W, J/K, S/m, Ω·m).
+  Absolute temperatures in °C, temperature differences and coefficients in K or 1/K.
+- **Strict about types, tolerant about extra keys:** wrong types, unknown `type` tags and
+  unknown enum values are errors; unknown keys are ignored.
+- **Structure is checked on load and save, physics on evaluation.** Loading checks finite
+  numbers, unique and resolvable placement ids and the component rules below. Physical
+  validity (e.g. `v_out < v_in`, R > 0) is checked by `jouleon-core` when the project is
+  evaluated.
+- **Optional keys** are written only when set (except where a default is stated).
+
+## Top level
+
+| Key | Type | Unit | Required | Meaning |
+|-----|------|------|----------|---------|
+| `format_version` | integer | – | yes | `7` |
+| `name` | string | – | yes | Display name |
+| `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
+| `parts` | array of placements | – | yes | Devices used by the study |
+| `thermal` | object | – | yes | Thermal setup |
+| `study` | object | – | yes | What is calculated |
+| `simulation` | object | – | no (default analytic) | How it is calculated |
+| `components` | object | – | no (absent = none) | Embedded component definitions |
+
+## `parts`: placements
+
+```jsonc
+{ "id": "high_side", "library_id": "example-si-100v", "kind": "mosfet" }
+```
+
+| Key | Type | Meaning |
+|-----|------|---------|
+| `id` | string, not blank, unique in the project | Placement id used by `thermal` and `study` |
+| `library_id` | string, not blank | Component id, resolved as described under [Component lookup](#component-lookup) |
+| `kind` | `"mosfet"` \| `"igbt"` \| `"diode"` | Device class. A `diode` placement uses the antiparallel diode of an IGBT record |
+
+## `thermal`
+
+Exactly one of two variants (`type`).
+
+**`per_device`**: every device has its own path from case to ambient.
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `t_ambient` | °C | Ambient temperature |
+| `devices[].part` | – | Placement id (each at most once) |
+| `devices[].r_case_ambient` | K/W | Case-to-ambient thermal resistance |
+| `devices[].junction_case` | – | Optional junction-to-case model (below); absent = the component's Z_th,jc |
+
+**`shared_heatsink`**: all listed devices sit on one heat sink.
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `t_ambient` | °C | Ambient temperature |
+| `r_sink_ambient` | K/W | Heat sink to ambient |
+| `devices[].part` | – | Placement id (each at most once) |
+| `devices[].r_case_sink` | K/W | Case to sink (thermal interface) |
+| `devices[].junction_case` | – | Optional, as above |
+
+`junction_case`: `{ "type": "foster", "elements": [ { "r": K/W, "tau": s } ] }` or
+`{ "type": "cauer", "elements": [ { "r": K/W, "c": J/K } ] }` (first Cauer stage at the
+junction).
+
+## `study`
+
+One of three variants (`type`).
+
+**`buck`**: synchronous buck converter.
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `operating_point.v_in` | V | Input voltage |
+| `operating_point.v_out` | V | Output voltage |
+| `operating_point.i_out` | A | Output (inductor DC) current |
+| `operating_point.i_ripple` | A | Peak-to-peak inductor ripple (optional if `l` is given) |
+| `operating_point.l` | H | Output inductance; ΔI = (V_in − V_out)·D/(L·f_sw) in CCM (optional if `i_ripple` is given; with both they must agree within 1e-3 relative) |
+| `operating_point.f_sw` | Hz | Switching frequency |
+| `high_side`, `low_side` | – | Placement ids, kind `mosfet` |
+| `inductor` | – | Optional output inductor (below); absent = ideal, not in the loss balance |
+
+`inductor`:
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `l` | H | Optional, informational only (the ripple comes from `operating_point`) |
+| `v_e` | m³ | Effective core volume |
+| `a_e` | m² | Effective core cross-section |
+| `turns` | – | Number of turns N ≥ 1 |
+| `core` | – | `{ "type": "library", "material": "<id>" }` (built-in magnetic material, e.g. `example-ferrite`) or `{ "type": "steinmetz", "k", "alpha", "beta", "fit_range"? }` with k in W/m³ for f in Hz and B̂ in T; `fit_range` keys `f_min`, `f_max` (Hz), `b_peak_min`, `b_peak_max` (T), `t_min`, `t_max` (°C), each optional |
+| `winding.r_dc_20` | Ω | DC resistance at 20 °C |
+| `winding.alpha_t` | 1/K | Optional, default copper 0.00393 |
+| `winding.ac_factor` | – | Optional F_R(f): `{ "type": "none" }` (default), `{ "type": "table", "frequencies": [Hz], "factors": [1] }`, `{ "type": "dowell", "layers", "thickness" (m), "porosity" (1), "rho_20" (Ω·m) }`, or `{ "type": "fem2d", "model": { "type": "foil_winding", "layers", "thickness" (m), "gap" (m), "width" (m), "sigma" (S/m), "mu_r" (1), "fineness" (1) }, "frequencies": [Hz], "refinement"? }` (re-computed on every evaluation) |
+| `thermal.r_th` | K/W | Winding to reference |
+| `thermal.reference` | – | `"ambient"` (default) or `"heatsink"` (the solved shared heat-sink temperature, analytic mode only) |
+
+**`half_bridge`**: synchronous DC-DC half bridge (MOSFET leg).
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `operating_point.v_dc` | V | DC-rail voltage |
+| `operating_point.v_out` | V | Output-side voltage, 0 < v_out < v_dc |
+| `operating_point.i_l_avg` | A | Average inductor current, signed: positive from the switch node to the output (buck mode), negative into the leg (boost mode) |
+| `operating_point.i_ripple` | A | Peak-to-peak ripple |
+| `operating_point.f_sw` | Hz | Switching frequency |
+| `high_side`, `low_side` | – | Placement ids, kind `mosfet` |
+
+**`b6`**: three-phase two-level inverter, sine PWM.
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `operating_point.v_dc` | V | DC-link voltage |
+| `operating_point.i_peak` | A | Phase current amplitude |
+| `operating_point.m` | 1 | Modulation index |
+| `operating_point.cos_phi` | 1 | Displacement power factor |
+| `operating_point.f_sw` | Hz | Switching frequency |
+| `igbts` | – | Six placement ids, kind `igbt`, order a upper, a lower, b upper, b lower, c upper, c lower |
+| `diodes` | – | Six placement ids, kind `diode`, same order; all 12 ids distinct |
+
+## `simulation`
+
+| Key | Unit | Modes | Meaning |
+|-----|------|-------|---------|
+| `mode` | – | all | `"analytic"` (closed form), `"switching"` (brute-force periodic simulation) or `"shooting"` (Newton shooting); required inside the section |
+| `t_stop` | s | switching | Time budget, at most floor(t_stop/T) periods |
+| `rel_tol` | 1 | switching, shooting | Integration LTE tolerance (default 1e-4) |
+| `max_periods` | – | switching | Period limit (default 100 000) |
+| `ss_tol` | 1 | switching, shooting | Steady-state residual (default 1e-9) |
+| `h_max` | s | switching, shooting | Largest step (default 1/(100·f_sw)) |
+| `c_out` | F | switching, shooting; buck, half bridge | Template output capacitor (required there, no default) |
+| `f_out` | Hz | switching, shooting; B6 | Output frequency (required there, no default) |
+
+Options a mode does not use are kept and ignored.
+
+## `components` (new in version 7)
+
+The component definitions the project uses beyond the built-in library, for example parts
+from the datasheet import. A project that embeds its imported parts is self-contained: it
+opens and evaluates on any machine with the same results. The section has the record lists of
+a Jouleon library file (`user_library.json`, library format version 2) without its
+`format_version`:
+
+```jsonc
+"components": {
+  "parts": [ /* MOSFET-like switches */ ],
+  "igbts": [ /* IGBT switch positions with antiparallel diode */ ]
+}
+```
+
+Both lists are optional on read; the writer writes both when the section is not empty and
+omits the section when there are no components.
+
+**`parts[]`** (MOSFET, GaN HEMT, SiC MOSFET; `jouleon_library::Switch`):
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `id` | – | Component id, not blank, unique across `parts` and `igbts` |
+| `description` | – | Human readable, not blank |
+| `technology` | – | e.g. `"Si MOSFET"`, `"SiC MOSFET"`, `"GaN HEMT"` |
+| `v_ds_max` | V | Maximum drain-source voltage |
+| `electrical.r_ds_on_25` | Ω | On-state resistance at 25 °C |
+| `electrical.r_ds_on_tc` | 1/K | Linear temperature coefficient of R_DS(on) |
+| `electrical.e_on_ref`, `electrical.e_off_ref` | J | Turn-on / turn-off energy at the reference point |
+| `electrical.i_ref` | A | Reference current of the energies |
+| `electrical.v_ref` | V | Reference voltage of the energies |
+| `z_th_jc.elements[]` | – | Junction-to-case Foster network, `r` in K/W, `tau` in s |
+| `source` | – | Provenance (below), required |
+
+**`igbts[]`** (`jouleon_library::IgbtRecord`):
+
+| Key | Unit | Meaning |
+|-----|------|---------|
+| `id`, `description`, `technology` | – | As above |
+| `package` | – | `"discrete"` or `"module"` (one switch position of a module) |
+| `v_ces_max` | V | Collector-emitter blocking voltage |
+| `i_c_nom` | A | Nominal collector current per position |
+| `igbt.on_state`, `diode.on_state` | – | Linearised characteristic: `t_j_ref` (°C), `v_0_ref` (V), `v_0_tc` (V/K, absolute), `r_ref` (Ω), `r_tc` (1/K, relative) |
+| `igbt.switching` | – | Optional: `e_on_ref`, `e_off_ref` (J) and `scaling` |
+| `diode.recovery` | – | Optional: `e_rec_ref` (J) and `scaling` |
+| `scaling` | – | Test point `i_ref` (A), `v_ref` (V), `t_j_ref` (°C) and exponents `k_i`, `k_v` (1), `tc_e` (1/K) |
+| `igbt.e_on_table`, `igbt.e_off_table`, `diode.e_rec_table` | – | Optional sampled curves: `currents` (A), `voltages` (V), `temperatures` (°C), `energies` (J; current varies fastest, then voltage, then temperature) |
+| `igbt.r_g_on`, `igbt.r_g_off` | Ω | Optional gate resistances of the energy test |
+| `igbt.z_th_jc`, `diode.z_th_jc` | – | Foster networks, `r` in K/W, `tau` in s |
+| `source` | – | Provenance (below), required |
+
+**`source`** of every record:
+
+- `{ "kind": "datasheet", "title", "manufacturer", "document_number"?, "revision", "page",
+  "url"?, "extracted_by": { "method": "manual", "by"? } | { "method": "ai_import",
+  "reviewer" } }`: values from a manufacturer datasheet; all named text fields not blank.
+- `{ "kind": "example", "note"? }`: generic example part with illustrative values. Only for
+  ids starting with `example-`, whose description contains "example". An `example-*` id may
+  not claim a datasheet.
+
+Missing data stays absent; Jouleon never fills a value in for a real part number.
+
+### Component lookup
+
+A placement's `library_id` is looked up **first in the project's `components`, then in the
+built-in library** (`jouleon_io::resolve_component`). A component id that is also the id of a
+built-in part is a validation error ("id … is already used by a part of the built-in
+library"), so a project component never shadows a built-in one and the lookup order never has
+to decide. An id that neither knows is an error when the project is evaluated. Magnetic core
+materials (`inductor.core.material`) are resolved in the built-in library only.
+
+## Migration chain
+
+Each step is applied in memory when an older file is opened; the file on disk is only changed
+when the user saves.
+
+| From → to | Change |
+|-----------|--------|
+| 1 → 2 | `study.high_side` / `low_side` library ids become placements `high_side` / `low_side` of kind `mosfet`; `t_ambient` and `r_th_case_ambient` become a `per_device` thermal setup; `units` = `"si"` |
+| 2 → 3 | Only the version (version 3 adds the `half_bridge` and `b6` studies) |
+| 3 → 4 | `simulation` = `{ "mode": "analytic" }` |
+| 4 → 5 | `simulation` belongs to the project; a buck study gets no inductor (version 5 adds `study.inductor`) |
+| 5 → 6 | Only the version (version 6 adds `operating_point.l` and `core.fit_range`); a version-5 buck point must have `i_ripple` and no `l` |
+| 6 → 7 | Only the version; no components (version 7 adds `components`) |
+
+Golden files of every version: `crates/jouleon-io/tests/golden/v1.jouleon` to `v7.jouleon`
+(all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
+part), tested in `crates/jouleon-io/tests/golden.rs`. Example with an embedded part:
+[`examples/projects/user-component.jouleon`](../examples/projects/user-component.jouleon).
+
+## Rust API (`jouleon-io`)
+
+- `ProjectDocument::from_json` / `to_json`: the whole file, with components. Use it for
+  every file that may contain imported parts.
+- `Project::from_json` / `to_json`: the project without components (existing API); a file
+  with embedded components is `IoError::Unsupported` here.
+- `resolve_component(&components, id)`, `ProjectDocument::resolve_component`,
+  `ProjectDocument::resolve_parts`: the lookup above, returning the record and its origin
+  (`project` or `builtin`).
+- `evaluate_document` (and `…_with_waveforms`, `…_with_waveforms_observed`): evaluation with
+  the embedded components. `evaluate(&Project)` resolves in the built-in library only.
