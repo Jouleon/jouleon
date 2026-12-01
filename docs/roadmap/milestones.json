@@ -66,7 +66,7 @@
       "due_on": "2027-03-05",
       "state": "open",
       "description": "Nächste Phase nach Android (Tausch mit den Apple-Apps, Lukas 01.12.2026): F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
-      "issues": []
+      "issues": [180, 181, 182, 183, 184, 185, 186, 187]
     },
     {
       "title": "Windows-Signierung und Microsoft Store",
