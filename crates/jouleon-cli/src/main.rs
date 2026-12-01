@@ -95,6 +95,29 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// 2D field solver run from a JSON input file; prints the JSON result.
+    ///
+    /// `thermal` runs the tool `field2d_thermal` (steady-state heat conduction of a template,
+    /// a custom model or a Gmsh mesh, optionally heated by a current with sigma(T)),
+    /// `transient` runs `field2d_transient` (transient magnetic field of a winding, current
+    /// driven or a voltage step in series with a resistor). The file holds the tool arguments;
+    /// see `jouleon mcp` / the tool schemas for the fields. With `--msh FILE` the text of a
+    /// Gmsh `.msh` file is put into the argument `msh` (thermal, template msh). All values in
+    /// SI units, temperatures in °C. Prints a summary line on stderr and the JSON result on
+    /// stdout. Exit code 0 ok, 2 for an unreadable file or invalid input.
+    Field2d {
+        /// Which field run: thermal or transient.
+        #[arg(value_enum)]
+        kind: Field2dKind,
+        /// JSON input file, `-` for stdin.
+        input: PathBuf,
+        /// Gmsh `.msh` file whose text becomes the argument `msh`.
+        #[arg(long)]
+        msh: Option<PathBuf>,
+        /// Print compact JSON (one line) instead of pretty-printed JSON.
+        #[arg(long)]
+        compact: bool,
+    },
     /// Chat with the built-in assistant, or score a model against the example prompts.
     ///
     /// The model calls Jouleon's tools and never computes numbers itself; numbers in an answer
@@ -122,6 +145,89 @@ enum Command {
         #[arg(long)]
         project_dir: Option<PathBuf>,
     },
+}
+
+/// Field runs of `jouleon field2d`.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Field2dKind {
+    /// `field2d_thermal`.
+    Thermal,
+    /// `field2d_transient`.
+    Transient,
+}
+
+impl Field2dKind {
+    fn tool(self) -> &'static str {
+        match self {
+            Field2dKind::Thermal => "field2d_thermal",
+            Field2dKind::Transient => "field2d_transient",
+        }
+    }
+}
+
+/// Runs `jouleon field2d` and returns the process exit code (0 ok, 2 usage error).
+fn field2d(kind: Field2dKind, input: &Path, msh: Option<&Path>, compact: bool) -> u8 {
+    let Some(mut args) = read_json(input) else {
+        return 2;
+    };
+    if let Some(path) = msh {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("error: cannot read {}: {e}", path.display());
+                return 2;
+            }
+        };
+        match args.as_object_mut() {
+            Some(o) => {
+                o.insert("msh".into(), serde_json::Value::String(text));
+            }
+            None => {
+                eprintln!("error: {} must hold a JSON object", input.display());
+                return 2;
+            }
+        }
+    }
+    let tool = kind.tool();
+    match jouleon_ai::tools::call(tool, &args) {
+        Ok(r) => {
+            eprint!("{}", field2d_summary(kind, &r));
+            if compact {
+                println!("{r}");
+            } else {
+                println!("{r:#}");
+            }
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {tool}: {e}");
+            2
+        }
+    }
+}
+
+/// One-line summary of a field2d result (values printed, never computed).
+fn field2d_summary(kind: Field2dKind, r: &serde_json::Value) -> String {
+    let num = |v: &serde_json::Value| v.as_f64().unwrap_or(f64::NAN);
+    match kind {
+        Field2dKind::Thermal => format!(
+            "T_max = {:.6} °C  T_min = {:.6} °C  heat = {:.6e} W/m  ({} triangles)\n",
+            num(&r["t_max_c"]),
+            num(&r["t_min_c"]),
+            num(&r["source_w_per_m"]),
+            r["triangles"]
+        ),
+        Field2dKind::Transient => format!(
+            "{} steps of {:.6e} s: i_end = {:.6e} A  v_end = {:.6e} V  W_end = {:.6e} J  ({} \
+             triangles)\n",
+            r["steps"],
+            num(&r["h_s"]),
+            num(&r["i_end_a"]),
+            num(&r["v_end_v"]),
+            num(&r["w_end_j"]),
+            r["triangles"]
+        ),
+    }
 }
 
 /// Builds the MCP server, with the project directory if one is given.
@@ -347,6 +453,19 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             compact,
         } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
         Command::Magnetics { input, json } => return Ok(ExitCode::from(magnetics(&input, json))),
+        Command::Field2d {
+            kind,
+            input,
+            msh,
+            compact,
+        } => {
+            return Ok(ExitCode::from(field2d(
+                kind,
+                &input,
+                msh.as_deref(),
+                compact,
+            )))
+        }
         Command::Assistant(args) => return Ok(ExitCode::from(assistant::run(&args))),
         Command::Mcp {
             http,
