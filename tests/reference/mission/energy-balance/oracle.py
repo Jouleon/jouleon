@@ -21,6 +21,7 @@ import oracle_util  # noqa: E402
 
 
 def compute(inp: dict) -> dict:
+    inp = mo.tool_input(inp)
     th, prof, opt = inp["thermal"], inp["profile"], inp["options"]
     assert th["type"] == "cauer" and th.get("scheme", "exponential") == "exponential"
     c, g, b = mo.cauer_matrices(th["elements"])

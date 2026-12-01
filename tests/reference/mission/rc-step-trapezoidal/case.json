@@ -2,19 +2,16 @@
   "id": "mission/rc-step-trapezoidal",
   "description": "Mode 4, one Cauer stage (R = 0.5 K/W, C = 4 J/K, tau = 2 s), 40 W step, trapezoidal rule at h = tau/100: T_j(t) within 1e-3 of the final rise P·R = 20 K (abs 0.02 K) of the closed form (issue #191 acceptance 1, implicit scheme).",
   "source": "closed form (first-order linear ODE); tolerance from the trapezoidal error constant",
-  "status": "pending",
+  "status": "active",
   "tool": "simulate_mission",
   "input": {
-    "thermal": {
-      "type": "cauer",
-      "elements": [
-        {
-          "r": 0.5,
-          "c": 4.0
-        }
-      ],
-      "scheme": "trapezoidal"
-    },
+    "cauer": [
+      {
+        "r_th": 0.5,
+        "c_th": 4.0
+      }
+    ],
+    "scheme": "trapezoidal",
     "profile": {
       "channels": [
         "p_w"
@@ -34,17 +31,10 @@
       "interpolation": "step",
       "repeat": 1
     },
-    "losses": {
-      "type": "channels",
-      "channels": [
-        "p_w"
-      ]
-    },
-    "options": {
-      "h_max": 0.02,
-      "t_ambient": 25.0,
-      "record_every": 1
-    }
+    "loss_channel": "p_w",
+    "h_max": 0.02,
+    "t_ambient": 25.0,
+    "record_every": 1
   },
   "expected": [
     {

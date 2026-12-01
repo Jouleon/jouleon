@@ -2,9 +2,10 @@
   "id": "magnetics/design-toroid-ungapped",
   "description": "Ungapped example-toroid (27 × 14 × 11 mm) with example-powder (μ_r = 60), N = 40, buck 48 → 12 V, 2 A, ΔI = 0.5 A, 100 kHz: L = μ0·μ_r·N²·A_e/l_e with A_e, l_e from the IEC 60205 constants of the dimensions (checks the library's toroid constants too), A_L, B̂, F = 1 (issue #192 acceptance 1).",
   "source": "closed form: IEC 60205:2016 core constants, magnetic circuit L = μ0·μ_r·N²·A_e/l_e",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_design",
   "input": {
+    "action": "evaluate",
     "project": {
       "format_version": 8,
       "name": "Reference: ungapped example-toroid, example-powder, N = 40",
@@ -84,27 +85,27 @@
   },
   "expected": [
     {
-      "path": "/reluctance/l",
+      "path": "/result/reluctance/l",
       "value": 0.00013871183816088306,
       "rel_tol": 1e-09
     },
     {
-      "path": "/reluctance/a_l",
+      "path": "/result/reluctance/a_l",
       "value": 8.669489885055192e-08,
       "rel_tol": 1e-09
     },
     {
-      "path": "/reluctance/fringing_factor",
+      "path": "/result/reluctance/fringing_factor",
       "value": 1.0,
       "rel_tol": 1e-09
     },
     {
-      "path": "/b_peak",
+      "path": "/result/b_peak",
       "value": 0.11310601230752632,
       "rel_tol": 1e-09
     },
     {
-      "path": "/p_core",
+      "path": "/result/p_core",
       "value": 0.006675648439831498,
       "rel_tol": 1e-09
     }

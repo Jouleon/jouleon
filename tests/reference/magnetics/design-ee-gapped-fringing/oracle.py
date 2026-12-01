@@ -21,7 +21,8 @@ import oracle_util  # noqa: E402
 def compute(inp: dict) -> dict:
     out = do.evaluate(**do.project_inputs(inp["project"]))
     print(f"  64-harmonic truncation vs. exact series: {out['_tail_model_rel']:+.2e} of p_winding")
-    return out
+    # magnetics_design (action evaluate) returns the design result under /result.
+    return {"result": out}
 
 
 if __name__ == "__main__":

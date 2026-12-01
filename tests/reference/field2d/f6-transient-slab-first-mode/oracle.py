@@ -29,8 +29,9 @@ def compute(inp: dict) -> dict:
     tau1 = length**2 / (math.pi**2 * a)
     t_b = {b["condition"]["t"] for b in m["boundary_conditions"]}
     (t_b,) = t_b
-    theta0 = inp["initial_t_c"] - t_b
-    dt, steps = inp["dt"], inp["steps"]
+    tr = inp["transient"]  # field2d_thermal, template custom, transient options
+    theta0 = tr["t_initial"] - t_b
+    dt, steps = tr["dt"], tr["steps"]
     t_max, t_mean = [], []
     for k in range(steps + 1):
         t = k * dt
@@ -43,7 +44,9 @@ def compute(inp: dict) -> dict:
         smean = sum(8 * theta0 / (n * n * math.pi**2) * math.exp(-n * n * t / tau1) for n in range(1, 2002, 2))
         t_max.append(t_b + smax)
         t_mean.append(t_b + smean)
-    return {"t_max_c": t_max, "region_mean_t_c": [t_mean], "derived": {"tau1_s": tau1}}
+    # Shaped like the field2d_thermal transient result (every sample kept: max_points > steps).
+    return {"transient": {"t_max_c": t_max, "region_mean_t_c": [{"t_c": t_mean}]},
+            "derived": {"tau1_s": tau1}}
 
 
 if __name__ == "__main__":

@@ -84,20 +84,26 @@ MU_RI, J_S = 3000.0, 1.6  # the B-H law of this case (README)
 
 
 def parameters(inp: dict) -> dict:
-    """Reference parameters from the tool input: circle radii, wedge angle, turns, depth; the
-    B-H table must sample the law above (checked to 1e-12)."""
+    """Reference parameters from the tool input: radii, wedge angle, turns, depth; the B-H table
+    must sample the law above (checked to 1e-12). The model (custom-model rules: shapes nest or
+    touch, never cross) is the outer winding circle, the core as a C-shaped polygon (outer and
+    inner arc, open at the gap), the gap wedge, the inner winding as a polygon on the core's
+    inner arc and the hole circle: the radii are the vertex radii, the wedge angle that of the
+    gap polygon."""
     m = inp["model"]
     shapes = {s["name"]: s for s in m["shapes"]}
-    r = {k: shapes[k]["radius"] for k in ("outer_winding", "core", "inner_winding", "hole")}
-    xs = [v for v in shapes["gap"]["vertices"] if math.hypot(*v) > r["inner_winding"] * 1.05]
-    angles = sorted(math.atan2(v[1], v[0]) for v in xs)
+    radii = [math.hypot(*v) for v in shapes["core"]["vertices"]]
+    r1, r2 = min(radii), max(radii)
+    assert all(abs(r - r1) <= 1e-12 or abs(r - r2) <= 1e-12 for r in radii)
+    assert all(abs(math.hypot(*v) - r1) <= 1e-12 for v in shapes["inner_winding"]["vertices"])
+    angles = sorted(math.atan2(v[1], v[0]) for v in shapes["gap"]["vertices"])
     theta = angles[-1] - angles[0]
     steel = next(x for x in m["materials"] if x["name"] == "steel")
-    for h, b in steel["bh"]:
+    for h, b in steel["bh_curve"]:
         assert abs(b - b_of_h(h, MU_RI, J_S)) <= 1e-12 * max(b, 1e-300)
     turns = {c["name"]: c["turns"] for c in m["conductors"]}
     assert turns["inner"] == turns["outer"]
-    return dict(r_i=r["hole"], r1=r["inner_winding"], r2=r["core"], r_o=r["outer_winding"],
+    return dict(r_i=shapes["hole"]["radius"], r1=r1, r2=r2, r_o=shapes["outer_winding"]["radius"],
                 theta_g=theta, turns=turns["inner"], mu_ri=MU_RI, j_s=J_S,
                 l_z=m["model_kind"]["length_z"])
 
@@ -105,12 +111,13 @@ def parameters(inp: dict) -> dict:
 def compute(inp: dict) -> dict:
     p = parameters(inp)
     out = []
-    for i in inp["currents_a"]:
+    for i in inp["bh_currents"]:
         lam = linkage(p, i)
         d = 1e-4 * i
         l_diff = (linkage(p, i + d) - linkage(p, i - d)) / (2 * d)
         out.append({"i_a": i, "flux_linkage_wb": lam, "l_apparent_h": lam / i, "l_differential_h": l_diff})
-    return {"points": out}
+    # Shaped like the field2d_extract_rl result (one coil).
+    return {"inductance_curves": [{"points": out}]}
 
 
 if __name__ == "__main__":

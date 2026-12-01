@@ -2,9 +2,10 @@
   "id": "magnetics/design-ee-gapped-no-fringing",
   "description": "As magnetics/design-ee-gapped-fringing with the fringing factor switched off: F = 1, L = μ0·N²·A_e/((l_e − l_g)/μ_r + l_g), B̂ and iGSE core loss follow L (issue #192 acceptance 1).",
   "source": "closed form: reluctance model (Erickson & Maksimović 3rd ed. ch. 10), Venkatachalam 2002 iGSE",
-  "status": "pending",
+  "status": "active",
   "tool": "magnetics_design",
   "input": {
+    "action": "evaluate",
     "project": {
       "format_version": 8,
       "name": "Example: buck 48 V → 12 V, 20 A, 200 kHz, gapped EE-core inductor design",
@@ -84,27 +85,27 @@
   },
   "expected": [
     {
-      "path": "/reluctance/fringing_factor",
+      "path": "/result/reluctance/fringing_factor",
       "value": 1.0,
       "rel_tol": 1e-09
     },
     {
-      "path": "/reluctance/l",
+      "path": "/result/reluctance/l",
       "value": 7.633623976254724e-06,
       "rel_tol": 1e-09
     },
     {
-      "path": "/reluctance/a_l",
+      "path": "/result/reluctance/a_l",
       "value": 7.633623976254724e-08,
       "rel_tol": 1e-09
     },
     {
-      "path": "/b_peak",
+      "path": "/result/b_peak",
       "value": 0.20233702105735413,
       "rel_tol": 1e-09
     },
     {
-      "path": "/p_core",
+      "path": "/result/p_core",
       "value": 0.011282711203769847,
       "rel_tol": 1e-09
     }

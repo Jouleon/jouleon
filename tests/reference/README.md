@@ -14,9 +14,9 @@ Owner: the `physics-verifier` role.
 | `transient/` | Phase 4 circuit simulation |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
-| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), magnetics designer (V20-VER-01, pending: proposed tools `magnetics_design`, `propose_magnetics_design`) |
-| `mission/` | Simulation mode 4: transient thermal integrator, periodic load, energy balance, ASTM E1049 rainflow (V20-VER-01, pending: proposed tools `simulate_mission`, `rainflow`) |
-| `optimize/` | Optimizer closed forms (V20-VER-01, pending: proposed tool `optimize_project`) |
+| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), magnetics designer (V20-VER-01, tool `magnetics_design`, actions evaluate and propose) |
+| `mission/` | Simulation mode 4: transient thermal integrator, periodic load, energy balance, ASTM E1049 rainflow (V20-VER-01, tools `simulate_mission`, `rainflow`) |
+| `optimize/` | Optimizer closed forms (V20-VER-01, tool `optimize_design`) |
 | `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 
@@ -81,9 +81,9 @@ Owner: the `physics-verifier` role.
 | `field2d/f5-round-wire-sine-vs-bessel` | active | `field2d_transient` | F5 round wire, sine at a/δ = 2: ωL' vs. Bessel Z'(ω) 2 %; R', P̄ vs. Bessel at the BE frequency s_h 1 % (slow) |
 | `field2d/f5-round-wire-sine-vs-bessel-x5` | active | `field2d_transient` | same at a/δ = 5 (slow) |
 | `field2d/custom-axisym-loop-l` | active | `field2d_extract_rl` | axisymmetric custom F2: one-turn loop R = 20 mm, a = 2 mm vs. Rosa/Grover 66.298 nH, 1 % (slow, V20-VER-01) |
-| `field2d/f6-axisym-hollow-cylinder` | pending | `field2d_thermal` | axisymmetric F6 hollow cylinder: log profile, mean, Q = 2πλHΔT/ln(r_o/r_i), 1e-3 |
-| `field2d/f6-transient-slab-first-mode` | pending | `field2d_thermal_transient` | transient F6 slab, CN: max and mean at τ1, 2τ1 vs. Fourier series, 1 % |
-| `field2d/f2-saturated-gapped-ring` | pending | `field2d_inductance_curve` | non-linear F2 gapped ring, atan B-H law: λ, L_app, L_diff vs. 1D radial-filament circuit, 2 % |
+| `field2d/f6-axisym-hollow-cylinder` | pending | `field2d_thermal` | axisymmetric F6 hollow cylinder: log profile, mean, Q = 2πλHΔT/ln(r_o/r_i), 1e-3 (tool ready; the stored heat signs assume heat entering, the tool reports heat leaving, see `field2d/README.md`) |
+| `field2d/f6-transient-slab-first-mode` | active | `field2d_thermal` (custom, `transient`) | transient F6 slab, CN: max and mean at τ1, 2τ1 vs. Fourier series, 1 % |
+| `field2d/f2-saturated-gapped-ring` | active | `field2d_extract_rl` (custom, `bh_currents`) | non-linear F2 gapped ring, atan B-H law: λ, L_app, L_diff vs. 1D radial-filament circuit, 2 % (slow) |
 | `field2d/custom-coax-l` | active | `field2d_extract_rl` | free geometry model (template custom) of a coax: L', R'_dc vs. closed form 0.5 % |
 | `field2d/custom-coax-c` | active | `field2d_capacitance` | free geometry model of a coax: C' = 2πε/ln(b/a) 0.5 % |
 | `losses/steinmetz-ige-sine` | pending | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
@@ -100,16 +100,16 @@ Owner: the `physics-verifier` role.
 | `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
 | `magnetics/dc-bias-buck-above` | active | `evaluate_project` | buck 20 A, L = 11.25 µH, N·A_e = 5e-4 m²: B_dc = 0.45 T > ΔB/2 = 0.045 T → DC-bias warning; P_core unchanged (V1-CORE-01) |
 | `magnetics/dc-bias-buck-at-threshold` | active | `evaluate_project` | same at I_out = ΔI/2 = 2 A: B_dc = ΔB/2 (strict threshold, CCM boundary) → no warning at all |
-| `magnetics/design-ee-gapped-fringing` | pending | `magnetics_design` | designer on buck-inductor-design.jouleon: McLyman F, L, B̂, iGSE, Dowell layout and loss, McLyman T fixed point, B_sat margin |
-| `magnetics/design-ee-gapped-no-fringing` | pending | `magnetics_design` | same with F = 1 |
-| `magnetics/design-toroid-ungapped` | pending | `magnetics_design` | ungapped toroid L = μ0μ_rN²A_e/l_e with IEC 60205 constants |
-| `magnetics/design-buck-proposal` | pending | `propose_magnetics_design` | turns / gap proposal by hand: smallest N = 10 = lowest loss, 21 candidates |
-| `mission/rc-step` | pending | `simulate_mission` | Foster RC step, exact update, rel 1e-9 |
-| `mission/rc-step-trapezoidal` | pending | `simulate_mission` | Cauer stage, trapezoidal at τ/100, 1e-3 of the rise |
-| `mission/periodic-square` | pending | `simulate_mission` | periodic steady-state max/min closed form, converged rainflow cycle |
-| `mission/energy-balance` | pending | `simulate_mission` | two-stage Cauer, node temperatures by expm, ∫P = stored + to ambient |
-| `mission/rainflow-astm-e1049` | pending | `rainflow` | ASTM E1049-85 Fig. 6 example |
-| `optimize/buck-f-sw-isothermal` | pending | `optimize_project` | f* = (R·k²·I_ref·V_ref/(6(E_on+E_off)·I·V_in))^(1/3) = 21.086 kHz |
+| `magnetics/design-ee-gapped-fringing` | active | `magnetics_design` | designer on buck-inductor-design.jouleon: McLyman F, L, B̂, iGSE, Dowell layout and loss, McLyman T fixed point, B_sat margin |
+| `magnetics/design-ee-gapped-no-fringing` | active | `magnetics_design` | same with F = 1 |
+| `magnetics/design-toroid-ungapped` | active | `magnetics_design` | ungapped toroid L = μ0μ_rN²A_e/l_e with IEC 60205 constants |
+| `magnetics/design-buck-proposal` | active | `magnetics_design` (action propose) | turns / gap proposal by hand: smallest N = 10 = lowest loss, 21 candidates |
+| `mission/rc-step` | active | `simulate_mission` | Foster RC step, exact update, rel 1e-9 |
+| `mission/rc-step-trapezoidal` | active | `simulate_mission` | Cauer stage, trapezoidal at τ/100, 1e-3 of the rise |
+| `mission/periodic-square` | active | `simulate_mission` | periodic steady-state max/min closed form, converged rainflow cycle |
+| `mission/energy-balance` | active | `simulate_mission` | two-stage Cauer, node temperatures by expm, ∫P = stored + to ambient |
+| `mission/rainflow-astm-e1049` | active | `rainflow` | ASTM E1049-85 Fig. 6 example |
+| `optimize/buck-f-sw-isothermal` | active | `optimize_design` | f* = (R·k²·I_ref·V_ref/(6(E_on+E_off)·I·V_in))^(1/3) = 21.086 kHz |
 | `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
 | `library/propose-component-energy-prefix` | active | `propose_component` | 25 µJ read as 25 J: E/(V·I) = 4.17 ms outside 1 ns … 10 µs → error (`expect_error`) |
 | `library/propose-component-implausible` | active | `propose_component` | 45 Ω for R_DS(on) (lost "m") outside 10 µΩ … 20 Ω → error (`expect_error`) |
@@ -120,7 +120,7 @@ Owner: the `physics-verifier` role.
 | `examples/buck-drive-cycle` | active | `evaluate_project` | format 8, base point, shared heat sink with R_DS(on)(T_j) |
 | `examples/buck-optimizer` | active | `evaluate_project` | format 8, f_sw = 50 kHz, L = 10 µH → ΔI = 18 A |
 | `examples/buck-inductor-design` | active | `evaluate_project` | format 8, base point and stored inductor loss balance |
-| `examples/buck-drive-cycle-mission` | pending | `evaluate_mission` | mode 4 of the drive cycle vs. quasi-static junction + sink ODE |
+| `examples/buck-drive-cycle-mission` | active | `load_profile_simulate` | mode 4 of the drive cycle vs. quasi-static junction + sink ODE |
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).

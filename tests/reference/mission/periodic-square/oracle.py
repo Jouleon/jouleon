@@ -20,6 +20,7 @@ import oracle_util  # noqa: E402
 
 
 def compute(inp: dict) -> dict:
+    inp = mo.tool_input(inp)
     (el,) = inp["thermal"]["elements"]
     r, tau = el["r"], el["tau"]
     prof, opt = inp["profile"], inp["options"]
