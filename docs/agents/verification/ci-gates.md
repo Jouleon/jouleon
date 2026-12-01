@@ -8,7 +8,7 @@ To save Actions budget (Windows minutes cost a multiple of Linux minutes), a pul
 only the Linux jobs: Rust tests on `ubuntu-latest`, the Android check, and the Linux-only gates
 below. Pushes to `main`, manual runs (`workflow_dispatch`) and PRs with the label `ci:full` also
 run the Windows tests. macOS and iOS jobs are switched off until the desktop application is
-finished (Lukas, 2026-11-30; they return with the Apple milestone v1.3.0). A newer push to a PR cancels
+finished (Lukas, 2026-11-30; they return with the Apple milestone v3.0.0). A newer push to a PR cancels
 its running jobs. Add `ci:full` to a PR that touches platform-specific code (paths, processes,
 sockets, `app/` platform folders); a regression found on `main` is fixed in a follow-up PR.
 

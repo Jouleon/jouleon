@@ -45,12 +45,12 @@ gantt
     v2.0.0 Ausbau                           :milestone, m20, 2027-05-28, 0d
 ```
 
-**On hold (Entscheidung Lukas, 01.12.2026):** v1.3.0 (Apple-Apps) und der Meilenstein
+**On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
 *Windows-Signierung und Microsoft Store* haben keinen Termin und stehen nicht im Zeitplan. Beide
 startet nur Lukas manuell; kein Agent und kein Koordinator beginnt sie von sich aus, auch nicht
-als „nächste Phase“ nach einem abgeschlossenen Meilenstein. Auf Wunsch von Lukas sind 2D-Feld und
-Apple-Apps getauscht: nach Android (v1.1.0) folgt der 2D-Feld-Ausbau als v1.2.0, die Apple-Apps
-sind jetzt v1.3.0.
+als „nächste Phase“ nach einem abgeschlossenen Meilenstein. Auf Wunsch von Lukas folgt nach Android (v1.1.0)
+der 2D-Feld-Ausbau als v1.2.0; die Apple-Apps (macOS + iOS) kommen ganz am Schluss als v3.0.0,
+nach v2.0.0.
 
 ## Meilensteine
 
@@ -64,9 +64,9 @@ sind jetzt v1.3.0.
 | **v1.1.0 – Android-App fertig** | 05.02.2027 (Umsetzung ✅ 30.11. mit Issues #175–#177: Mobile-Layout, Android-Dateidialog, Hintergrunddienst, lokale KI auf dem Gerät, AAB/APK im Release-Lauf, Store-Texte in `docs/store/android/`; offen: Play-Konto, Upload-Schlüssel, 12 Tester durch Lukas) | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
 | **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (nächste Phase nach Android, Tausch mit den Apple-Apps 01.12.2026) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
-| **v1.3.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 | **Windows-Signierung und Microsoft Store** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | Windows-Pakete signieren (Code-Signing-Zertifikat oder Signierung durch den Store), MSIX-Paket, Eintrag im Microsoft Partner Center (Store-Texte, Datenschutz-URL, Altersfreigabe), Release-Lauf erzeugt das Store-Paket; Versionsnummer wird beim Start festgelegt | App im Microsoft Store veröffentlicht, Installer ohne SmartScreen-Warnung |
 | **v2.0.0 – Ausbau** | 28.05.2027 | Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM) | laufend; Termin ist ein Richtwert |
+| **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung
 
@@ -80,13 +80,13 @@ sind jetzt v1.3.0.
   produktiven Agenten-Tagen pro Woche** und **2–3 Tagen pro kleinerer Phase** statt einer Phase
   pro Tag.
 - **CI-Budget:** wenige, größere PRs; Windows-Jobs nur auf `main` oder mit Label `ci:full`.
-  macOS- und iOS-Jobs sind bis v1.3.0 abgeschaltet. Ein Release-Lauf (alle Plattformen und
+  macOS- und iOS-Jobs sind bis v3.0.0 abgeschaltet. Ein Release-Lauf (alle Plattformen und
   Wheels) kostet deutlich mehr als ein PR.
 - **Menschliche Engpässe** bestimmen ab der Beta den Takt, nicht die Agenten:
   - Praxistest und Rückmeldungen von Lukas (Beta, KI-Qualität).
   - **Signierung:** v1.0 bleibt unsigniert (Entscheidung Lukas, 30.11.2026); Windows-Signierung
     und Microsoft Store sind ein eigener Meilenstein (on hold, Start durch Lukas). Apple Developer
-    Program (99 USD/Jahr) erst für v1.3.0 (on hold).
+    Program (99 USD/Jahr) erst für v3.0.0 (on hold).
   - **Play Store:** Google-Play-Konto (25 USD einmalig) und 12 Tester für 14 Tage.
   - **App Store:** Review-Dauer ist nicht planbar (meist 1–3 Tage, Ablehnungen möglich).
   - **Echte Geräte:** Leistung auf Android/iOS und 60 fps im Plot lassen sich nur auf echter
@@ -99,7 +99,7 @@ sind jetzt v1.3.0.
 
 - Android, macOS und iOS bauen auf der Desktop-App 1.0 (Windows, Linux) auf (gleicher
   Flutter-Code, eigene Mobile-UI). Der Rust-Kern läuft im CI-Build-Check für
-  `aarch64-linux-android`; der iOS-Check ist wie alle Apple-Jobs bis v1.3.0 abgeschaltet.
+  `aarch64-linux-android`; der iOS-Check ist wie alle Apple-Jobs bis v3.0.0 abgeschaltet.
 - Die lokale KI (v0.4.0) ist für Desktop 1.0 eingeplant; auf Mobile kommt sie mit kleinen
   Modellen als Download.
 - Der 2D-Feld-Ausbau (v1.2.0) hängt nur vom Kern ab; er läuft parallel zum geschlossenen

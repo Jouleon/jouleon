@@ -104,7 +104,7 @@ Ergebnis in `app/build/dist/`:
 | Windows | `jouleon-<version>-windows-x64.msi` | Installer pro Benutzer nach `%LOCALAPPDATA%\Programs\Jouleon`, ohne Administratorrechte; Startmenü-Eintrag, Deinstallation über *Apps & Features*; eine neuere Version ersetzt die ältere |
 
 **macOS und iOS ruhen** (Entscheidung Lukas, 30.11.2026): Sie werden erst nach der fertigen
-Desktop-App (Windows, Linux) mit Meilenstein v1.3.0 wieder gebaut und getestet. CI und
+Desktop-App (Windows, Linux) mit Meilenstein v3.0.0 wieder gebaut und getestet. CI und
 Release-Workflow haben keine macOS-Jobs; die Ordner `app/macos`, `app/ios` und
 `package.sh macos` bleiben im Repository, werden aber nicht gepflegt.
 

@@ -69,13 +69,6 @@
       "issues": []
     },
     {
-      "title": "v1.3.0 – Apple-Apps fertig (macOS + iOS)",
-      "due_on": null,
-      "state": "open",
-      "description": "ON HOLD (Lukas, 01.12.2026): startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
-      "issues": []
-    },
-    {
       "title": "Windows-Signierung und Microsoft Store",
       "due_on": null,
       "state": "open",
@@ -87,6 +80,13 @@
       "due_on": "2027-05-28",
       "state": "open",
       "description": "Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM). Richtwert.",
+      "issues": []
+    },
+    {
+      "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
+      "due_on": null,
+      "state": "open",
+      "description": "ON HOLD (Lukas, 01.12.2026): ganz am Schluss nach v2.0.0, startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
       "issues": []
     }
   ]
