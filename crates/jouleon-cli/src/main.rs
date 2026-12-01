@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 mod assistant;
+mod v2;
 
 #[derive(Parser)]
 #[command(
@@ -88,10 +89,79 @@ enum Command {
     /// F_R model and current); see `jouleon mcp` / the tool schemas for the fields. All values
     /// in SI units, temperatures in °C. Prints a summary, or the tool result with `--json`.
     /// Exit code 0 ok, 2 for an unreadable file or invalid input.
+    ///
+    /// A Jouleon project file (`.jouleon`, a JSON object with `format_version`) runs the tool
+    /// `magnetics_design` on its buck inductor (`study.inductor.design`) instead: the
+    /// evaluation of the design, or with `--l-target` a turns / air-gap proposal (nothing is
+    /// changed).
     Magnetics {
         /// JSON input file, `-` for stdin.
         input: PathBuf,
         /// Print the tool result as JSON instead of the summary.
+        #[arg(long)]
+        json: bool,
+        /// Project input only: target inductance in H for a turns / air-gap proposal.
+        #[arg(long)]
+        l_target: Option<f64>,
+    },
+    /// Simulation mode 4: junction temperatures of a project over its load profile (drive
+    /// cycle), tool `load_profile_simulate`.
+    ///
+    /// Prints per device T_j,max / T_j,min in °C, the largest rainflow ΔT_j in K and the loss
+    /// energy in J, or the tool result with `--json`. Exit code 0 ok, 2 for an unreadable file
+    /// or invalid input.
+    Mission {
+        /// Project file (`.jouleon`, format version 8), `-` for stdin.
+        input: PathBuf,
+        /// CSV load profile (`time [s];load_current [A];…`) replacing the project's profile.
+        #[arg(long)]
+        csv: Option<PathBuf>,
+        /// Points per returned time series (count; `--json`), 0 = none.
+        #[arg(long, default_value_t = 400)]
+        max_points: usize,
+        /// Print the tool result as JSON instead of the summary.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Optimizer or grid sweep of a project with its `optimizer` section, tool
+    /// `optimize_design`.
+    ///
+    /// The result is a proposal: the project file is not changed. Exit code 0 ok, 2 for an
+    /// unreadable file or invalid input.
+    Optimize {
+        /// Project file (`.jouleon`, format version 8), `-` for stdin.
+        input: PathBuf,
+        /// Grid sweep instead of the optimizer.
+        #[arg(long)]
+        sweep: bool,
+        /// Sweep: values per axis (count, 2 to 101).
+        #[arg(long, default_value_t = 11)]
+        points: usize,
+        /// Sweep: logarithmic spacing (bounds > 0).
+        #[arg(long)]
+        log: bool,
+        /// Print the tool result as JSON instead of the summary.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Schematic files of the schematic editor (`*.jsch.json`), tools `schematic_to_netlist`
+    /// and `schematic_simulate`.
+    ///
+    /// Default: print the SPICE netlist of the schematic. `--from-spice`: read a SPICE
+    /// netlist and print the automatically placed schematic. `--simulate OPTIONS`: simulate
+    /// the schematic with the `transient_simulate` options of the JSON file (t_stop, dt_max,
+    /// sample_times, probes, max_points; SI units) and print the JSON result. Exit code 0 ok,
+    /// 2 for an unreadable file or invalid input.
+    Schematic {
+        /// Schematic file (or SPICE netlist with `--from-spice`), `-` for stdin.
+        input: PathBuf,
+        /// The input is a SPICE netlist.
+        #[arg(long, conflicts_with = "simulate")]
+        from_spice: bool,
+        /// JSON file with the simulation options.
+        #[arg(long)]
+        simulate: Option<PathBuf>,
+        /// Print the tool result as JSON instead of the netlist.
         #[arg(long)]
         json: bool,
     },
@@ -323,10 +393,17 @@ fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
 }
 
 /// Runs `jouleon magnetics` and returns the process exit code (0 ok, 2 usage error).
-fn magnetics(input: &Path, json: bool) -> u8 {
+fn magnetics(input: &Path, json: bool, l_target: Option<f64>) -> u8 {
     let Some(args) = read_json(input) else {
         return 2;
     };
+    if args.get("format_version").is_some() {
+        return v2::magnetics_design(args, l_target, json);
+    }
+    if l_target.is_some() {
+        eprintln!("error: --l-target needs a Jouleon project file as input");
+        return 2;
+    }
     match jouleon_ai::tools::call("magnetics_losses", &args) {
         Ok(r) if json => {
             println!("{r:#}");
@@ -452,7 +529,48 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             periodic,
             compact,
         } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
-        Command::Magnetics { input, json } => return Ok(ExitCode::from(magnetics(&input, json))),
+        Command::Magnetics {
+            input,
+            json,
+            l_target,
+        } => return Ok(ExitCode::from(magnetics(&input, json, l_target))),
+        Command::Mission {
+            input,
+            csv,
+            max_points,
+            json,
+        } => {
+            return Ok(ExitCode::from(v2::mission(
+                &input,
+                csv.as_deref(),
+                max_points,
+                json,
+            )))
+        }
+        Command::Optimize {
+            input,
+            sweep,
+            points,
+            log,
+            json,
+        } => {
+            return Ok(ExitCode::from(v2::optimize(
+                &input, sweep, points, log, json,
+            )))
+        }
+        Command::Schematic {
+            input,
+            from_spice,
+            simulate,
+            json,
+        } => {
+            return Ok(ExitCode::from(v2::schematic(
+                &input,
+                from_spice,
+                simulate.as_deref(),
+                json,
+            )))
+        }
         Command::Field2d {
             kind,
             input,

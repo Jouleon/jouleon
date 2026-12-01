@@ -66,7 +66,16 @@
       "due_on": "2027-03-05",
       "state": "open",
       "description": "Nächste Phase nach Android (Tausch mit den Apple-Apps, Lukas 01.12.2026): F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
-      "issues": [180, 181, 182, 183, 184, 185, 186, 187]
+      "issues": [
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187
+      ]
     },
     {
       "title": "Windows-Signierung und Microsoft Store",
@@ -79,7 +88,28 @@
       "title": "v2.0.0 – Ausbau",
       "due_on": "2027-05-28",
       "state": "open",
-      "description": "Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM). Richtwert.",
+      "description": "Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, Follow-ups aus #189 (Sättigung F5, axialsymmetrisches F5/F6, transientes F6). Issues #191–#202. Web-Demo abgetrennt (v2.1.0).",
+      "issues": [
+        189,
+        191,
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202
+      ]
+    },
+    {
+      "title": "v2.1.0 – Web-Demo (optional)",
+      "due_on": null,
+      "state": "open",
+      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026).",
       "issues": []
     },
     {

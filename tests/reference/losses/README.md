@@ -144,3 +144,24 @@ Proposed case key `expect_warnings` (runner extension for #149, like `expect_err
 substrings; the case passes only if every substring occurs in some entry of the result's
 `/warnings`, and an empty list requires `/warnings` to be empty (or absent). The numeric
 `expected` values are checked as usual.
+
+## Dowell F_R at Δ = 1, m = 1 … 5 (issue #192 acceptance 2; V20-VER-01)
+
+`losses/dowell-delta1-m1` … `-m5`, **active** (tool `magnetics_losses`). Copper foil,
+h = 0.2 mm, porosity 1, 20 °C, ρ20 = 1/58·10⁻⁶ Ω·m; report frequencies 109 182.31 Hz (Δ = h/δ =
+1 with μ0 = 1.25663706212e-6 H/m) and 272.956 Hz (Δ = 0.05).
+
+| m | F_R(Δ = 1) | 1 + (5m² − 1)/45·Δ⁴ at Δ = 0.05 |
+|---|------------|----------------------------------|
+| 1 | 1.0856357047503 | 1.00000055556 |
+| 2 | 1.4060090766533 | 1.00000263889 |
+| 3 | 1.9399646964915 | 1.00000611111 |
+| 4 | 2.6875025642651 | 1.00001097222 |
+| 5 | 3.6486226799739 | 1.00001722222 |
+
+Δ = 1: Dowell 1966 eq. (16) in its complex form, a = (1 + j)Δ, F_R = Re(a·coth a) +
+(m² − 1)/3·Re(2a·tanh(a/2)), evaluated with NumPy complex arithmetic; the real φ1/φ2 form and the
+1D diffusion solve (`magnetics_oracle.dowell_ode`) agree to 1e-10 / 1e-9 (oracle
+[`dowell_delta1_oracle.py`](dowell_delta1_oracle.py)). Tolerance rel 1e-8: rounding plus the μ0
+choice (4π·10⁻⁷ vs. CODATA moves Δ by 2.7e-10). Δ = 0.05: the low-Δ series; its distance to the
+exact form is below 1e-11 (asserted; the O(Δ⁸) term is ~1e-12), tolerance abs 1e-10.

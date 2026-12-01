@@ -36,6 +36,14 @@
 //! conductivity λ has no default: [`MaterialProperty::Lambda`] is an error for a meshed
 //! material without it.
 //!
+//! **Non-linear magnetic materials** (V20-FEM-01): an optional `bh_curve`, a list of points
+//! `[H in A/m, B in T]` (both strictly increasing, see [`BhCurve`]), e.g.
+//! `"bh_curve": [[0, 0], [100, 1.0], [1000, 1.5]]`. Models without it read and write as
+//! before (layout version unchanged). The curve is used by the non-linear F2
+//! ([`BuiltModel::nonlinear_magnetostatic_problem`]) and F5
+//! ([`CustomTransient::bh`] with [`crate::transient::FieldCircuitDevice::new_nonlinear`]);
+//! the linear formulations (F2, F3) use μ_r.
+//!
 //! **Mesh.** Circles are regular polygons with [`MeshSettings::fineness`] × 256 segments
 //! (at least 32) unless a shape gives `segments`; the maximum element edge length is
 //! `max_element_size` or, by default, min(diameter/20, t_min/8)/fineness with the thickness
@@ -52,6 +60,7 @@ use jouleon_core::{Error, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::axisymmetric::AxisymmetricProblem;
+use crate::bh::BhCurve;
 use crate::eddy::{DirichletBoundary, EddyConductor, EddyCurrentProblem};
 use crate::electrostatics::ElectrostaticProblem;
 use crate::geometry::{
@@ -59,9 +68,11 @@ use crate::geometry::{
 };
 use crate::magnetostatics::{Coil, CoilPart, MagnetostaticProblem};
 use crate::mesh::{mesh_geometry, Mesh, MeshOptions};
+use crate::nonlinear::NonlinearMagnetostaticProblem;
 use crate::templates::{circle_segments, refine_uniform_on_circles, MAX_STEINER_POINTS};
 use crate::thermal::{
-    BoundarySelection as ThermalSelection, ThermalBoundary, ThermalCondition, ThermalProblem,
+    BoundarySelection as ThermalSelection, ConductorMaterial, ThermalBoundary, ThermalCondition,
+    ThermalProblem,
 };
 use crate::transient::{TransientProblem, Winding};
 
@@ -130,6 +141,19 @@ pub struct CustomMaterial {
     /// Volumetric heat source q in W/m³ (finite). Default 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub q: Option<f64>,
+    /// Temperature coefficient α of the resistivity at 20 °C in 1/K (finite), for
+    /// σ(T) = σ/(1 + α·(T − 20 °C)) in the electro-thermal solve
+    /// ([`BuiltModel::conductor_materials`]); e.g. 3.93e-3 for copper. Default: the caller's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alpha: Option<f64>,
+    /// B-H curve of a non-linear magnetic material, JSON `[[H in A/m, B in T], …]`
+    /// (module docs). Default: none (linear with μ_r).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bh_curve: Option<BhCurve>,
+    /// Volumetric heat capacity ρ·c in J/(m³·K) (finite, > 0), for transient heat conduction
+    /// ([`BuiltModel::rho_c_table`]); e.g. copper 3.45e6. No default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rho_c: Option<f64>,
 }
 
 /// A named shape with an optional material (`None`: void, not meshed).
@@ -388,6 +412,7 @@ pub struct BuiltModel {
     ground: Vec<RegionId>,
     voltages: Vec<f64>,
     mu_r: Vec<(MaterialId, f64)>,
+    bh: Vec<(MaterialId, BhCurve)>,
     sigma: Vec<(MaterialId, f64)>,
     eps_r: Vec<(MaterialId, f64)>,
     dirichlet_regions: std::result::Result<Vec<RegionId>, Error>,
@@ -579,12 +604,21 @@ impl CustomModel {
             ground: Vec::new(),
             voltages: Vec::new(),
             mu_r: Vec::new(),
+            bh: Vec::new(),
             sigma: Vec::new(),
             eps_r: Vec::new(),
             dirichlet_regions: Ok(Vec::new()),
             dirichlet_boundary: Ok(DirichletBoundary::Regions(Vec::new())),
         };
         built.mu_r = built.material_table(MaterialProperty::MuR)?;
+        built.bh = built
+            .mu_r
+            .iter()
+            .filter_map(|&(id, _)| {
+                let m = &built.model.materials[id.0 as usize];
+                m.bh_curve.clone().map(|c| (id, c))
+            })
+            .collect();
         built.sigma = built.material_table(MaterialProperty::Sigma)?;
         built.eps_r = built.material_table(MaterialProperty::EpsR)?;
         built.prepare_boundaries()?;
@@ -627,6 +661,7 @@ impl CustomModel {
                 ("mu_r", m.mu_r),
                 ("eps_r", m.eps_r),
                 ("lambda (W/(m·K))", m.lambda),
+                ("rho_c (J/(m³·K))", m.rho_c),
             ] {
                 if let Some(v) = v {
                     if !(v > 0.0 && v.is_finite()) {
@@ -637,6 +672,11 @@ impl CustomModel {
             if let Some(v) = m.q {
                 if !v.is_finite() {
                     return bad("q (W/m³)", v, "finite");
+                }
+            }
+            if let Some(v) = m.alpha {
+                if !v.is_finite() {
+                    return bad("alpha (1/K)", v, "finite");
                 }
             }
         }
@@ -1006,6 +1046,32 @@ impl BuiltModel {
             .collect()
     }
 
+    /// The conducting materials of the electro-thermal solve: every meshed material with
+    /// σ > 0, with σ_20 = its σ (S/m, taken as the value at 20 °C) and its own α (1/K), or
+    /// `default_alpha` (1/K, finite) when the material has none. Material order as in
+    /// [`BuiltModel::material_table`].
+    ///
+    /// Errors ([`Error::InvalidParameter`]): a non-finite `default_alpha`.
+    pub fn conductor_materials(&self, default_alpha: f64) -> Result<Vec<ConductorMaterial>> {
+        if !default_alpha.is_finite() {
+            return Err(Error::InvalidParameter(format!(
+                "alpha must be finite 1/K, got {default_alpha}"
+            )));
+        }
+        Ok(self
+            .material_table(MaterialProperty::Sigma)?
+            .into_iter()
+            .filter(|&(_, s)| s > 0.0)
+            .map(|(id, sigma_20)| ConductorMaterial {
+                material: id,
+                sigma_20,
+                alpha: self.model.materials[id.0 as usize]
+                    .alpha
+                    .unwrap_or(default_alpha),
+            })
+            .collect())
+    }
+
     /// The boundary condition `name`.
     ///
     /// Errors ([`Error::InvalidParameter`]): unknown name.
@@ -1346,6 +1412,24 @@ impl BuiltModel {
         })
     }
 
+    /// B-H curves (material id, curve) of the meshed materials that have one, in material
+    /// order.
+    pub fn bh_curves(&self) -> &[(MaterialId, BhCurve)] {
+        &self.bh
+    }
+
+    /// The non-linear F2 problem ([`crate::nonlinear`]): [`BuiltModel::magnetostatic_problem`]
+    /// with the B-H curves of the materials (a model without curves gives the linear
+    /// solution).
+    ///
+    /// Errors: those of [`BuiltModel::magnetostatic_problem`].
+    pub fn nonlinear_magnetostatic_problem(&self) -> Result<NonlinearMagnetostaticProblem<'_>> {
+        Ok(NonlinearMagnetostaticProblem {
+            linear: self.magnetostatic_problem()?,
+            bh: &self.bh,
+        })
+    }
+
     /// The axisymmetric F2 problem (all coils; the axis is A_φ = 0 in addition).
     ///
     /// Errors ([`Error::InvalidParameter`]): planar model, no conductor, the errors of
@@ -1455,6 +1539,9 @@ pub struct CustomTransient {
     pub dirichlet: DirichletBoundary,
     /// Model depth l_z in m.
     pub length_z: f64,
+    /// B-H curves of the meshed materials (empty: linear); pass them to
+    /// [`crate::transient::FieldCircuitDevice::new_nonlinear`].
+    pub bh: Vec<(MaterialId, BhCurve)>,
 }
 
 impl CustomTransient {
@@ -1484,6 +1571,48 @@ impl BuiltModel {
     /// temperature below −273.15 °C.
     pub fn thermal(&self) -> Result<CustomThermal> {
         self.require_planar("F6 heat conduction")?;
+        self.thermal_data()
+    }
+
+    /// The heat-conduction (F6) data of an axisymmetric model (x = r, y = z), as
+    /// [`BuiltModel::thermal`] for a planar one; solve it with
+    /// [`crate::thermal::solve_thermal_axisymmetric`] (heat flows in W of the whole body).
+    ///
+    /// Errors ([`Error::InvalidParameter`]): planar model, and the errors of
+    /// [`BuiltModel::thermal`] other than the axisymmetric one.
+    pub fn thermal_axisymmetric(&self) -> Result<CustomThermal> {
+        if let ModelKind::Planar { .. } = self.geometry.kind {
+            return invalid("axisymmetric F6 heat conduction needs an axisymmetric model".into());
+        }
+        self.thermal_data()
+    }
+
+    /// The volumetric heat capacity ρ·c in J/(m³·K) per meshed material (transient F6,
+    /// [`crate::thermal_transient::TransientThermalProblem::rho_c`]), in the order of
+    /// [`BuiltModel::material_table`].
+    ///
+    /// Errors ([`Error::InvalidParameter`]): a meshed material without `rho_c`.
+    pub fn rho_c_table(&self) -> Result<Vec<(MaterialId, f64)>> {
+        let mut used: Vec<MaterialId> = self.geometry.regions.iter().map(|r| r.material).collect();
+        used.sort_unstable();
+        used.dedup();
+        used.into_iter()
+            .map(|id| {
+                let m = &self.model.materials[id.0 as usize];
+                let c = m.rho_c.ok_or_else(|| {
+                    Error::InvalidParameter(format!(
+                        "material '{}' has no heat capacity rho_c (J/(m³·K)); transient heat \
+                         conduction needs it for every meshed material",
+                        m.name
+                    ))
+                })?;
+                Ok((id, c))
+            })
+            .collect()
+    }
+
+    /// λ, q and the thermal boundary conditions (any model kind), see [`BuiltModel::thermal`].
+    fn thermal_data(&self) -> Result<CustomThermal> {
         let lambda = self.material_table(MaterialProperty::Lambda)?;
         let q = self.material_table(MaterialProperty::HeatSource)?;
         let bcs = &self.model.boundary_conditions;
@@ -1559,6 +1688,7 @@ impl BuiltModel {
                 solid: Vec::new(),
                 stranded: Vec::new(),
                 r_dc: *r_dc,
+                r_lead: 0.0,
             };
             for c in &self.model.conductors {
                 if c.coil.as_deref().unwrap_or(&c.name) != coil {
@@ -1586,6 +1716,7 @@ impl BuiltModel {
             windings: out,
             dirichlet: self.dirichlet_boundary()?.clone(),
             length_z,
+            bh: self.bh.clone(),
         })
     }
 }
@@ -1671,6 +1802,68 @@ mod tests {
     }
 
     #[test]
+    fn conductor_materials_carry_their_own_alpha() {
+        let mut m = rod(&[("s", BoundaryKind::FixedTemperature { t: 0.0 })]);
+        let b = m.build().unwrap();
+        let c = b.conductor_materials(3.93e-3).unwrap();
+        assert_eq!(c.len(), 1);
+        assert_eq!((c[0].sigma_20, c[0].alpha), (5.8e7, 3.93e-3));
+        assert!(b.conductor_materials(f64::NAN).is_err());
+        m.materials[0].alpha = Some(4.0e-3);
+        let c = m.build().unwrap().conductor_materials(3.93e-3).unwrap();
+        assert_eq!(c[0].alpha, 4.0e-3);
+        let json = serde_json::to_string(&m).unwrap();
+        assert!(json.contains("\"alpha\":0.004"));
+        m.materials[0].alpha = Some(f64::INFINITY);
+        assert!(format!("{:?}", m.build().unwrap_err()).contains("alpha"));
+    }
+
+    #[test]
+    fn axisymmetric_hollow_cylinder_matches_the_log_profile() {
+        // Wall r_i = 10 mm … r_o = 30 mm, height H = 10 mm, λ = 50 W/(m·K), T_i = 100 °C,
+        // T_o = 20 °C, insulated end faces: T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i),
+        // Q = 2π·λ·H·(T_i − T_o)/ln(r_o/r_i) (Incropera, 6th ed., §3.3.1).
+        let json = serde_json::json!({
+            "version": 1,
+            "model_kind": { "kind": "axisymmetric" },
+            "materials": [ { "name": "steel", "lambda": 50.0, "rho_c": 3.6e6 } ],
+            "shapes": [ { "name": "wall", "material": "steel", "type": "rectangle",
+                          "x0": 0.01, "y0": 0.0, "x1": 0.03, "y1": 0.01 } ],
+            "boundary_conditions": [
+                { "name": "inner", "on": { "segment": { "from": [0.01, 0.0], "to": [0.01, 0.01] } },
+                  "condition": { "type": "fixed_temperature", "t": 100.0 } },
+                { "name": "outer", "on": { "segment": { "from": [0.03, 0.0], "to": [0.03, 0.01] } },
+                  "condition": { "type": "fixed_temperature", "t": 20.0 } }
+            ],
+            "mesh": { "max_element_size": 0.001 }
+        });
+        let m: CustomModel = serde_json::from_value(json).unwrap();
+        let built = m.build().unwrap();
+        assert!(format!("{:?}", built.thermal().unwrap_err()).contains("planar"));
+        let th = built.thermal_axisymmetric().unwrap();
+        let s =
+            crate::thermal::solve_thermal_axisymmetric(&th.problem(built.mesh(), None)).unwrap();
+        let ln = 3.0_f64.ln();
+        let t_mid = s
+            .temperature_at(built.mesh(), Point2::new((0.01_f64 * 0.03).sqrt(), 0.005))
+            .unwrap();
+        assert!((t_mid - 60.0).abs() < 0.2, "T(√(r_i·r_o)) = {t_mid}");
+        let q = 2.0 * PI * 50.0 * 0.01 * 80.0 / ln;
+        let q_in = s.boundary_heat_w_per_m[0];
+        assert!((q_in.abs() / q - 1.0).abs() < 0.01, "Q = {q_in}, {q}");
+        assert_eq!(built.rho_c_table().unwrap()[0].1, 3.6e6);
+        // A planar model has no axisymmetric data; a material without rho_c no heat capacity.
+        let planar = rod(&[("s", BoundaryKind::FixedTemperature { t: 0.0 })])
+            .build()
+            .unwrap();
+        assert!(planar.thermal_axisymmetric().is_err());
+        assert!(format!("{:?}", planar.rho_c_table().unwrap_err()).contains("rho_c"));
+        let mut bad = m.clone();
+        bad.materials[0].rho_c = Some(-1.0);
+        assert!(format!("{:?}", bad.build().unwrap_err()).contains("rho_c"));
+    }
+
+    #[test]
     fn thermal_inputs_are_checked() {
         let bad_h = rod(&[(
             "air",
@@ -1734,6 +1927,56 @@ mod tests {
             "mesh": { "max_element_size": 2.5e-4 }
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn bh_curve_is_optional_and_drives_the_nonlinear_solvers() {
+        // Old JSON (no bh_curve) round-trips without the key.
+        let plain = coax("stranded");
+        let text = serde_json::to_string(&plain).unwrap();
+        assert!(!text.contains("bh_curve"));
+        // The gap material gets the straight line B = μ0·H (a linear curve with μ_r = 1): the
+        // non-linear F2 and F5 must give the closed-form coax values of the stranded loop
+        // (L' of the stranded_coax_loop docs, N = 10, l_z = 0.5 m).
+        let mut m = plain.clone();
+        m.materials[1].bh_curve =
+            Some(serde_json::from_value(serde_json::json!([[1000.0, MU_0 * 1000.0]])).unwrap());
+        let text = serde_json::to_string(&m).unwrap();
+        assert!(text.contains("\"bh_curve\""));
+        let back: CustomModel = serde_json::from_str(&text).unwrap();
+        assert_eq!(back, m);
+        let bad = text.replace(&format!("{}", MU_0 * 1000.0), "-1.0");
+        assert!(serde_json::from_str::<CustomModel>(&bad).is_err());
+
+        let (a, b, c, n, l_z): (f64, f64, f64, f64, f64) = (1e-3, 3e-3, 4e-3, 10.0, 0.5);
+        let (b2, c2) = (b * b, c * c);
+        let l_per_m = MU_0 / (8.0 * PI)
+            + MU_0 / (2.0 * PI) * (b / a).ln()
+            + MU_0 / (2.0 * PI)
+                * (c2 * c2 * (c / b).ln() / (c2 - b2).powi(2)
+                    - (3.0 * c2 - b2) / (4.0 * (c2 - b2)));
+        let built = m.build().unwrap();
+        assert_eq!(built.bh_curves().len(), 1);
+        let p = built.nonlinear_magnetostatic_problem().unwrap();
+        let sol = crate::nonlinear::solve_nonlinear(
+            &p,
+            &[2.0],
+            &crate::nonlinear::NewtonOptions::default(),
+        )
+        .unwrap();
+        let l_diff = sol.l_differential_h_per_m[0][0];
+        assert!((l_diff / (n * n * l_per_m) - 1.0).abs() < 0.01, "{l_diff}");
+        let tr = built.transient(&[("loop".into(), 0.1)]).unwrap();
+        assert_eq!(tr.bh.len(), 1);
+        let problem = tr.problem(built.mesh());
+        let mut dev =
+            crate::transient::FieldCircuitDevice::new_nonlinear(&problem, &tr.bh, 0.0).unwrap();
+        assert!(dev.is_nonlinear());
+        let rec = crate::transient::drive(&mut dev, 1e-6, &[vec![2.0], vec![2.0]]).unwrap();
+        let l = n * n * l_z * l_per_m;
+        let w = *rec.w_mag_j.last().unwrap();
+        assert!((w / (0.5 * l * 4.0) - 1.0).abs() < 0.01, "W {w}");
+        assert!(rec.newton_iterations >= 2);
     }
 
     #[test]

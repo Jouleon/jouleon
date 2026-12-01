@@ -1,0 +1,6 @@
+Sweep of switching_frequency [Hz] (5 points, 0 failed); objective total_loss [W]
+  1.600000e4                               6.185530  <- best
+  6.200000e4                               7.679961
+  1.080000e5                               10.315031
+  1.540000e5                               12.992744
+  2.000000e5                               15.679088

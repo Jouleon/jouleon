@@ -1,0 +1,11 @@
+Proposal (nothing is changed): smallest N = 18, 5 feasible designs, best first:
+N = 18  l_g = 2.698721e-3 m
+  L = 2.200000e-5 H  B_peak = 0.3240 T  B_sat = 0.4145 T  margin = 0.2184  P_core = 0.0366 W  P_winding = 2.7664 W  T = 81.65 °C
+N = 19  l_g = 3.148417e-3 m
+  L = 2.200000e-5 H  B_peak = 0.3069 T  B_sat = 0.4072 T  margin = 0.2464  P_core = 0.0320 W  P_winding = 3.2181 W  T = 87.06 °C
+N = 20  l_g = 3.645039e-3 m
+  L = 2.200000e-5 H  B_peak = 0.2916 T  B_sat = 0.4043 T  margin = 0.2788  P_core = 0.0281 W  P_winding = 3.4090 W  T = 89.29 °C
+N = 21  l_g = 4.188739e-3 m
+  L = 2.200000e-5 H  B_peak = 0.2777 T  B_sat = 0.4013 T  margin = 0.3080  P_core = 0.0249 W  P_winding = 3.6021 W  T = 91.53 °C
+N = 22  l_g = 4.778746e-3 m
+  L = 2.200000e-5 H  B_peak = 0.2651 T  B_sat = 0.3975 T  margin = 0.3332  P_core = 0.0222 W  P_winding = 3.8474 W  T = 94.36 °C

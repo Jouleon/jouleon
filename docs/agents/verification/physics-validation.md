@@ -58,6 +58,24 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ✓ `examples/*` | Example projects (`examples/projects/`) through `evaluate_project`: buck + inductor, half bridge, B6 on a heat sink, project with an embedded user component (format 7, equal to the built-in part), rel 1e-6 | reference-case oracles |
 | ✓ `magnetics/dc-bias-buck-*` | DC-bias warning of the buck inductor: B_dc = L·I_dc/(N·A_e) against ΔB/2 (strict), warning above (20 A), none at the CCM/DCM boundary (2 A); P_core unchanged, rel 1e-9 (V1-CORE-01) | closed form, Mühlethaler 2012 |
 
+### V2.0: mode 4, magnetics designer, optimizer (V20-VER-01, #201)
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ✓ `mission/rc-step`, `mission/rc-step-trapezoidal` | Single RC power step: exact update rel 1e-9; trapezoidal at τ/100 within 1e-3 of the rise (pending, tool `simulate_mission`) | closed form |
+| ✓ `mission/periodic-square` | Periodic square load: θ_max = P·R·(1 − e^(−t_on/τ))/(1 − e^(−T/τ)), θ_min = θ_max·e^(−(T − t_on)/τ); converged rainflow cycle (pending) | closed form |
+| ✓ `mission/energy-balance` | Two-stage Cauer: node temperatures by matrix exponential, ∫P dt = Σ C·θ(end) + ∫ heat to ambient (pending) | closed form + quadrature |
+| ✓ `mission/rainflow-astm-e1049` | ASTM E1049-85 §5.4.4 Fig. 6 example, cycles in counting order (pending, tool `rainflow`) | literature |
+| ✓ `examples/buck-drive-cycle-mission` | Mode 4 of the drive-cycle example: T_j 0.02 K, energy 2e-4 (explicit-coupling bias bound written) (pending, tool `evaluate_mission`) | independent ODE model (quasi-static junctions, solve_ivp) |
+| ✓ `losses/dowell-delta1-m1…m5` | Dowell F_R at Δ = 1, m = 1 … 5, rel 1e-8; low-Δ limit 1 + (5m² − 1)/45·Δ⁴ at Δ = 0.05, abs 1e-10 | Dowell 1966 eq. (16), NumPy complex form + ODE |
+| ✓ `magnetics/design-*` | Designer: McLyman fringing F = 1 + (l_g/√A_e)·ln(2G/l_g) (cm form), L = μ0N²A_e/((l_e − l_g)/μ_r + l_g/F), IEC 60205 toroid, iGSE, Dowell equivalent foil of round wire, McLyman ΔT = 450·ψ^0.826 (ψ in W/cm²); turns/gap proposal by hand (pending, tools `magnetics_design`, `propose_magnetics_design`) | closed forms, hand calculation |
+| ✓ `optimize/buck-f-sw-isothermal` | f* = (R·k²·I_ref·V_ref/(6(E_on + E_off)·I·V_in))^(1/3), rel 1e-5 (pending, tool `optimize_project`); a·x + b/x and n* = I·√(R/P_sw) in `tests/oracle/optimizer_closed_forms.py` | closed form |
+| ✓ `examples/buck-drive-cycle`, `buck-optimizer`, `buck-inductor-design` | Format-8 examples through `evaluate_project` at the base point, rel 1e-6 | reference-case oracles |
+| ✓ `field2d/custom-axisym-loop-l` | Axisymmetric F2 loop inductance vs. Rosa/Grover, 1 % (slow) | literature + filament quadrature |
+| ✓ `field2d/f6-axisym-hollow-cylinder` | Axisymmetric F6 log profile, 1e-3 of the span | closed form (Incropera §3.3.1) |
+| ✓ `field2d/f6-transient-slab-first-mode` | Transient F6 slab vs. Fourier series, 1 % of the rise (pending, tool `field2d_thermal_transient`) | Carslaw & Jaeger §3.3 |
+| ✓ `field2d/f2-saturated-gapped-ring` | Non-linear F2 gapped ring vs. 1D radial-filament circuit with the same B-H law, 2 % (pending, tool `field2d_inductance_curve`) | 1D magnetic-circuit oracle |
+
 ### Library data (datasheet import, phase 6)
 
 | Id | Check | Expected value |

@@ -18,9 +18,13 @@ use serde_json::{json, Value};
 mod circuit;
 mod custom2d;
 mod datasheet;
+mod design;
 mod fem_input;
 mod field2d;
 mod magnetics;
+mod mission;
+mod optimizer;
+mod schematic;
 mod thermal2d;
 mod transient2d;
 
@@ -57,6 +61,54 @@ impl ToolSpec {
 
 /// All tools that Jouleon offers.
 pub fn specs() -> Vec<ToolSpec> {
+    let mut specs = base_specs();
+    let transient = specs
+        .iter()
+        .find(|s| s.name == "transient_simulate")
+        .map(|s| s.input_schema.clone())
+        .unwrap_or_default();
+    specs.extend([
+        ToolSpec {
+            name: "load_profile_simulate",
+            description: mission::DESCRIPTION,
+            input_schema: mission::input_schema(),
+        },
+        ToolSpec {
+            name: "magnetics_design",
+            description: design::DESCRIPTION,
+            input_schema: design::input_schema(),
+        },
+        ToolSpec {
+            name: "optimize_design",
+            description: optimizer::DESCRIPTION,
+            input_schema: optimizer::input_schema(),
+        },
+        ToolSpec {
+            name: "schematic_to_netlist",
+            description: schematic::NETLIST_DESCRIPTION,
+            input_schema: schematic::netlist_schema(),
+        },
+        ToolSpec {
+            name: "schematic_simulate",
+            description: schematic::SIMULATE_DESCRIPTION,
+            input_schema: schematic::simulate_schema(&transient),
+        },
+        ToolSpec {
+            name: "simulate_mission",
+            description: mission::SIMULATE_MISSION_DESCRIPTION,
+            input_schema: mission::simulate_mission_schema(),
+        },
+        ToolSpec {
+            name: "rainflow",
+            description: mission::RAINFLOW_DESCRIPTION,
+            input_schema: mission::rainflow_schema(),
+        },
+    ]);
+    specs
+}
+
+/// The tools of Jouleon 1.x (order and content unchanged).
+fn base_specs() -> Vec<ToolSpec> {
     vec![
         ToolSpec {
             name: "list_components",
@@ -465,10 +517,19 @@ pub fn specs() -> Vec<ToolSpec> {
                           f = 0 l_matrix_h_per_m and per coil r_ohm_per_m (DC), l_h_per_m; f > 0 \
                           the F3 R', L', Z' of every coil in coils, the first coil also at the \
                           entry's top level; axisymmetric: l_matrix_h, f = 0 only); result also \
-                          coils (names in matrix order). Units: m, S/m, Hz, H/m, H, Ω/m.",
+                          coils (names in matrix order). Non-linear materials (custom planar \
+                          model with bh_curve materials, [[H in A/m, B in T], ...]): \
+                          bh_currents (A) adds inductance_curves [{coil, points [{current_a, \
+                          flux_linkage_wb_per_m, l_apparent_h_per_m, \
+                          l_differential_h_per_m, and the same for the model depth length_z: \
+                          flux_linkage_wb, l_apparent_h, l_differential_h}], newton_iterations}], \
+                          the saturating L(I) \
+                          of every coil from the non-linear F2 (Newton). Units: m, S/m, Hz, \
+                          H/m, H, Ω/m, A, Wb/m.",
             input_schema: field2d::with_template_conditions(json!({
                 "type": "object",
                 "properties": {
+                    "bh_currents": { "type": "array", "description": "template custom, planar: coil currents in A for the non-linear L(I) table of every coil (B-H curves of the model's materials); 1 to 64 entries", "maxItems": 64, "items": { "type": "number", "description": "Coil current in A" } },
                     "template": { "type": "string", "enum": ["coax", "toroid_top_view", "round_wire", "tube", "slot_conductor", "two_wire", "foil_winding", "busbar", "coaxial_coils", "custom"], "description": "Geometry template (coaxial_coils needs formulation = axisymmetric); custom = free geometry in model (planar or axisymmetric by its model_kind)" },
                     "model": fem_input::model_schema("Inductance: every coil of the conductors is one row of the matrix; needs a dirichlet A = 0 boundary; sigma and mu_r per material."),
                     "formulation": { "type": "string", "enum": ["planar", "axisymmetric"], "description": "planar: cross-section, per unit length (all templates except coaxial_coils); axisymmetric: r-z half plane of a body of revolution (coaxial_coils)", "default": "planar" },
@@ -832,7 +893,7 @@ pub fn specs() -> Vec<ToolSpec> {
 fn project_schema() -> Value {
     json!({
         "type": "object",
-        "description": "Project file content as JSON object with integer format_version (1 to 7; format 4 and later may carry a `simulation` section with mode analytic | switching | shooting, format 7 a `components` section with own part records), \
+        "description": "Project file content as JSON object with integer format_version (1 to 8; format 4 and later may carry a `simulation` section with mode analytic | switching | shooting, format 7 a `components` section with own part records, format 8 load_profile, optimizer and study.inductor.design), \
                         name, units (si), parts, thermal and study; all numbers in SI units \
                         (V, A, H, Hz, °C, K/W, s). Pass a project from the user's message \
                         unchanged"
@@ -1034,6 +1095,11 @@ pub fn call_with(name: &str, args: &Value, ctx: &ToolContext) -> Result<Value, S
         "get_component" => get_component(args, &ctx.components),
         "validate_project" => validate_project(&*project_args(args, ctx)?),
         "evaluate_project" => evaluate_project(&*project_args(args, ctx)?),
+        "load_profile_simulate" | "optimize_design" => call_tool(name, &*project_args(args, ctx)?),
+        // The standalone form (a library core) needs no project.
+        "magnetics_design" if args.get("core").is_none() => {
+            call_tool(name, &*project_args(args, ctx)?)
+        }
         _ => call_tool(name, args),
     }
 }
@@ -1085,6 +1151,13 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
         "field2d_thermal" => thermal2d::field2d_thermal(args),
         "field2d_transient" => transient2d::field2d_transient(args),
         "propose_component" => datasheet::propose_component(args),
+        "load_profile_simulate" => mission::load_profile_simulate(args),
+        "magnetics_design" => design::magnetics_design(args),
+        "optimize_design" => optimizer::optimize_design(args),
+        "schematic_to_netlist" => schematic::schematic_to_netlist(args),
+        "schematic_simulate" => schematic::schematic_simulate(args),
+        "simulate_mission" => mission::simulate_mission_tool(args),
+        "rainflow" => mission::rainflow_tool(args),
         other => Err(format!("unknown tool: {other}")),
     }
 }
@@ -1281,7 +1354,12 @@ fn validate_project(args: &Value) -> Result<Value, String> {
 fn evaluate_project(args: &Value) -> Result<Value, String> {
     let p = project_arg(args)?;
     let r = jouleon_io::evaluate_document(&p).map_err(|e| e.to_string())?;
-    Ok(json!({
+    Ok(project_result_json(&r))
+}
+
+/// The JSON of an `evaluate_project` result (shared with `optimize_design`'s prediction).
+fn project_result_json(r: &jouleon_io::ProjectResult) -> Value {
+    json!({
         "devices": r.devices.iter().map(|d| json!({
             "part": d.part,
             "conduction_w": d.conduction,
@@ -1305,7 +1383,7 @@ fn evaluate_project(args: &Value) -> Result<Value, String> {
             "warnings": warning_texts(&l.warnings),
         })),
         "warnings": warning_texts(&r.warnings),
-    }))
+    })
 }
 
 /// Display text of core loss-model warnings (`jouleon_io::loss_warning_message`).

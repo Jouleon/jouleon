@@ -11,6 +11,8 @@
 //! - [`table`]: switching-energy lookup tables E(I, V, T_j) with trilinear interpolation,
 //! - [`magnetics`]: inductor core loss (Steinmetz / iGSE) and winding loss (R_dc(T), F_R(f)
 //!   from a table or Dowell, harmonic copper loss),
+//! - [`magnetics_design`]: magnetics designer (core geometry, reluctance model with fringing,
+//!   winding layout, losses, temperature rise, turns / gap proposal),
 //! - [`waveform`]: inductor losses from a simulated periodic current (modes 2/3),
 //! - [`validity`]: Steinmetz fit-range warnings and the summed converter loss [`LossTotal`].
 
@@ -18,17 +20,26 @@ use serde::{Deserialize, Serialize};
 
 pub mod igbt;
 pub mod magnetics;
+pub mod magnetics_design;
 pub mod table;
 pub mod validity;
 pub mod waveform;
 
 pub use igbt::{DiodeParams, EnergyScaling, IgbtParams, SwitchOperatingPoint};
 pub use magnetics::{
-    closed_period_equivalent_frequencies, dowell_factor, piecewise_linear_equivalent_frequencies,
-    resistivity, triangle_current_spectrum, triangle_equivalent_frequencies,
-    triangle_remainder_bound, AcFactorTable, AcResistanceFactor, CoreLoss, CurrentSpectrum,
-    DowellWinding, HarmonicLoss, InductorLosses, InductorParams, SteinmetzParams, WindingLoss,
-    WindingLossBreakdown, WindingResistance, COPPER_RHO_20, COPPER_TC,
+    closed_period_equivalent_frequencies, dowell_factor, dowell_factor_real,
+    piecewise_linear_equivalent_frequencies, resistivity, triangle_current_spectrum,
+    triangle_equivalent_frequencies, triangle_remainder_bound, AcFactorTable, AcResistanceFactor,
+    CoreLoss, CurrentSpectrum, DowellWinding, HarmonicLoss, InductorLosses, InductorParams,
+    SteinmetzParams, WindingLoss, WindingLossBreakdown, WindingResistance, COPPER_RHO_20,
+    COPPER_TC,
+};
+pub use magnetics_design::{
+    fringing_factor, mclyman_surface_coefficient, propose_design, propose_design_with_limits,
+    AirGap, BsatPoint, Conductor, CoreGeometry, DesignCandidate, DesignLimits, DesignMaterial,
+    DesignProposal, DesignTarget, DesignWarning, Excitation, FieldSolverOverrides, MagneticDesign,
+    MagneticDesignResult, Reluctance, WindingDesign, WindingLayout, DESIGN_HARMONICS,
+    MCLYMAN_DELTA_T_MAX, MCLYMAN_EXPONENT,
 };
 
 use crate::Result;

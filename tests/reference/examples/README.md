@@ -11,6 +11,10 @@ named in [`examples_oracle.py`](examples_oracle.py) and in the projects' README.
 | `examples/half-bridge` | DC-DC half bridge | `topology/half_bridge_oracle.py` |
 | `examples/b6-heatsink` | B6 on a shared heat sink, T_j-dependent IGBT | `topology/b6-shared-heatsink-tc/oracle.py` |
 | `examples/user-component` | buck with an embedded component (format 7), active | closed form in its `oracle.py` (stdlib only) |
+| `examples/buck-drive-cycle` | format 8, mode 1 at the base point, shared heat sink with R_DS(on)(T_j), active | `topology/buck_oracle.py` + two-unknown heat balance of the sink (`examples_oracle._buck_shared_sink`) |
+| `examples/buck-optimizer` | format 8, mode 1 at f_sw = 50 kHz with L = 10 µH (ΔI = 18 A), active | `topology/buck_oracle.py` |
+| `examples/buck-inductor-design` | format 8, mode 1 + stored inductor loss balance (F_R ≡ 1, 15 K/W), active | `topology/buck_oracle.py` + iGSE / ρ(T) winding (`examples_oracle._inductor_ac_none`) |
+| `examples/buck-drive-cycle-mission` | mode 4 of the drive-cycle example through `load_profile_simulate` (`max_points` above the 601 samples, so `series` holds every recorded sample) | quasi-static junctions + sink ODE (solve_ivp), see below |
 
 ## Warnings
 
@@ -44,3 +48,35 @@ harmonic truncation of the core (remainder ≤ 1e-6 of the ripple mean square, c
 F_R((N+1)·f)). Observed at the time of writing: ≤ 5.6e-8 (inductor winding loss). A model or
 mapping error (wrong thermal path, ρ20 in δ, missing ripple term, library part swapped) moves
 values by percent.
+
+## V2.0 example projects (V20-VER-01, #201)
+
+`evaluate_project` evaluates only the base operating point: the load profile, optimizer
+settings and magnetics design inputs of the format-8 examples do not enter it (their own cases:
+`examples/buck-drive-cycle-mission`, `optimize/buck-f-sw-isothermal`, `magnetics/design-*`).
+Results (all rel 1e-6 as above):
+
+- `buck-drive-cycle`: T_j 40.640 / 35.295 °C, T_sink 34.262 °C, total 9.2624 W, η 0.96284.
+- `buck-optimizer`: ΔI = 36·0.25/(10 µH·50 kHz) = 18 A; T_j 49.483 / 48.076 °C, total 7.0233 W.
+- `buck-inductor-design`: devices as `buck-inductor`; inductor P_core 29.75 mW (ΔB from the
+  voltages, A_e 83 mm²), P_w 7.522 W at T_w = 153.28 °C (R_dc,20 = 12.3 mΩ, no AC factor,
+  15 K/W). Note: the stored loss balance (F_R ≡ 1, 153 °C) and the design inputs of the same
+  file (Dowell F_R = 3.3, McLyman 130 °C, `magnetics/design-ee-gapped-fringing`) describe the same
+  inductor with different models; J_rms = 25.5 A/mm² in 1 mm wire.
+
+### `examples/buck-drive-cycle-mission`
+
+Run by `load_profile_simulate` with `max_points` 100000 (more than the 601 recorded samples,
+so no decimation): T_j at sample k is `/series/t_j_c/<device>/k`, T_j,max and the loss energy
+are `/devices/<device>/t_j_max_c` and `/energy_j`.
+
+Oracle: losses from the buck closed forms (checked against `buck_oracle.compute`), junctions
+quasi-static on the sink (Z_th,jc τ = 0.2 ms and 5 ms ≪ h = 0.5 s: residue e^(−100) per step),
+C_s·dT_s/dt = ΣP − (T_s − T_a(t))/R_sa with linear load current and ambient, solve_ivp DOP853
+rtol 1e-11 segment by segment. T_j at a sample uses the operating point of the step midpoint
+(the documented time grid of `core::mission`). Tolerances: T_j abs 0.02 K (sink ZOH and the
+explicit loss/temperature coupling give mK-level differences); energy rel 2e-4: the explicit
+coupling (losses at the step-start T_j) has a first-order bias
+|δE_k| ≈ (h/2)·Σ_n B_k·|T_n − T_(n−1)| (B_k = ∂P_k/∂T_j), printed by the oracle: 7.5e-6 (HS),
+8.0e-5 (LS). Scratch harness through `jouleon_io::evaluate_mission`: T_j within 2.3 mK, energy
+−4.5e-6 (HS), −8.4e-5 (LS).
