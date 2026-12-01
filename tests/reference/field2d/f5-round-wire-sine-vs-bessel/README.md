@@ -63,3 +63,11 @@ Achieved (release, V12-VER-01):
 `oracle.py` evaluates Z'(s) with complex Bessel functions (SciPy), asserts that Z'(jω) equals the
 shared `round_wire_z` closed form (1e-12) and that the loss quadrature reproduces ½·Re Z'(jω)
 at s = jω (energy theorem, 1e-9), then evaluates the s_h values.
+
+## R' from the mean loss (added after the physics review)
+
+`fundamental/r_loss_ohm_per_m` = 2·P̄/(Î²·l_z) is checked against Re Z'(jω) = 6.9405 mΩ/m of the
+Bessel solution (closed form above) within 1 %. The mean loss converges at O(h) without the
+numerical damping Re(s_h)·L' that the fundamental V/I contains (P̄ is −0.25 % at a/δ = 2 and
+−0.68 % at a/δ = 5 with 200 steps per period, see the table above), so this is the R' to quote
+from a single run.

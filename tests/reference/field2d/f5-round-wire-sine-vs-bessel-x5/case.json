@@ -30,6 +30,7 @@
     {"path": "/fundamental/x_ohm_per_m", "value": 0.329513033748019, "rel_tol": 0.02},
     {"path": "/fundamental/l_h_per_m", "value": 4.803308171648564e-07, "rel_tol": 0.02},
     {"path": "/fundamental/r_ohm_per_m", "value": 0.020262053062856788, "rel_tol": 0.01},
+    {"path": "/fundamental/r_loss_ohm_per_m", "value": 0.015191655436796871, "rel_tol": 0.01},
     {"path": "/p_mean_w", "value": 0.015088155097363307, "rel_tol": 0.01}
   ],
   "slow": true
