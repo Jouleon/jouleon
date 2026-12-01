@@ -33,19 +33,24 @@ gantt
     Release-Härtung                         :rc, 2027-01-07, 2027-01-15
     v1.0.0 Desktop-App fertig               :milestone, crit, m10, 2027-01-15, 0d
 
-    section Mobile und Apple
+    section Mobile
     Android: Mobile-UI, Play-Store-Build    :and, 2027-01-18, 2027-02-05
     v1.1.0 Android-App fertig               :milestone, crit, m11, 2027-02-05, 0d
     Play-Store geschlossener Test (14 Tage) :play, 2027-02-05, 2027-02-19
-    macOS + iOS: Builds, Signierung, Review :ios, 2027-02-08, 2027-03-05
-    v1.2.0 Apple-Apps fertig                :milestone, m12, 2027-03-05, 0d
 
     section Ausbau
-    2D-Feld Ausbau (F5/F6, Feldbilder)      :f56, 2027-03-08, 2027-03-26
-    v1.3.0 2D-Feld ausgebaut                :milestone, m13, 2027-03-26, 0d
+    2D-Feld Ausbau (F5/F6, Feldbilder)      :f56, 2027-02-08, 2027-03-05
+    v1.2.0 2D-Feld ausgebaut                :milestone, m12, 2027-03-05, 0d
     Phase 8 Ausbau                          :p8, 2027-03-29, 2027-05-28
     v2.0.0 Ausbau                           :milestone, m20, 2027-05-28, 0d
 ```
+
+**On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
+*Windows-Signierung und Microsoft Store* haben keinen Termin und stehen nicht im Zeitplan. Beide
+startet nur Lukas manuell; kein Agent und kein Koordinator beginnt sie von sich aus, auch nicht
+als „nächste Phase“ nach einem abgeschlossenen Meilenstein. Auf Wunsch von Lukas folgt nach Android (v1.1.0)
+der 2D-Feld-Ausbau als v1.2.0; die Apple-Apps (macOS + iOS) kommen ganz am Schluss als v3.0.0,
+nach v2.0.0.
 
 ## Meilensteine
 
@@ -55,12 +60,13 @@ gantt
 | **v0.2.0-alpha – Phase 4/5 abrunden** | 06.12.2026 ✅ (29.11.) | Nacharbeit aus #132; Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus `jouleon-fem2d` in Verlust- und Thermomodell, FEM-Werkzeuge im App-Projekt | Alle Phase-4/5-Issues geschlossen, Referenzfälle aktiv |
 | **v0.3.0-beta – Desktop-Beta** | 13.12.2026 (Umsetzung ✅ 29.11., Praxistest offen) | Designfragen aus #100, Praxistest durch Lukas, Bugfixes, Installer (MSI, AppImage), Hilfe/Onboarding in der App, erste Messdaten-Validierung (falls Daten vorhanden) | Lukas kann ein reales Projekt ohne CLI durchrechnen |
 | **v0.4.0-beta – Lokale KI** | 23.12.2026 (Umsetzung ✅ 30.11., Modell-Test offen) | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in (Issues #158–#163; Release Notes `docs/releases/v0.4.0-beta.md`) | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
-| **v1.0.0 – Desktop-App fertig** | 15.01.2027 (Umsetzung läuft seit 30.11.: MSI mit Setup-Dialog, SHA256SUMS, Benutzer-Doku, Version 1.0.0; Release-Lauf und Praxistest offen) | Windows und Linux; Windows unsigniert (Signierung/Microsoft Store später, Entscheidung Lukas 30.11.2026); stabiles Projektformat, Benutzer-Doku (`docs/user/`), Release-Prozess erprobt (`docs/releasing.md`, Release Notes `docs/releases/v1.0.0.md`); macOS folgt mit v1.2.0 | Installer für Windows und Linux im Release-Lauf getestet, keine offenen `bug`-Issues mit Priorität hoch |
-| **v1.1.0 – Android-App fertig** | 05.02.2027 | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
+| **v1.0.0 – Desktop-App fertig** | 15.01.2027 (Umsetzung ✅ 30.11., Release-Lauf grün; Praxistest offen) | Windows und Linux; Windows unsigniert (Signierung/Microsoft Store später, Entscheidung Lukas 30.11.2026); stabiles Projektformat, Benutzer-Doku (`docs/user/`), Release-Prozess erprobt (`docs/releasing.md`, Release Notes `docs/releases/v1.0.0.md`); macOS folgt mit v1.2.0 | Installer für Windows und Linux im Release-Lauf getestet, keine offenen `bug`-Issues mit Priorität hoch |
+| **v1.1.0 – Android-App fertig** | 05.02.2027 (Umsetzung ✅ 30.11. mit Issues #175–#177: Mobile-Layout, Android-Dateidialog, Hintergrunddienst, lokale KI auf dem Gerät, AAB/APK im Release-Lauf, Store-Texte in `docs/store/android/`; offen: Play-Konto, Upload-Schlüssel, 12 Tester durch Lukas) | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
-| **v1.2.0 – Apple-Apps fertig (macOS + iOS)** | 05.03.2027 | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
-| **v1.3.0 – 2D-Feld ausgebaut** | 26.03.2027 | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
+| **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (nächste Phase nach Android, Tausch mit den Apple-Apps 01.12.2026) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
+| **Windows-Signierung und Microsoft Store** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | Windows-Pakete signieren (Code-Signing-Zertifikat oder Signierung durch den Store), MSIX-Paket, Eintrag im Microsoft Partner Center (Store-Texte, Datenschutz-URL, Altersfreigabe), Release-Lauf erzeugt das Store-Paket; Versionsnummer wird beim Start festgelegt | App im Microsoft Store veröffentlicht, Installer ohne SmartScreen-Warnung |
 | **v2.0.0 – Ausbau** | 28.05.2027 | Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM) | laufend; Termin ist ein Richtwert |
+| **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung
 
@@ -74,13 +80,13 @@ gantt
   produktiven Agenten-Tagen pro Woche** und **2–3 Tagen pro kleinerer Phase** statt einer Phase
   pro Tag.
 - **CI-Budget:** wenige, größere PRs; Windows-Jobs nur auf `main` oder mit Label `ci:full`.
-  macOS- und iOS-Jobs sind bis v1.2.0 abgeschaltet. Ein Release-Lauf (alle Plattformen und
+  macOS- und iOS-Jobs sind bis v3.0.0 abgeschaltet. Ein Release-Lauf (alle Plattformen und
   Wheels) kostet deutlich mehr als ein PR.
 - **Menschliche Engpässe** bestimmen ab der Beta den Takt, nicht die Agenten:
   - Praxistest und Rückmeldungen von Lukas (Beta, KI-Qualität).
   - **Signierung:** v1.0 bleibt unsigniert (Entscheidung Lukas, 30.11.2026); Windows-Signierung
-    oder Microsoft Store später (geplant 2027). Apple Developer Program (99 USD/Jahr) erst für
-    v1.2.0.
+    und Microsoft Store sind ein eigener Meilenstein (on hold, Start durch Lukas). Apple Developer
+    Program (99 USD/Jahr) erst für v3.0.0 (on hold).
   - **Play Store:** Google-Play-Konto (25 USD einmalig) und 12 Tester für 14 Tage.
   - **App Store:** Review-Dauer ist nicht planbar (meist 1–3 Tage, Ablehnungen möglich).
   - **Echte Geräte:** Leistung auf Android/iOS und 60 fps im Plot lassen sich nur auf echter
@@ -93,11 +99,11 @@ gantt
 
 - Android, macOS und iOS bauen auf der Desktop-App 1.0 (Windows, Linux) auf (gleicher
   Flutter-Code, eigene Mobile-UI). Der Rust-Kern läuft im CI-Build-Check für
-  `aarch64-linux-android`; der iOS-Check ist wie alle Apple-Jobs bis v1.2.0 abgeschaltet.
+  `aarch64-linux-android`; der iOS-Check ist wie alle Apple-Jobs bis v3.0.0 abgeschaltet.
 - Die lokale KI (v0.4.0) ist für Desktop 1.0 eingeplant; auf Mobile kommt sie mit kleinen
   Modellen als Download.
-- Der 2D-Feld-Ausbau (v1.3.0) hängt nur vom Kern ab und kann vorgezogen werden, wenn Mobile
-  wartet (z. B. auf Store-Freigaben).
+- Der 2D-Feld-Ausbau (v1.2.0) hängt nur vom Kern ab; er läuft parallel zum geschlossenen
+  Play-Store-Test von v1.1.0.
 
 ## Pflege
 

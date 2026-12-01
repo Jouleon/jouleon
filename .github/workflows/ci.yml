@@ -127,14 +127,51 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # flutter_rust_bridge pulls in dart-sys, whose build script compiles C, so cc-rs
       # needs the NDK cross compiler that ubuntu-latest ships under ANDROID_NDK_LATEST_HOME.
+      # Since v1.1.0 the Android bridge links llama.cpp (jouleon-llm `local`), whose build script
+      # runs CMake with the NDK toolchain even under `cargo check`: ANDROID_NDK points it there.
+      # API level 28 = the app's minSdk (app/android/app/build.gradle.kts).
       - name: Use the Android NDK C compiler
         if: matrix.target == 'aarch64-linux-android'
         run: |
           bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          echo "CC_aarch64_linux_android=$bin/aarch64-linux-android21-clang" >> "$GITHUB_ENV"
+          echo "CC_aarch64_linux_android=$bin/aarch64-linux-android28-clang" >> "$GITHUB_ENV"
+          echo "CXX_aarch64_linux_android=$bin/aarch64-linux-android28-clang++" >> "$GITHUB_ENV"
           echo "AR_aarch64_linux_android=$bin/llvm-ar" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_API_LEVEL=28" >> "$GITHUB_ENV"
       # Type-checks the core and the Flutter bridge crate for the mobile target.
       - run: cargo check --target ${{ matrix.target }} -p jouleon-core -p jouleon-library -p jouleon-ffi
+
+  android-app:
+    name: Android app (flutter build apk, arm64)
+    # Full CI only (main, manual runs, PRs labelled `ci:full`), like Windows: the signed AAB/APK
+    # come from release.yml; this job catches Gradle, Cargokit and NDK breakage on main.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> app/build/rust_lib_jouleon/build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - name: Host toolchain for bindgen
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter build apk --release --target-platform android-arm64
+      - run: scripts/package/check-android.sh app/build/app/outputs/flutter-apk/app-release.apk arm64-v8a
 
   wasm:
     name: WASM build check (wasm32-unknown-unknown)

@@ -1,6 +1,7 @@
 # Releasing Jouleon
 
-Step-by-step checklist for a release, and the one-time setup of Windows code signing. The release
+Step-by-step checklist for a release, the one-time setup of Windows code signing and of the
+Android upload key and Google Play entry. The release
 workflow is `.github/workflows/release.yml`; what it checks is listed in
 [docs/agents/verification/ci-gates.md](agents/verification/ci-gates.md#release-workflow-githubworkflowsreleaseyml).
 
@@ -229,11 +230,63 @@ A signature removes "Unknown publisher", but SmartScreen can still warn for the 
 of a newly signed file until the publisher has built reputation. With Artifact Signing the
 reputation belongs to the validated identity and carries over to later releases.
 
-## 6. Not covered yet
+## 6. Android (Google Play)
+
+The `android` job of the release workflow builds `jouleon-<version>-android.aab` (for Google
+Play; arm64-v8a, armeabi-v7a, x86_64) and `jouleon-<version>-android.apk` (universal, for direct
+installation from the GitHub release), checks that the Rust library needs no library Android
+does not ship (`scripts/package/check-android.sh`), and prints the signing certificate. The
+versionCode comes from the version (`scripts/package/android-version-code.sh`: 1.1.0 → 1010000).
+
+Signing uses an **upload key** that costs nothing (no certificate authority involved). Google
+Play keeps the actual app signing key (**Play App Signing**), so a lost upload key can be reset
+through the Play Console. Without the secrets the job signs with a throw-away debug key and
+prints a notice; such a build installs from the APK but Google Play rejects it.
+
+### One-time setup (Lukas)
+
+1. Create the upload key on your computer (JDK `keytool`, e.g. from Android Studio), keep the
+   file and both passwords in your password manager:
+
+   ```bash
+   keytool -genkeypair -v -keystore jouleon-upload.jks -storetype JKS \
+     -keyalg RSA -keysize 4096 -validity 10000 -alias upload \
+     -dname "CN=Jouleon"
+   base64 -w0 jouleon-upload.jks > jouleon-upload.jks.b64   # macOS: base64 -i jouleon-upload.jks
+   ```
+
+2. Add four repository secrets under *Settings → Secrets and variables → Actions*:
+
+   | Secret | Value |
+   |--------|-------|
+   | `ANDROID_KEYSTORE_BASE64` | content of `jouleon-upload.jks.b64` |
+   | `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+   | `ANDROID_KEY_ALIAS` | `upload` |
+   | `ANDROID_KEY_PASSWORD` | key password (with a JKS store usually the same as the keystore password) |
+
+   All four or none: a partial set fails the job.
+3. Google Play entry and closed test: [docs/store/android/README.md](store/android/README.md).
+
+Local release builds can use the same key through `app/android/key.properties` (git-ignored):
+`storeFile=/absolute/path/jouleon-upload.jks`, `storePassword=…`, `keyAlias=upload`,
+`keyPassword=…`.
+
+### Each release
+
+- [ ] Release run green (tag or manual run); artifact `jouleon-<version>-android` contains the
+      AAB and the APK; the log of *Package and check* shows the upload certificate, not
+      `CN=Android Debug`.
+- [ ] Install the APK on a phone (*Install unknown apps* allowed for the browser or file manager)
+      and run the smoke test: open an example project, calculate, switch to another app during a
+      transient run and back, save the project and export a PDF through the file dialog.
+- [ ] Upload the AAB in the Play Console to the closed test track (later: production), with the
+      English release notes of the version.
+
+## 7. Not covered yet
 
 - Windows code signing (section 5) and the Microsoft Store (planned 2027).
-- macOS (signed and notarised DMG) and iOS return with milestone v1.2.0; the workflow has no
+- macOS (signed and notarised DMG) and iOS return with milestone v3.0.0; the workflow has no
   Apple jobs until then.
-- Android (signed AAB) comes with v1.1.0.
+- Upload to Google Play is manual (Play Console); no Play Developer API in the workflow.
 - The Linux packages are not signed.
 - Nothing is uploaded to PyPI; the wheels are attached to the GitHub release.
