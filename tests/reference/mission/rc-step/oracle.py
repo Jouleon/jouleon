@@ -18,6 +18,7 @@ import oracle_util  # noqa: E402
 
 
 def compute(inp: dict) -> dict:
+    inp = mo.tool_input(inp)
     th = inp["thermal"]
     if th["type"] == "foster":
         (el,) = th["elements"]

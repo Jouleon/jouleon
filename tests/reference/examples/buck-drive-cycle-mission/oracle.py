@@ -118,8 +118,10 @@ def compute(inp: dict) -> dict:
     rec = list(range(0, n_steps + 1, every))
     if rec[-1] != n_steps:
         rec.append(n_steps)
-    return {"t_j": [[t_j[k][n] for n in rec] for k in range(2)],
-            "t_j_max": [max(t_j[0]), max(t_j[1])], "energy": energy,
+    # Shaped like the load_profile_simulate result (max_points above the sample count, so the
+    # series hold every recorded sample).
+    return {"series": {"t_j_c": [[t_j[k][n] for n in rec] for k in range(2)]},
+            "devices": [{"t_j_max_c": max(t_j[k]), "energy_j": energy[k]} for k in range(2)],
             "derived": {"t_sink_end_c": float(t_s[-1])}}
 
 

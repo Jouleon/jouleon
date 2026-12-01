@@ -17,6 +17,23 @@ import numpy as np
 from scipy import integrate, linalg
 
 
+def tool_input(inp: dict) -> dict:
+    """The `simulate_mission` input (`foster` [{r_th, tau}] or `cauer` [{r_th, c_th}] with
+    `scheme`, `profile`, `loss_channel`, `h_max`, `t_ambient`, `record_every`, `record_nodes`)
+    in the layout the oracles were written for: `thermal` {type, elements [{r, tau} | {r, c}],
+    scheme}, `profile`, `options` {h_max, t_ambient, record_every, record_nodes}. Only renames
+    keys; the loss must be the first channel."""
+    if "foster" in inp:
+        thermal = {"type": "foster", "elements": [{"r": e["r_th"], "tau": e["tau"]} for e in inp["foster"]]}
+    else:
+        thermal = {"type": "cauer", "elements": [{"r": e["r_th"], "c": e["c_th"]} for e in inp["cauer"]],
+                   "scheme": inp.get("scheme", "exponential")}
+    assert inp.get("loss_channel", inp["profile"]["channels"][0]) == inp["profile"]["channels"][0]
+    options = {"h_max": inp.get("h_max", 0.1), "t_ambient": inp.get("t_ambient", 25.0),
+               "record_every": inp.get("record_every", 1), "record_nodes": inp.get("record_nodes", False)}
+    return {"thermal": thermal, "profile": inp["profile"], "options": options}
+
+
 def rc_rise(theta0: float, r: float, tau: float, p: float, dt: float) -> float:
     """Temperature rise in K of one RC element after ``dt`` s at constant power ``p`` W."""
     e = math.exp(-dt / tau)

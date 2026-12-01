@@ -61,7 +61,8 @@ def compute(inp: dict) -> dict:
         buck_oracle.PARTS[dev_id] = saved
     assert abs(num.x / f_star - 1) < 1e-6, (num.x, f_star)
     print(f"  f* = {f_star:.10g} Hz (numerical {num.x:.10g}), P(f*) = {p_star:.10g} W")
-    return {"x": [f_star], "evaluation": {"objectives": [p_star]}}
+    # Shaped like the optimize_design result (mode optimize).
+    return {"proposal": {"parameters": [{"value": f_star}], "objective_value": p_star}}
 
 
 if __name__ == "__main__":
