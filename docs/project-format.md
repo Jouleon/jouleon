@@ -8,12 +8,12 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 9 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 10 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 8); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 10); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
