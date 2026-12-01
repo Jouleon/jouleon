@@ -1,0 +1,121 @@
+{
+  "id": "examples/buck-optimizer",
+  "description": "Example project examples/projects/buck-optimizer.jouleon (format 8) through evaluate_project: mode 1 at the stored point f_sw = 50 kHz, L = 10 µH (ΔI = (V_in − V_out)·D/(L·f) = 18 A), 30 A, per-device 2 K/W, 40 °C. The optimizer settings are not evaluated here.",
+  "source": "reference oracle: topology/buck_oracle.py; README",
+  "status": "active",
+  "tool": "evaluate_project",
+  "input": {
+    "project": {
+      "format_version": 8,
+      "name": "Example: buck 48 V → 12 V, 30 A, L = 10 µH, switching frequency optimum",
+      "units": "si",
+      "parts": [
+        {
+          "id": "high_side",
+          "library_id": "example-si-100v",
+          "kind": "mosfet"
+        },
+        {
+          "id": "low_side",
+          "library_id": "example-si-100v",
+          "kind": "mosfet"
+        }
+      ],
+      "thermal": {
+        "type": "per_device",
+        "t_ambient": 40.0,
+        "devices": [
+          {
+            "part": "high_side",
+            "r_case_ambient": 2.0
+          },
+          {
+            "part": "low_side",
+            "r_case_ambient": 2.0
+          }
+        ]
+      },
+      "study": {
+        "type": "buck",
+        "operating_point": {
+          "v_in": 48.0,
+          "v_out": 12.0,
+          "i_out": 30.0,
+          "l": 1e-05,
+          "f_sw": 50000.0
+        },
+        "high_side": "high_side",
+        "low_side": "low_side"
+      },
+      "simulation": {
+        "mode": "analytic"
+      },
+      "optimizer": {
+        "parameters": [
+          {
+            "parameter": "switching_frequency",
+            "lower": 16000.0,
+            "upper": 200000.0
+          }
+        ],
+        "objective": "total_loss",
+        "constraints": {
+          "t_j_max": 125.0
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "path": "/devices/0/conduction_w",
+      "value": 1.0858680463824393,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/switching_w",
+      "value": 2.7072000000000003,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/0/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/0/t_j_c",
+      "value": 49.4826701159561,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/conduction_w",
+      "value": 3.2302113088746576,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/devices/1/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/reverse_recovery_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/devices/1/t_j_c",
+      "value": 48.075528272186645,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/total_loss_w",
+      "value": 7.023279355257097,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/efficiency",
+      "value": 0.9808642128434066,
+      "rel_tol": 1e-06
+    }
+  ],
+  "slow": false
+}

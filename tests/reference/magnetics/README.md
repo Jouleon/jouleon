@@ -81,3 +81,37 @@ so the warning appears at every CCM point away from the CCM/DCM boundary I_out =
 Both have P_core = 0.0515881 W (iGSE triangle, independent of B_dc). Oracle:
 [`dc_bias_oracle.py`](dc_bias_oracle.py) (standard library only; it also predicts the exact
 warning list and asserts `expect_warnings`). Tolerance P_core rel 1e-9 as above.
+
+## Magnetics designer (V20-CORE-02, issue #192; written in V20-VER-01, #201)
+
+Status **pending**: no tool exposes `jouleon_io::evaluate_magnetics_design` /
+`propose_magnetics_design` yet. Proposed tools: `magnetics_design` with `{"project": <format-8
+project with study.inductor.design>}` → `MagneticDesignResult` as serialised by serde
+(`reluctance.{r_core, r_gap, fringing_factor, l, a_l}`, `layout.{layers, turns_per_layer,
+porosity, r_dc_20, fill_outer, …}`, `b_peak`, `b_dc`, `b_ac`, `b_sat`, `saturation_margin`,
+`p_v_core`, `p_core`, `p_winding`, `r_dc`, `f_r_fundamental`, `t`, …), and
+`propose_magnetics_design` with `{"project", "target": DesignTarget}` → `DesignProposal`
+(`smallest_turns`, `candidates[k].{turns, l_g, result}` sorted by total loss). The expected
+values were compared with the core through a scratch harness (not committed): all pass,
+closed-form quantities to ≤ 2e-16, winding loss −2.4e-8, temperature −1.8e-6 K.
+
+Oracle: [`design_oracle.py`](design_oracle.py) (module docstring lists every formula and
+source). Points that make it independent of the code: McLyman's fringing factor and
+temperature rise are evaluated in the handbook's own units (cm, cm², W/cm²), so the SI
+coefficient 450·(10⁻⁴)^0.826 = 0.2235 of the code is checked, not reused; the toroid's A_e and
+l_e come from the IEC 60205 constants of its dimensions, not from the library; the winding loss
+sums the triangle series to n = 4000 with Dowell F_R(n·f, T) (the code: 64 harmonics plus the
+Parseval tail at F_R(65·f); difference −1.9e-8 of p_winding, printed by the oracle).
+
+| Id | Checks | Expected | Tolerance |
+|----|--------|----------|-----------|
+| `magnetics/design-ee-gapped-fringing` | `examples/projects/buck-inductor-design.jouleon` as stored: EE core A_e 83 mm², l_e 74 mm, h_w 20 mm; μ_r 2000; N = 10; l_g 1.33 mm, fringing on; round 1.0/1.1 mm; 20 A, ΔI 4 A, 200 kHz, D 0.25, 40 °C | F = 1 + (l_g/√A_e)·ln(2G/l_g) = 1.496894; L = μ0N²A_e/((l_e − l_g)/μ_r + l_g/F) = 11.2777 µH; B̂ = L·22 A/(N·A_e) = 0.29893 T; B_dc 0.27175 T; ΔB/2 0.027175 T; iGSE P_core 29.93 mW; 1 layer of 10 turns, η = 10·(√π/2)·d/h_w = 0.44311; P_cu 7.1343 W (F_R(f) = 3.345 at T); T = 130.413 °C (ΔT = 450·ψ^0.826, ψ in W/cm²); B_sat(T) = 0.39 T (table end value), margin 0.2335 | closed forms rel 1e-9; winding loss, F_R, R_dc, B_sat rel 1e-6 (truncation 1.9e-8, fixed point 1e-9·T); T abs 1e-4 K |
+| `magnetics/design-ee-gapped-no-fringing` | same, fringing off | F = 1, L = 7.63362 µH, A_L, B̂ 0.20234 T, P_core | rel 1e-9 |
+| `magnetics/design-toroid-ungapped` | example-toroid 27 × 14 × 11 mm, example-powder μ_r 60, N = 40, gap 0, 2 A, ΔI 0.5 A, 100 kHz | IEC 60205: C1 = 2π/(h·ln(r2/r1)), C2 = 2π(1/r1 − 1/r2)/(h²·ln³(r2/r1)), l_e = C1²/C2, A_e = C1/C2; L = μ0μ_rN²A_e/l_e = 138.712 µH; B̂ 0.11311 T; P_core | rel 1e-9 |
+| `magnetics/design-buck-proposal` | proposal for the same project: L_target 11.25 µH, B̂ < 0.8·B_sat(T), fill ≤ 0.4, N ≤ 30, gapped | per N by hand: gap from L(l_g) = L_target (brentq with fringing); N = 9: B̂ = 0.331 T > 0.312 T → rejected; smallest N = 10 (l_g = 1.33446 mm, B̂ 0.29819 T, T 130.41 °C) is also the lowest-loss candidate; 21 candidates N = 10 … 30; closest B̂/(k·B_sat) to 1 over all N is 4.4 % (no decision hangs on rounding) | counts exact; closed forms rel 1e-9; winding/T as above |
+
+Observations for the review (V20-VER-01): the proposal keeps N = 30 at 398 °C as feasible (no
+temperature limit in `DesignTarget`; McLyman's model and the Steinmetz fit are far outside
+their range there), and B_sat(T) is held at the 100 °C value above the table, which is not
+conservative for ferrite (B_sat keeps falling towards the Curie temperature). The designer also
+reports no DC-bias or fit-range warning although B_dc = 10·ΔB/2 here.
