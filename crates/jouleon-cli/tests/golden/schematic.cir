@@ -1,0 +1,12 @@
+Synchronous buck 48 V -> 12 V, 10 A (hand-drawn, = circuit::templates buck)
+V_in in 0 DC 48
+S_HS in sw g_hs 0 sm1
+S_LS sw 0 g_ls 0 sm2
+L sw out 2.2e-5 IC=7.954545454545454
+C out 0 1e-4 IC=12
+I_load out 0 DC 10
+VG_HS g_hs 0 PULSE(0 1 0 0 0 2.5e-6 1e-5)
+VG_LS g_ls 0 PULSE(1 0 0 0 0 2.5e-6 1e-5)
+.model sm1 SW(RON=0.01 ROFF=1e9 VT=0.5 VH=0)
+.model sm2 SW(RON=0.01 ROFF=1e9 VT=0.5 VH=0)
+.end

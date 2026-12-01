@@ -1,0 +1,6 @@
+Proposal (the project file is not changed):
+  switching_frequency = 2.238358e4 Hz
+  total_loss = 5.928687 W  feasible = true  converged = true  evaluations = 14 (0 failed)
+Predicted: total loss 5.928687 W
+  high_side      T_j = 45.754 °C
+  low_side       T_j = 49.068 °C
