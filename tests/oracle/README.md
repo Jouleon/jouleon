@@ -35,6 +35,7 @@ the product.
 
 | Date | Interpreter | NumPy, SciPy | Result |
 |------|-------------|--------------|--------|
+| 2026-12-01 (V20-VER-01, #201) | CPython 3.13.18 (uv); 3.15 not used | 2.5.3, 1.18.1 | `run_all.py`: 99 of 101 pass, including the 27 new V2.0 oracles. The 2 failures predate v2.0 (commit 907affc): `field2d/f5-round-wire-sine-vs-bessel(-x5)` store `/fundamental/r_loss_ohm_per_m` that their oracle does not compute; 2·P̄/Î² of the oracle differs from the stored value by 0.25 % / 0.68 %, so the definition needs the field2d owner (follow-up) |
 | 2026-11-29 (P5-VER-02, #136) | CPython 3.15.0b4 (uv build `cpython-3.15.0b4-linux-x86_64-gnu`, Clang 22.1.3); no final 3.15 release was available through uv | 2.5.3, 1.18.1 (binary wheels for cp315) | `run_all.py`: all 51 oracles pass (45 existing ones, the 3 `topology/b6-*` ones with the `reverse_recovery_w` keys, and 6 new magnetics cases) |
 | before (#127, noted in #132) | CPython 3.13 (no CPython 3.15 in the cloud uv then) | not recorded | all oracles passed |
 
@@ -63,6 +64,7 @@ you add or change a case.
 | `oracle_common.py` | Standard-library helpers: load a `case.json`, resolve JSON pointers, compare with a tolerance, print the report and exit code |
 | `run_all.py` | Runs every oracle in this folder and every `tests/reference/**/oracle.py` |
 | `buck_48v_12v_20a_si.py` | Oracle for [`topology/buck-48v-12v-20a-si`](../reference/topology/buck-48v-12v-20a-si/) |
+| `optimizer_closed_forms.py` | Numerical check of the optimizer closed forms a·x + b/x and n* = I·√(R/P_sw) (issue #193; no tool case, see [`optimize/README.md`](../reference/optimize/README.md)) |
 
 ## Where an oracle lives
 

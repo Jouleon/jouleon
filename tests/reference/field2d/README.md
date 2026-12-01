@@ -128,3 +128,12 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
   the matrix properties of the catalogue (symmetry, signs, row sums) follow from it.
 - `proximity-two-wires` uses an exact series solution instead of stored FEMM numbers (no FEMM run
   was available; the series is exact to rounding and needs no licence question).
+
+## V2.0 field cases (V20-VER-01, issue #201)
+
+| Id | Status | Checks | Expected | Tolerance |
+|----|--------|--------|----------|-----------|
+| `field2d/custom-axisym-loop-l` | active, slow | axisymmetric custom F2 (static): one-turn loop, R = 20 mm, wire a = 2 mm, uniform J, A = 0 on a box r ≤ 120 mm, \|z\| ≤ 120 mm, h_max = 1.1 mm | Rosa/Grover ring formula μ0R[(1 + a²/8R²)ln(8R/a) − 7/4 + a²/24R²] = 66.2982 nH; the oracle's filament quadrature (Maxwell's elliptic M averaged over both cross-sections) agrees to 1.9e-7 | rel 1 %. Budget from a study in V20-VER-01: box truncation at 6R ≈ −0.25 % (6R vs. 8R vs. 4R at h = 2 mm, ∝ (R/D)³), discretisation at h = 1.1 mm ≈ −0.3 % (h = 2, 1.1, 0.8 mm at 4R, observed order ≈ 1.4); extrapolated limit within 0.06 % of the formula. Observed −0.70 % (65.834 nH). About 40 s in a debug build: slow |
+| `field2d/f6-axisym-hollow-cylinder` | pending (`field2d_thermal` custom models reject `axisymmetric`) | axisymmetric F6, r_i 10 mm, r_o 30 mm, H 10 mm, λ 50, T_i 100 °C, T_o 20 °C | T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i) at 12, 17.32 (60 °C), 25 mm; volume mean ∫T r dr/∫r dr = 46.41 °C; Q = 2πλHΔT/ln(r_o/r_i) = 228.77 W (proposed result key `heat_w` for a body of revolution) | 1e-3 of the 80 K span; Q rel 1e-3 (issue #195 acceptance 1) |
+| `field2d/f6-transient-slab-first-mode` | pending (proposed tool `field2d_thermal_transient`, fields of `TransientThermalProblem`) | slab L 10 mm between faces at 20 °C, start 30 °C, a = λ/ρc = 1.25e-5 m²/s, CN, dt = τ1/100, 200 steps | Fourier series Σ_odd 4θ0/(nπ)·sin(nπx/L)·e^(−n²t/τ1), τ1 = L²/(π²a) = 0.81057 s: mid-plane max and slab mean at τ1, 2τ1 | 1 % of the rise (issue #195 acceptance 2); P1 eigenvalue error (πh/L)²/12 ≈ 5e-4, CN (λdt)²/12 ≈ 1e-5 |
+| `field2d/f2-saturated-gapped-ring` | pending (proposed tool `field2d_inductance_curve`, custom material `bh` table) | ring core 10–12 mm, wedge gap 10 µm at 11 mm, 2 × 100 turns, atan B-H law μ_ri 3000, J_s 1.6 T as 200 points | 1D radial-filament circuit N·I = H(B)(2π − θ_g)r + Bθ_g r/μ0 per radius, winding-area linkage by quadrature of A_z(r): λ, L_app at 0.1, 2, 20 A; L_diff at 20 A | 2 % (issue #194 acceptance 2; gap fringing ≈ 0.7 %); L_diff 3 % |
