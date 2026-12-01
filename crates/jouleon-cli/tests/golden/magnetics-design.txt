@@ -1,2 +1,2 @@
 Magnetics design:
-  L = 1.127770e-5 H  B_peak = 0.2989 T  B_sat = 0.3900 T  margin = 0.2335  P_core = 0.0299 W  P_winding = 7.1343 W  T = 130.41 °C
+  L = 1.127770e-5 H  B_peak = 0.2989 T  B_sat = 0.4378 T  margin = 0.3172  P_core = 0.0299 W  P_winding = 1.4183 W  T = 64.14 °C

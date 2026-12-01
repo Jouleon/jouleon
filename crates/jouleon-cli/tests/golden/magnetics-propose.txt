@@ -1,21 +1,11 @@
-Proposal (nothing is changed): smallest N = 19, 31 feasible designs, best first:
+Proposal (nothing is changed): smallest N = 18, 5 feasible designs, best first:
+N = 18  l_g = 2.698721e-3 m
+  L = 2.200000e-5 H  B_peak = 0.3240 T  B_sat = 0.4145 T  margin = 0.2184  P_core = 0.0366 W  P_winding = 2.7664 W  T = 81.65 °C
 N = 19  l_g = 3.148417e-3 m
-  L = 2.200000e-5 H  B_peak = 0.3069 T  B_sat = 0.3900 T  margin = 0.2130  P_core = 0.0320 W  P_winding = 17.6365 W  T = 230.57 °C
+  L = 2.200000e-5 H  B_peak = 0.3069 T  B_sat = 0.4072 T  margin = 0.2464  P_core = 0.0320 W  P_winding = 3.2181 W  T = 87.06 °C
 N = 20  l_g = 3.645039e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2916 T  B_sat = 0.3900 T  margin = 0.2524  P_core = 0.0281 W  P_winding = 19.0564 W  T = 243.10 °C
+  L = 2.200000e-5 H  B_peak = 0.2916 T  B_sat = 0.4043 T  margin = 0.2788  P_core = 0.0281 W  P_winding = 3.4090 W  T = 89.29 °C
 N = 21  l_g = 4.188739e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2777 T  B_sat = 0.3900 T  margin = 0.2880  P_core = 0.0249 W  P_winding = 20.5939 W  T = 256.49 °C
+  L = 2.200000e-5 H  B_peak = 0.2777 T  B_sat = 0.4013 T  margin = 0.3080  P_core = 0.0249 W  P_winding = 3.6021 W  T = 91.53 °C
 N = 22  l_g = 4.778746e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2651 T  B_sat = 0.3900 T  margin = 0.3204  P_core = 0.0222 W  P_winding = 22.1545 W  T = 269.92 °C
-N = 23  l_g = 5.413357e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2535 T  B_sat = 0.3900 T  margin = 0.3499  P_core = 0.0198 W  P_winding = 23.8444 W  T = 284.28 °C
-N = 24  l_g = 6.089996e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2430 T  B_sat = 0.3900 T  margin = 0.3770  P_core = 0.0178 W  P_winding = 25.5603 W  T = 298.68 °C
-N = 25  l_g = 6.805317e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2333 T  B_sat = 0.3900 T  margin = 0.4019  P_core = 0.0161 W  P_winding = 27.4187 W  T = 314.09 °C
-N = 26  l_g = 7.555345e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2243 T  B_sat = 0.3900 T  margin = 0.4249  P_core = 0.0146 W  P_winding = 29.3062 W  T = 329.57 °C
-N = 27  l_g = 8.335649e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2160 T  B_sat = 0.3900 T  margin = 0.4462  P_core = 0.0133 W  P_winding = 31.3511 W  T = 346.14 °C
-N = 28  l_g = 9.141509e-3 m
-  L = 2.200000e-5 H  B_peak = 0.2083 T  B_sat = 0.3900 T  margin = 0.4660  P_core = 0.0121 W  P_winding = 33.4288 W  T = 362.79 °C
+  L = 2.200000e-5 H  B_peak = 0.2651 T  B_sat = 0.3975 T  margin = 0.3332  P_core = 0.0222 W  P_winding = 3.8474 W  T = 94.36 °C
