@@ -8,7 +8,7 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 8 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 9 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
