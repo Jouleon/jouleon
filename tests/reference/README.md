@@ -71,6 +71,15 @@ Owner: the `physics-verifier` role.
 | `field2d/round-wire-copper-loss` | pending | `field2d_rac_sweep` | F3 R_ac(f) at 12 harmonics → harmonic copper loss of a buck triangle current, rel 1 % (slow) |
 | `field2d/busbar-ac` | active | `field2d_extract_rl` | F3 busbar 10 × 2 mm R'(f), L'(f) up to t/δ = 9.6 vs. an independent volume integral equation (Richardson, ≤ 1e-5), DC Grover GMD |
 | `field2d/microstrip-field-gauss` | active | `field2d_field_map` | microstrip field map: ∮D·n = C'·V within 1 % of the same solve, 2 % of the MoM C' (BETA-FEM-01) |
+| `field2d/f6-cylinder-uniform-q` | active | `field2d_thermal` | F6 custom cylinder, uniform q, fixed surface T: T(0) = T_s + q·R²/(4λ), mean, Q'; 0.5 % of the rise (V12-VER-01) |
+| `field2d/f6-wire-insulation-convection` | active | `field2d_thermal` | F6 insulated wire with convection: series thermal resistances, T(0), T(r1), T(r2), region means, Q' |
+| `field2d/f6-slab` | active | `field2d_thermal` | F6 on a Gmsh 2.2 structured mesh (template msh): parabolic slab profile, P1-exact at the nodes (1e-9), face heat flows |
+| `field2d/f6-sigma-t-fixed-point` | active | `field2d_thermal` | DC σ(T) fixed point of an insulated wire: T̄ = T_amb + P'(T̄)·R'_th (linear closed form, loop gain 0.165) |
+| `field2d/f5-rl-step-stranded` | active | `field2d_transient` | F5 stranded coax loop in the MNA circuit, 5 V step: i(t), τ_63 = N²l_zL'/R_tot within 1 % (slow) |
+| `field2d/f5-round-wire-sine-vs-bessel` | active | `field2d_transient` | F5 round wire, sine at a/δ = 2: ωL' vs. Bessel Z'(ω) 2 %; R', P̄ vs. Bessel at the BE frequency s_h 1 % (slow) |
+| `field2d/f5-round-wire-sine-vs-bessel-x5` | active | `field2d_transient` | same at a/δ = 5 (slow) |
+| `field2d/custom-coax-l` | active | `field2d_extract_rl` | free geometry model (template custom) of a coax: L', R'_dc vs. closed form 0.5 % |
+| `field2d/custom-coax-c` | active | `field2d_capacitance` | free geometry model of a coax: C' = 2πε/ln(b/a) 0.5 % |
 | `losses/steinmetz-ige-sine` | pending | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
 | `losses/igse-triangle` | pending | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
 | `losses/dowell-foil` | pending | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |

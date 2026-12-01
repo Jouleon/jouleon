@@ -39,7 +39,7 @@ gantt
     Play-Store geschlossener Test (14 Tage) :play, 2027-02-05, 2027-02-19
 
     section Ausbau
-    2D-Feld Ausbau (F5/F6, Feldbilder)      :f56, 2027-02-08, 2027-03-05
+    2D-Feld Ausbau (F5/F6, Feldbilder)      :done, f56, 2026-12-01, 2026-12-01
     v1.2.0 2D-Feld ausgebaut                :milestone, m12, 2027-03-05, 0d
     Phase 8 Ausbau                          :p8, 2027-03-29, 2027-05-28
     v2.0.0 Ausbau                           :milestone, m20, 2027-05-28, 0d
@@ -63,7 +63,7 @@ nach v2.0.0.
 | **v1.0.0 – Desktop-App fertig** | 15.01.2027 (Umsetzung ✅ 30.11., Release-Lauf grün; Praxistest offen) | Windows und Linux; Windows unsigniert (Signierung/Microsoft Store später, Entscheidung Lukas 30.11.2026); stabiles Projektformat, Benutzer-Doku (`docs/user/`), Release-Prozess erprobt (`docs/releasing.md`, Release Notes `docs/releases/v1.0.0.md`); macOS folgt mit v1.2.0 | Installer für Windows und Linux im Release-Lauf getestet, keine offenen `bug`-Issues mit Priorität hoch |
 | **v1.1.0 – Android-App fertig** | 05.02.2027 (Umsetzung ✅ 30.11. mit Issues #175–#177: Mobile-Layout, Android-Dateidialog, Hintergrunddienst, lokale KI auf dem Gerät, AAB/APK im Release-Lauf, Store-Texte in `docs/store/android/`; offen: Play-Konto, Upload-Schlüssel, 12 Tester durch Lukas) | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
-| **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (nächste Phase nach Android, Tausch mit den Apple-Apps 01.12.2026) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
+| **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (Umsetzung ✅ 01.12. mit Issues #180–#187: F5 mit Kopplung an den Transient-Solver, F6 mit σ(T)-Kopplung, Geometrie-Editor, Gmsh-Import; Release Notes `docs/releases/v1.2.0.md`) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
 | **Windows-Signierung und Microsoft Store** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | Windows-Pakete signieren (Code-Signing-Zertifikat oder Signierung durch den Store), MSIX-Paket, Eintrag im Microsoft Partner Center (Store-Texte, Datenschutz-URL, Altersfreigabe), Release-Lauf erzeugt das Store-Paket; Versionsnummer wird beim Start festgelegt | App im Microsoft Store veröffentlicht, Installer ohne SmartScreen-Warnung |
 | **v2.0.0 – Ausbau** | 28.05.2027 | Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM) | laufend; Termin ist ein Richtwert |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
