@@ -112,6 +112,14 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ✓ `field2d/round-wire-copper-loss` | F3 → loss model | R_ac(f) sweep of a round wire at 12 harmonics of 100 kHz (a/δ ≤ 8.3) → harmonic copper loss of a buck triangle current, rel 1 % | Bessel solution + Fourier series |
 | ✓ `field2d/busbar-ac` | F3 planar | Rectangular busbar 10 × 2 mm, R'(f) and L'(f) up to t/δ = 9.6, rel 1 % (DC 0.5 %) | reference solver: independent volume integral equation (3-level Richardson, ≤ 1e-5); DC: Grover GMD |
 | ✓ `field2d/microstrip-field-gauss` | F4 planar | Field map: ∮ D·n ds around the strip = C'·V, within 1 % of the same solve and 2 % of the MoM C' (pending, BETA-FEM-01) | Gauss's law + spectral MoM |
+| ✓ `field2d/f6-cylinder-uniform-q` | F6 planar (custom model) | Cylinder, uniform q, fixed T_s: T(0) = T_s + q·R²/(4λ), mean T_s + q·R²/(8λ), Q' = qπR²; abs 0.5 % of the rise | closed form (Incropera §3.5) |
+| ✓ `field2d/f6-wire-insulation-convection` | F6 planar | Wire + insulation + convection: T(0) = T_amb + Q'/(2π·r2·h) + Q'/(2πλ2)·ln(r2/r1) + q·r1²/(4λ1); abs 0.5 % of the rise | closed form (Incropera §3.3, §3.5) |
+| ✓ `field2d/f6-slab` | F6 planar (Gmsh import) | Slab with uniform q between two fixed temperatures on a structured mesh: parabolic profile P1-exact at the nodes (1e-9), face heat flows | closed form |
+| ✓ `field2d/f6-sigma-t-fixed-point` | F6 + DC σ(T) | Insulated wire, I = 30 A: T̄ = T_amb + P'(T̄)·R'_th,mean with σ(T) = σ20/(1 + α(T − 20 °C)), linear closed form; 0.5 % | closed form |
+| ✓ `field2d/f5-rl-step-stranded` | F5 + MNA coupling | Stranded coax loop in series with R, voltage step: i(t) = V/R_tot·(1 − e^(−t/τ)), τ = N²l_zL'/R_tot, 1 % at h ≈ τ/200 | closed form |
+| ✓ `field2d/f5-round-wire-sine-vs-bessel(-x5)` | F5 planar | Round wire, sine at a/δ = 2 and 5, fundamental of the last period: ωL' vs. Z'(jω) 2 %; R' and mean loss vs. the Bessel solution at the BE frequency s_h = (1 − e^(−jωh))/h 1 % (R' vs. Re Z'(jω) needs Richardson in h) | Bessel solution |
+| ✓ `field2d/custom-coax-l` | F2 planar (custom model) | Coax from three nested circles: L' and R'_dc vs. closed form, 0.5 % | closed form |
+| ✓ `field2d/custom-coax-c` | F4 planar (custom model) | Coax from three nested circles: C' = 2πε/ln(b/a), 0.5 % | closed form |
 
 Material constants for all cases: μ0 = 4π·10⁻⁷ H/m (use the CODATA value 1.25663706212e-6 and
 say which one), ε0 = 8.8541878128e-12 F/m, copper σ20 = 5.8e7 S/m unless the case states otherwise.

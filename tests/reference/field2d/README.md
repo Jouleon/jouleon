@@ -35,6 +35,15 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 | `microstrip-c-narrow` | `field2d_capacitance`, template `microstrip` | active | no | P5-FEM-07 (#75, PR #78) |
 | `microstrip-c-wide` | `field2d_capacitance`, template `microstrip` | active | no | P5-FEM-07 (#75, PR #78) |
 | `coaxial-coils-m` | `field2d_extract_rl`, `formulation: "axisymmetric"` | active | no | P5-FEM-06 (#74, PR #79) |
+| `f6-cylinder-uniform-q` | `field2d_thermal`, template `custom` | active | no | V12-VER-01 (#186) |
+| `f6-wire-insulation-convection` | `field2d_thermal`, template `insulated_round_wire` | active | no | V12-VER-01 (#186) |
+| `f6-slab` | `field2d_thermal`, template `msh` (Gmsh 2.2 text) | active | no | V12-VER-01 (#186) |
+| `f6-sigma-t-fixed-point` | `field2d_thermal`, `current_rms` + `alpha` (DC σ(T)) | active | no | V12-VER-01 (#186) |
+| `f5-rl-step-stranded` | `field2d_transient`, `stranded_coax_loop`, `voltage_step` | active | **yes** | V12-VER-01 (#186) |
+| `f5-round-wire-sine-vs-bessel` | `field2d_transient`, `solid_round_wire`, sine, a/δ = 2 | active | **yes** | V12-VER-01 (#186) |
+| `f5-round-wire-sine-vs-bessel-x5` | same, a/δ = 5 | active | **yes** | V12-VER-01 (#186) |
+| `custom-coax-l` | `field2d_extract_rl`, template `custom` (f = 0) | active | no | V12-VER-01 (#186) |
+| `custom-coax-c` | `field2d_capacitance`, template `custom` | active | no | V12-VER-01 (#186) |
 
 ## Tools
 
@@ -49,6 +58,9 @@ Merged tools; the tool definition and full input schema is
 | `field2d_current_flow` | F1 planar (in-plane current, thickness = length_z) | `template` (`bar`), `geometry`, `materials.sigma`, `current` (A), `fineness`, `refinement` | `r_ohm`, `power_w` |
 | `field2d_capacitance`, template `microstrip` | F4 planar, open domain (Robin condition on the outer arc) | `geometry` (`width`, `height`, `strip_thickness` = 0), `materials.eps_r` | `c_matrix_f_per_m`, `c_air_f_per_m`, `eps_eff`, `z0_ohm` |
 | `field2d_extract_rl`, `"formulation": "axisymmetric"` | F2 axisymmetric (f = 0) | `template` (`coaxial_coils`), `coils` (`r_min`, `r_max`, `z_min`, `z_max` in m, `turns`), `fineness`, `refinement` | `results[k].l_matrix_h` (multi-coil, H) |
+| `field2d_thermal` | F6 planar steady heat conduction (V12-FEM-01) | `template` (`insulated_round_wire`, `busbar_on_plate`, `custom` with `model`, `msh` with `msh`, `msh_materials`, `msh_boundaries`), `q` (W/m³) or `current_rms` (A, RMS) with `sigma_20`, `alpha`, `iteration`; `points` | `points[k].t_c`, `t_max_c`, `region_mean_t_c[k].t_c` (°C), `boundaries[k].heat_w_per_m` (leaving), `source_w_per_m`, `energy_balance_error_w_per_m`, `electro_thermal` |
+| `field2d_transient` | F5 planar, backward Euler (V12-FEM-02), MNA coupling (V12-CORE-01) | `template` (`solid_round_wire`, `stranded_coax_loop`, `custom`), `mode` (`current_driven` with `waveform`, `voltage_step` with `v_step`, `r_series`), `r_dc`, `length_z`, `h`, `t_stop`, `sample_times` | `samples[k].i_a`, `tau_63_s`, `i_final_a`, `v_end_v`, `w_end_j`; sine: `fundamental` (peak phasors, `r_ohm_per_m`, `x_ohm_per_m`, `l_h_per_m`), `p_mean_w` |
+| `field2d_extract_rl` / `field2d_capacitance`, template `custom` | F2 / F3 / F4 on a free geometry model (V12-FEM-03) | `model` (custom model JSON, version 1) | as the templates |
 
 Conventions the cases rely on (please keep them when renaming):
 
@@ -79,6 +91,11 @@ Conventions the cases rely on (please keep them when renaming):
 | Literature approximation formula | rel 2 % | `microstrip-*` (Hammerstad–Jensen 0.2 % plus edge singularity and domain truncation) |
 | Convergence order (P1) | abs 0.2 | `laplace-manufactured`, `mesh-convergence-*` |
 | Richardson-extrapolated value | rel 0.1 % | `mesh-convergence-*` |
+| F6 temperatures vs. closed form | abs 0.5 % of the temperature rise (not of the °C value) | `f6-cylinder-uniform-q`, `f6-wire-insulation-convection`, `f6-sigma-t-fixed-point` |
+| F6 on a structured mesh (P1 nodally exact) | abs 1e-9 K, rel 1e-9 | `f6-slab` |
+| F5 step response, BE at h ≈ τ/200 | 1 % (BE stretches τ by h/(2τ) = 0.24 %) | `f5-rl-step-stranded` |
+| F5 sine: ωL' vs. Z'(jω); R', P̄ vs. Z'(s_h) at the BE effective frequency | rel 2 %; rel 1 % | `f5-round-wire-sine-vs-bessel*` |
+| Custom model vs. closed form | rel 0.5 % | `custom-coax-l`, `custom-coax-c` |
 
 ## Oracles
 
@@ -98,6 +115,9 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
 | Neumann double-loop integral, Gauss–Legendre averaging | `coaxial-coils-m` |
 | Multipole/Bessel series of two round wires | `proximity-two-wires` (the reference itself) |
 | Own small P1 FEM on structured meshes (SciPy sparse) | `laplace-manufactured`, `mesh-convergence-*` |
+| Radial heat-conduction ODE by shooting (`solve_ivp`) | `f6-wire-insulation-convection` |
+| Fixed-point iteration vs. linear closed form | `f6-sigma-t-fixed-point` |
+| Complex-argument Bessel solution at s_h = (1 − e^(−jωh))/h, loss by quadrature | `f5-round-wire-sine-vs-bessel*` |
 
 ## Model notes for the implementer
 
