@@ -1,39 +1,42 @@
 # Mission (simulation mode 4) reference cases
 
 Cases for `jouleon_core::mission` and `jouleon_core::thermal::ThermalTransient` (V20-CORE-01,
-issue #191), written in V20-VER-01 (issue #201). Status **pending**: no `jouleon-ai` tool
-exposes mode 4 yet. The proposed contracts are below; the implementer of the tools switches
-the cases to `active` without changing the expected values.
+issue #191), written in V20-VER-01 (issue #201). Active since V20-REF: the `jouleon-ai` tools
+`simulate_mission` and `rainflow` run them (the contracts below; field names follow the other
+thermal tools, `r_th`, `tau`, `c_th`).
 
 Before committing, every expected value was also compared with the core through a scratch
 harness that calls `simulate_mission` / `rainflow` directly (not committed; numbers in the
 V20-VER-01 review): all pass, the exact update to ≤ 3.5e-15 relative.
 
-## Proposed tool `simulate_mission`
+## Tool `simulate_mission`
 
-Fixed losses read from profile channels (no loss model: the tool only passes values through, so
-the case checks the thermal integrator, the time grid and the statistics).
+Fixed losses read from a profile channel (no loss model: the tool only passes values through, so
+the case checks the thermal integrator, the time grid and the statistics). For a Jouleon project
+with a loss model, `load_profile_simulate` is the tool (`examples/buck-drive-cycle-mission`).
 
 ```json
 {
-  "thermal": { "type": "foster", "elements": [{ "r": 0.5, "tau": 2.0 }] }
-           | { "type": "cauer", "elements": [{ "r": 0.3, "c": 2.0 }], "scheme": "exponential | trapezoidal | backward_euler" },
+  "foster": [{ "r_th": 0.5, "tau": 2.0 }]
+     | "cauer": [{ "r_th": 0.3, "c_th": 2.0 }], "scheme": "exponential | trapezoidal | backward_euler",
   "profile": { "channels": ["p_w"], "time": [0, 10], "values": [[40], [40]],
                "interpolation": "step | linear", "repeat": 1 },
-  "losses": { "type": "channels", "channels": ["p_w"] },
-  "options": { "h_max": 0.02, "t_ambient": 25.0, "record_every": 1, "record_nodes": false }
+  "loss_channel": "p_w",
+  "h_max": 0.02, "t_ambient": 25.0, "record_every": 1, "record_nodes": false
 }
 ```
 
 Result: `MissionResult` as serialised by serde (`time`, `t_j[source][sample]`,
 `node_temperatures[node][sample]`, `t_j_max`, `t_j_min`, `energy`, `cycles[source][k]`
-with `range`, `mean`, `count`, `steps`). Sample 0 is the initial state; with one segment of
-length T and `record_every` 1, sample k is t = k·h, h = T/⌈T/h_max⌉.
+with `range`, `mean`, `count` in counting order, `steps`) plus `units`. Sample 0 is the initial
+state; with one segment of length T and `record_every` 1, sample k is t = k·h,
+h = T/⌈T/h_max⌉. The oracles read this input through `mission_oracle.tool_input`, which only
+renames keys back to the layout they were written for.
 
-## Proposed tool `rainflow`
+## Tool `rainflow`
 
-`{ "series": [x0, x1, …] }` → `{ "cycles": [{ "range", "mean", "count" }, …] }` in counting
-order (`jouleon_core::mission::rainflow`).
+`{ "series": [x0, x1, …] }` → `{ "cycles": [{ "range", "mean", "count" }, …], "cycles_total",
+"reversals" }` with the cycles in counting order (`jouleon_core::mission::rainflow`).
 
 ## Cases
 

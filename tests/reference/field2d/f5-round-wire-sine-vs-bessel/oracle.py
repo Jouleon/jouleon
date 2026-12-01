@@ -59,6 +59,10 @@ def compute(inp: dict) -> dict:
             "i_peak_a": i_pk,
             "x_ohm_per_m": z_w.imag,
             "r_ohm_per_m": z_h.real,
+            # R' from the mean loss, 2·P̄/(Î²·l_z), of the continuous sinusoidal steady state
+            # (README "R' from the mean loss"): by the energy theorem asserted above
+            # (½·∫|Ĵ|²/σ dA = ½·Re Z'(jω)·Î²) this is Re Z'(jω).
+            "r_loss_ohm_per_m": 2 * loss_per_m(s_w, a, sigma, mu_r, i_pk) / i_pk**2,
             "l_h_per_m": z_w.imag / om,
         },
         "p_mean_w": lz * loss_per_m(s_h, a, sigma, mu_r, i_pk),

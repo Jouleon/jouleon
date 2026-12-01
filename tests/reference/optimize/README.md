@@ -1,10 +1,10 @@
 # Optimizer reference cases (V20-CORE-03 #193, V20-IO-02 #197; written in V20-VER-01 #201)
 
-## `optimize/buck-f-sw-isothermal` (pending)
+## `optimize/buck-f-sw-isothermal` (active)
 
-Proposed tool `optimize_project`: `{"project": <project with optimizer settings>}` →
-`ProjectOptimization` (`x`, `evaluation.objectives`, …), i.e. `jouleon_io::optimize` with the
-project's `optimizer` block. The case is `examples/projects/buck-optimizer.jouleon` with
+Tool `optimize_design`: `{"mode": "optimize", "project": <project with optimizer settings>}`,
+i.e. `jouleon_io::optimize` with the project's `optimizer` block; the optimum is
+`/proposal/parameters/0/value` (x, Hz) and `/proposal/objective_value` (P, W). The case is `examples/projects/buck-optimizer.jouleon` with
 T_a = 25 °C, r_case_ambient = 0 and Z_th,jc replaced by one Foster element of 1 µK/W, so T_j is
 25 °C to about 3 µK (R_DS(on) = R_25), and `x_tol` 1e-8.
 

@@ -70,4 +70,5 @@ at s = jω (energy theorem, 1e-9), then evaluates the s_h values.
 Bessel solution (closed form above) within 1 %. The mean loss converges at O(h) without the
 numerical damping Re(s_h)·L' that the fundamental V/I contains (P̄ is −0.25 % at a/δ = 2 and
 −0.68 % at a/δ = 5 with 200 steps per period, see the table above), so this is the R' to quote
-from a single run.
+from a single run. The oracle computes it as 2·P̄/Î² of the Bessel solution at s = jω (equal to
+Re Z'(jω) by the energy theorem it asserts); the stored value agrees to rounding (≤ 2e-15).

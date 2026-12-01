@@ -84,14 +84,15 @@ warning list and asserts `expect_warnings`). Tolerance P_core rel 1e-9 as above.
 
 ## Magnetics designer (V20-CORE-02, issue #192; written in V20-VER-01, #201)
 
-Status **pending**: no tool exposes `jouleon_io::evaluate_magnetics_design` /
-`propose_magnetics_design` yet. Proposed tools: `magnetics_design` with `{"project": <format-8
-project with study.inductor.design>}` → `MagneticDesignResult` as serialised by serde
-(`reluctance.{r_core, r_gap, fringing_factor, l, a_l}`, `layout.{layers, turns_per_layer,
-porosity, r_dc_20, fill_outer, …}`, `b_peak`, `b_dc`, `b_ac`, `b_sat`, `saturation_margin`,
-`p_v_core`, `p_core`, `p_winding`, `r_dc`, `f_r_fundamental`, `t`, …), and
-`propose_magnetics_design` with `{"project", "target": DesignTarget}` → `DesignProposal`
-(`smallest_turns`, `candidates[k].{turns, l_g, result}` sorted by total loss). The expected
+Active since V20-REF, run by the tool `magnetics_design` (project form):
+`{"action": "evaluate", "project": <format-8 project with study.inductor.design>}` → `result`
+= `MagneticDesignResult` as serialised by serde (`reluctance.{r_core, r_gap, fringing_factor,
+l, a_l}`, `layout.{layers, turns_per_layer, porosity, r_dc_20, fill_outer, …}`, `b_peak`,
+`b_dc`, `b_ac`, `b_sat`, `saturation_margin`, `p_v_core`, `p_core`, `p_winding`, `r_dc`,
+`f_r_fundamental`, `t`, …; the JSON pointers start with `/result`), and
+`{"action": "propose", "project", "target": DesignTarget, "max_candidates": 30}` →
+`DesignProposal` (`smallest_turns`, `candidates[k].{turns, l_g, result}` sorted by total loss;
+`max_candidates` above the 21 candidates so that `candidates/20` is returned). The expected
 values were compared with the core through a scratch harness (not committed): all pass,
 closed-form quantities to ≤ 2e-16, winding loss −2.4e-8, temperature −1.8e-6 K.
 

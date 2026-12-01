@@ -85,7 +85,8 @@
         0.025,
         0.005
       ]
-    ]
+    ],
+    "axisymmetric": true
   },
   "expected": [
     {

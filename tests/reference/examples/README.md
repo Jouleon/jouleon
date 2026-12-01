@@ -14,7 +14,7 @@ named in [`examples_oracle.py`](examples_oracle.py) and in the projects' README.
 | `examples/buck-drive-cycle` | format 8, mode 1 at the base point, shared heat sink with R_DS(on)(T_j), active | `topology/buck_oracle.py` + two-unknown heat balance of the sink (`examples_oracle._buck_shared_sink`) |
 | `examples/buck-optimizer` | format 8, mode 1 at f_sw = 50 kHz with L = 10 µH (ΔI = 18 A), active | `topology/buck_oracle.py` |
 | `examples/buck-inductor-design` | format 8, mode 1 + stored inductor loss balance (F_R ≡ 1, 15 K/W), active | `topology/buck_oracle.py` + iGSE / ρ(T) winding (`examples_oracle._inductor_ac_none`) |
-| `examples/buck-drive-cycle-mission` | mode 4 of the drive-cycle example, pending (proposed tool `evaluate_mission`, `{"project"}` → `MissionResult`) | quasi-static junctions + sink ODE (solve_ivp), see below |
+| `examples/buck-drive-cycle-mission` | mode 4 of the drive-cycle example through `load_profile_simulate` (`max_points` above the 601 samples, so `series` holds every recorded sample) | quasi-static junctions + sink ODE (solve_ivp), see below |
 
 ## Warnings
 
@@ -64,7 +64,11 @@ Results (all rel 1e-6 as above):
   file (Dowell F_R = 3.3, McLyman 130 °C, `magnetics/design-ee-gapped-fringing`) describe the same
   inductor with different models; J_rms = 25.5 A/mm² in 1 mm wire.
 
-### `examples/buck-drive-cycle-mission` (pending)
+### `examples/buck-drive-cycle-mission`
+
+Run by `load_profile_simulate` with `max_points` 100000 (more than the 601 recorded samples,
+so no decimation): T_j at sample k is `/series/t_j_c/<device>/k`, T_j,max and the loss energy
+are `/devices/<device>/t_j_max_c` and `/energy_j`.
 
 Oracle: losses from the buck closed forms (checked against `buck_oracle.compute`), junctions
 quasi-static on the sink (Z_th,jc τ = 0.2 ms and 5 ms ≪ h = 0.5 s: residue e^(−100) per step),
