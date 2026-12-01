@@ -30,47 +30,47 @@ Owner: the `physics-verifier` role.
 | `topology/buck-zero-current` | active | `buck_losses` | I = 0: all losses 0, T_j = T_a |
 | `topology/buck-forced-ccm-zvs` | active | `buck_losses` | negative valley current: ZVS turn-on, RMS with ΔI > 2I |
 | `topology/buck-shared-heatsink` | active | `buck_thermal` | both switches on one heat sink: T_s = T_a + R_sa·ΣP, T_j per branch; P_out, efficiency |
-| `topology/buck-runaway` | pending | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
-| `topology/half-bridge-dcdc-d05` | pending | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
-| `topology/half-bridge-dcdc-reverse` | pending | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
+| `topology/buck-runaway` | active | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
+| `topology/half-bridge-dcdc-d05` | active | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
+| `topology/half-bridge-dcdc-reverse` | active | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
 | `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
-| `thermal/foster-step` | pending | `thermal_impedance` | Z_th(t) of a Foster network, limits |
-| `thermal/rc-step` | pending | `thermal_step_response` | single RC step response |
-| `thermal/foster-cauer` | pending | `foster_to_cauer` | exact Cauer elements, R_th and Z_th(t) preserved |
-| `thermal/shared-heatsink` | pending | `shared_heatsink_temperatures` | 2 devices on one sink, fixed losses |
-| `thermal/shared-heatsink-coupled` | pending | `shared_heatsink_temperatures` | multi-device electro-thermal fixed point |
-| `thermal/shared-heatsink-runaway` | pending | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
-| `transient/rc-step` | pending | `transient_simulate` | RC charging v_c(t), i_r(t), rel 1e-4 at dt = τ/100 |
-| `transient/rl-step` | pending | `transient_simulate` | RL build-up i_l(t), v_l(t), rel 1e-4 at dt = τ/100 |
-| `transient/rlc-ringdown` | pending | `transient_simulate` | series RLC ω_d and α (ringdown measure), rel 1e-3 |
-| `transient/buck-ideal-ss` | pending | `periodic_steady_state` | ideal buck PSS: V_out, I_L, ΔI_L, ΔV with written error estimates |
-| `transient/half-bridge-ss` | pending | `periodic_steady_state` | half bridge, R-L load to the midpoint: switch avg/RMS = triangle forms |
-| `transient/energy-balance` | pending | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
-| `transient/buck-mode1-vs-mode3` | pending | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
+| `thermal/foster-step` | active | `thermal_impedance` | Z_th(t) of a Foster network, limits |
+| `thermal/rc-step` | active | `thermal_step_response` | single RC step response |
+| `thermal/foster-cauer` | active | `foster_to_cauer` | exact Cauer elements, R_th and Z_th(t) preserved |
+| `thermal/shared-heatsink` | active | `shared_heatsink_temperatures` | 2 devices on one sink, fixed losses |
+| `thermal/shared-heatsink-coupled` | active | `shared_heatsink_temperatures` | multi-device electro-thermal fixed point |
+| `thermal/shared-heatsink-runaway` | active | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
+| `transient/rc-step` | active | `transient_simulate` | RC charging v_c(t), i_r(t), rel 1e-4 at dt = τ/100 |
+| `transient/rl-step` | active | `transient_simulate` | RL build-up i_l(t), v_l(t), rel 1e-4 at dt = τ/100 |
+| `transient/rlc-ringdown` | active | `transient_simulate` | series RLC ω_d and α (ringdown measure), rel 1e-3 |
+| `transient/buck-ideal-ss` | active | `periodic_steady_state` | ideal buck PSS: V_out, I_L, ΔI_L, ΔV with written error estimates |
+| `transient/half-bridge-ss` | active | `periodic_steady_state` | half bridge, R-L load to the midpoint: switch avg/RMS = triangle forms |
+| `transient/energy-balance` | active | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
+| `transient/buck-mode1-vs-mode3` | active | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
 | `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
-| `field2d/laplace-manufactured` | pending | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
-| `field2d/bar-rdc` | pending | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
-| `field2d/coax-c` | pending | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
-| `field2d/plate-c` | pending | `field2d_capacitance` | F4 parallel plate, Neumann sides, C' = εw/d (P1-exact) |
-| `field2d/plate-c-two-layer` | pending | `field2d_capacitance` | F4 two dielectric layers in series (interface condition) |
-| `field2d/microstrip-c-narrow` | pending | `field2d_capacitance` | F4 microstrip w/h = 0.2 vs. Hammerstad–Jensen (MoM cross-check) |
-| `field2d/microstrip-c` | pending | `field2d_capacitance` | F4 microstrip w/h = 1.9 (≈ 50 Ω) vs. Hammerstad–Jensen |
-| `field2d/microstrip-c-wide` | pending | `field2d_capacitance` | F4 microstrip w/h = 8 vs. Hammerstad–Jensen |
-| `field2d/two-conductor-cmatrix` | pending | `field2d_capacitance` | F4 Maxwell C matrix of rod, shell and ground (closed form) |
-| `field2d/coax-l` | pending | `field2d_extract_rl` | F2 coax L' with thick outer conductor, DC R' |
-| `field2d/toroid-l` | pending | `field2d_extract_rl` | F2 planar top view toroid L = μN²h/(2π)·ln(r2/r1) + winding layers |
-| `field2d/coaxial-coils-m` | pending | `field2d_extract_rl` | F2 axisymmetric mutual inductance, Maxwell filament formula averaged |
-| `field2d/round-wire-skin` | pending | `field2d_extract_rl` | F3 round wire Z'(ω), Bessel solution, a/δ up to 9.6 |
-| `field2d/slot-conductor` | pending | `field2d_extract_rl` | F3 conductor in ideal slot, Field's R and L factors, ξ up to 9.6 |
-| `field2d/dc-limit` | pending | `field2d_extract_rl` | f = 0 (static) and F3 at 1 Hz give the same tube R', L' |
-| `field2d/proximity-two-wires` | pending | `field2d_extract_rl` | F3 two-wire loop R', exact multipole/Bessel series |
-| `field2d/mesh-convergence-coax-c` | pending | `field2d_convergence` | order 2 and Richardson value of coax C' |
-| `field2d/mesh-convergence-coax-l` | pending | `field2d_convergence` | order 2 and Richardson value of coax L' |
-| `field2d/mesh-convergence-round-wire` | pending | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
-| `field2d/round-wire-copper-loss` | pending | `field2d_rac_sweep` | F3 R_ac(f) at 12 harmonics → harmonic copper loss of a buck triangle current, rel 1 % (slow) |
+| `field2d/laplace-manufactured` | active | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
+| `field2d/bar-rdc` | active | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
+| `field2d/coax-c` | active | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
+| `field2d/plate-c` | active | `field2d_capacitance` | F4 parallel plate, Neumann sides, C' = εw/d (P1-exact) |
+| `field2d/plate-c-two-layer` | active | `field2d_capacitance` | F4 two dielectric layers in series (interface condition) |
+| `field2d/microstrip-c-narrow` | active | `field2d_capacitance` | F4 microstrip w/h = 0.2 vs. Hammerstad–Jensen (MoM cross-check) |
+| `field2d/microstrip-c` | active | `field2d_capacitance` | F4 microstrip w/h = 1.9 (≈ 50 Ω) vs. Hammerstad–Jensen |
+| `field2d/microstrip-c-wide` | active | `field2d_capacitance` | F4 microstrip w/h = 8 vs. Hammerstad–Jensen |
+| `field2d/two-conductor-cmatrix` | active | `field2d_capacitance` | F4 Maxwell C matrix of rod, shell and ground (closed form) |
+| `field2d/coax-l` | active | `field2d_extract_rl` | F2 coax L' with thick outer conductor, DC R' |
+| `field2d/toroid-l` | active | `field2d_extract_rl` | F2 planar top view toroid L = μN²h/(2π)·ln(r2/r1) + winding layers |
+| `field2d/coaxial-coils-m` | active | `field2d_extract_rl` | F2 axisymmetric mutual inductance, Maxwell filament formula averaged |
+| `field2d/round-wire-skin` | active | `field2d_extract_rl` | F3 round wire Z'(ω), Bessel solution, a/δ up to 9.6 |
+| `field2d/slot-conductor` | active | `field2d_extract_rl` | F3 conductor in ideal slot, Field's R and L factors, ξ up to 9.6 |
+| `field2d/dc-limit` | active | `field2d_extract_rl` | f = 0 (static) and F3 at 1 Hz give the same tube R', L' |
+| `field2d/proximity-two-wires` | active | `field2d_extract_rl` | F3 two-wire loop R', exact multipole/Bessel series |
+| `field2d/mesh-convergence-coax-c` | active | `field2d_convergence` | order 2 and Richardson value of coax C' |
+| `field2d/mesh-convergence-coax-l` | active | `field2d_convergence` | order 2 and Richardson value of coax L' |
+| `field2d/mesh-convergence-round-wire` | active | `field2d_convergence` | order 2 and Richardson value of R_ac at 100 kHz |
+| `field2d/round-wire-copper-loss` | active | `field2d_rac_sweep` | F3 R_ac(f) at 12 harmonics → harmonic copper loss of a buck triangle current, rel 1 % (slow) |
 | `field2d/busbar-ac` | active | `field2d_extract_rl` | F3 busbar 10 × 2 mm R'(f), L'(f) up to t/δ = 9.6 vs. an independent volume integral equation (Richardson, ≤ 1e-5), DC Grover GMD |
 | `field2d/microstrip-field-gauss` | active | `field2d_field_map` | microstrip field map: ∮D·n = C'·V within 1 % of the same solve, 2 % of the MoM C' (BETA-FEM-01) |
 | `field2d/f6-cylinder-uniform-q` | active | `field2d_thermal` | F6 custom cylinder, uniform q, fixed surface T: T(0) = T_s + q·R²/(4λ), mean, Q'; 0.5 % of the rise (V12-VER-01) |
@@ -81,21 +81,21 @@ Owner: the `physics-verifier` role.
 | `field2d/f5-round-wire-sine-vs-bessel` | active | `field2d_transient` | F5 round wire, sine at a/δ = 2: ωL' vs. Bessel Z'(ω) 2 %; R', P̄ vs. Bessel at the BE frequency s_h 1 % (slow) |
 | `field2d/f5-round-wire-sine-vs-bessel-x5` | active | `field2d_transient` | same at a/δ = 5 (slow) |
 | `field2d/custom-axisym-loop-l` | active | `field2d_extract_rl` | axisymmetric custom F2: one-turn loop R = 20 mm, a = 2 mm vs. Rosa/Grover 66.298 nH, 1 % (slow, V20-VER-01) |
-| `field2d/f6-axisym-hollow-cylinder` | pending | `field2d_thermal` | axisymmetric F6 hollow cylinder: log profile, mean, Q = 2πλHΔT/ln(r_o/r_i), 1e-3 (tool ready; the stored heat signs assume heat entering, the tool reports heat leaving, see `field2d/README.md`) |
+| `field2d/f6-axisym-hollow-cylinder` | active | `field2d_thermal` | axisymmetric F6 hollow cylinder: log profile, mean, Q = 2πλHΔT/ln(r_o/r_i), 1e-3 (heat_w positive = leaving the domain) |
 | `field2d/f6-transient-slab-first-mode` | active | `field2d_thermal` (custom, `transient`) | transient F6 slab, CN: max and mean at τ1, 2τ1 vs. Fourier series, 1 % |
 | `field2d/f2-saturated-gapped-ring` | active | `field2d_extract_rl` (custom, `bh_currents`) | non-linear F2 gapped ring, atan B-H law: λ, L_app, L_diff vs. 1D radial-filament circuit, 2 % (slow) |
 | `field2d/custom-coax-l` | active | `field2d_extract_rl` | free geometry model (template custom) of a coax: L', R'_dc vs. closed form 0.5 % |
 | `field2d/custom-coax-c` | active | `field2d_capacitance` | free geometry model of a coax: C' = 2πε/ln(b/a) 0.5 % |
-| `losses/steinmetz-ige-sine` | pending | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
-| `losses/igse-triangle` | pending | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
-| `losses/dowell-foil` | pending | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |
-| `losses/copper-tc` | pending | `magnetics_losses` | R(T) with IEC 60028 copper, 120 °C |
+| `losses/steinmetz-ige-sine` | active | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
+| `losses/igse-triangle` | active | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
+| `losses/dowell-foil` | active | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |
+| `losses/copper-tc` | active | `magnetics_losses` | R(T) with IEC 60028 copper, 120 °C |
 | `losses/dowell-foil-hot` | active | `magnetics_losses` | Dowell F_R at 100 °C with ρ(T) in δ (F_R(100 kHz) = 1.836, not 2.424) |
 | `losses/dowell-delta1-m1` … `-m5` | active | `magnetics_losses` | Dowell F_R at Δ = 1 (complex form, oracle) and the low-Δ limit at Δ = 0.05, m = 1 … 5 (V20-VER-01) |
 | `losses/steinmetz-fit-range-inside` | active | `magnetics_losses` | Steinmetz value inside the fit range, no warning (`expect_warnings: []`) |
 | `losses/steinmetz-fit-range-b-outside` | active | `magnetics_losses` | B̂ above the fit range: value plus a fit-range warning |
 | `losses/steinmetz-fit-range-f-outside` | active | `magnetics_losses` | f above the fit range: value plus a fit-range warning |
-| `losses/winding-harmonic-triangle` | pending | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
+| `losses/winding-harmonic-triangle` | active | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
 | `magnetics/fit-range-triangle-symmetric` | active | `magnetics_losses` | triangle D = 0.5: both ramp f_eq = f = 100 kHz, inside the fit range, no warning; P_v by iGSE closed form |
 | `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
 | `magnetics/dc-bias-buck-above` | active | `evaluate_project` | buck 20 A, L = 11.25 µH, N·A_e = 5e-4 m²: B_dc = 0.45 T > ΔB/2 = 0.045 T → DC-bias warning; P_core unchanged (V1-CORE-01) |

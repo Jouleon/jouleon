@@ -134,7 +134,7 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
 | Id | Status | Checks | Expected | Tolerance |
 |----|--------|--------|----------|-----------|
 | `field2d/custom-axisym-loop-l` | active, slow | axisymmetric custom F2 (static): one-turn loop, R = 20 mm, wire a = 2 mm, uniform J, A = 0 on a box r ≤ 120 mm, \|z\| ≤ 120 mm, h_max = 1.1 mm | Rosa/Grover ring formula μ0R[(1 + a²/8R²)ln(8R/a) − 7/4 + a²/24R²] = 66.2982 nH; the oracle's filament quadrature (Maxwell's elliptic M averaged over both cross-sections) agrees to 1.9e-7 | rel 1 %. Budget from a study in V20-VER-01: box truncation at 6R ≈ −0.25 % (6R vs. 8R vs. 4R at h = 2 mm, ∝ (R/D)³), discretisation at h = 1.1 mm ≈ −0.3 % (h = 2, 1.1, 0.8 mm at 4R, observed order ≈ 1.4); extrapolated limit within 0.06 % of the formula. Observed −0.70 % (65.834 nH). About 40 s in a debug build: slow |
-| `field2d/f6-axisym-hollow-cylinder` | pending (tool ready: `field2d_thermal`, template custom with an axisymmetric model; sign of `heat_w`, see below) | axisymmetric F6, r_i 10 mm, r_o 30 mm, H 10 mm, λ 50, T_i 100 °C, T_o 20 °C | T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i) at 12, 17.32 (60 °C), 25 mm; volume mean ∫T r dr/∫r dr = 46.41 °C; Q = 2πλHΔT/ln(r_o/r_i) = 228.77 W (proposed result key `heat_w` for a body of revolution) | 1e-3 of the 80 K span; Q rel 1e-3 (issue #195 acceptance 1) |
+| `field2d/f6-axisym-hollow-cylinder` | active (`field2d_thermal`, template custom with an axisymmetric model; `heat_w` positive = leaving) | axisymmetric F6, r_i 10 mm, r_o 30 mm, H 10 mm, λ 50, T_i 100 °C, T_o 20 °C | T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i) at 12, 17.32 (60 °C), 25 mm; volume mean ∫T r dr/∫r dr = 46.41 °C; Q = 2πλHΔT/ln(r_o/r_i) = 228.77 W (inner −Q, outer +Q) | 1e-3 of the 80 K span; Q rel 1e-3 (issue #195 acceptance 1) |
 | `field2d/f6-transient-slab-first-mode` | active (`field2d_thermal`, template custom, `transient` {dt, steps, method, t_initial, max_points}) | slab L 10 mm between faces at 20 °C, start 30 °C, a = λ/ρc = 1.25e-5 m²/s, CN, dt = τ1/100, 200 steps | Fourier series Σ_odd 4θ0/(nπ)·sin(nπx/L)·e^(−n²t/τ1), τ1 = L²/(π²a) = 0.81057 s: mid-plane max and slab mean at τ1, 2τ1 | 1 % of the rise (issue #195 acceptance 2); P1 eigenvalue error (πh/L)²/12 ≈ 5e-4, CN (λdt)²/12 ≈ 1e-5 |
 | `field2d/f2-saturated-gapped-ring` | active, slow (`field2d_extract_rl`, template custom, `bh_currents`, material `bh_curve`) | ring core 10–12 mm, wedge gap 10 µm at 11 mm, 2 × 100 turns, atan B-H law μ_ri 3000, J_s 1.6 T as 200 points | 1D radial-filament circuit N·I = H(B)(2π − θ_g)r + Bθ_g r/μ0 per radius, winding-area linkage by quadrature of A_z(r): λ, L_app at 0.1, 2, 20 A; L_diff at 20 A | 2 % (issue #194 acceptance 2; gap fringing ≈ 0.7 %); L_diff 3 % |
 
@@ -156,11 +156,9 @@ How the V2.0 cases run (V20-REF):
   10 µm into both windings (9.99 … 12.012 mm); now it ends at the core, a change of 2e-7 of the
   winding area. Observed: λ +0.52 % at 0.1 A, −0.005 % at 2 A, −0.011 % at 20 A, L_diff
   +0.03 %. About 60 s in a debug build: slow.
-- `f6-axisym-hollow-cylinder` stays **pending**: `field2d_thermal` now solves axisymmetric
-  custom models (model_kind axisymmetric; `boundaries[k].heat_w` and `source_w` in W of the
-  whole body) and the four temperatures pass (observed +5.7 mK, +5.5 mK, +3.0 mK, mean
-  +3.2 mK). The tool reports heat flows *leaving* the domain, like `heat_w_per_m` of every F6
-  case (`f6-slab`, `f6-cylinder-uniform-q`): inner wall −228.780 W, outer +228.780 W, i.e.
-  |Q| 5.2e-5 from the closed form. The stored values are +228.768 W (inner) and −228.768 W
-  (outer), heat *entering*. The sign is the verifier's to change (case and oracle), then the
-  case can be switched to active as it is.
+- `f6-axisym-hollow-cylinder` is **active**: `field2d_thermal` solves axisymmetric custom
+  models (model_kind axisymmetric; `boundaries[k].heat_w` and `source_w` in W of the whole
+  body). The temperatures pass (observed +5.7 mK, +5.5 mK, +3.0 mK, mean +3.2 mK). The stored
+  heat flows use the sign of every F6 case (positive = leaving the domain, like `f6-slab`):
+  inner wall −Q, outer +Q; the first draft stored heat entering, case and oracle were flipped
+  (integration, 01.12.2026). Observed |Q| 5.2e-5 from the closed form.

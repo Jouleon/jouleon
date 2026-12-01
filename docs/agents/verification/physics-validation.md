@@ -72,7 +72,7 @@ Status: ✓ exists, ○ to do. The ids are folder names under `tests/reference/`
 | ✓ `optimize/buck-f-sw-isothermal` | f* = (R·k²·I_ref·V_ref/(6(E_on + E_off)·I·V_in))^(1/3), rel 1e-5 (pending, tool `optimize_project`); a·x + b/x and n* = I·√(R/P_sw) in `tests/oracle/optimizer_closed_forms.py` | closed form |
 | ✓ `examples/buck-drive-cycle`, `buck-optimizer`, `buck-inductor-design` | Format-8 examples through `evaluate_project` at the base point, rel 1e-6 | reference-case oracles |
 | ✓ `field2d/custom-axisym-loop-l` | Axisymmetric F2 loop inductance vs. Rosa/Grover, 1 % (slow) | literature + filament quadrature |
-| ✓ `field2d/f6-axisym-hollow-cylinder` | Axisymmetric F6 log profile, 1e-3 of the span (pending: custom thermal models are planar only) | closed form (Incropera §3.3.1) |
+| ✓ `field2d/f6-axisym-hollow-cylinder` | Axisymmetric F6 log profile, 1e-3 of the span | closed form (Incropera §3.3.1) |
 | ✓ `field2d/f6-transient-slab-first-mode` | Transient F6 slab vs. Fourier series, 1 % of the rise (pending, tool `field2d_thermal_transient`) | Carslaw & Jaeger §3.3 |
 | ✓ `field2d/f2-saturated-gapped-ring` | Non-linear F2 gapped ring vs. 1D radial-filament circuit with the same B-H law, 2 % (pending, tool `field2d_inductance_curve`) | 1D magnetic-circuit oracle |
 

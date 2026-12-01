@@ -4,8 +4,9 @@ inner and outer temperatures, no source.
 
 Closed form (Incropera, Fundamentals of Heat and Mass Transfer, 6th ed., §3.3.1):
 T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i), heat flow through the wall (whole body of
-revolution, height H) Q = 2π·λ·H·(T_i − T_o)/ln(r_o/r_i), out of the inner face (+) and into
-the outer face (−). Volume-weighted region mean (weight 2π·r):
+revolution, height H) Q = 2π·λ·H·(T_i − T_o)/ln(r_o/r_i). Sign as in every F6 result (heat_w
+positive = leaving the domain): it enters at the hot inner face (−Q) and leaves at the outer
+face (+Q). Volume-weighted region mean (weight 2π·r):
 T̄ = ∫T·r dr / ∫r dr, with ∫ln(r/r_i)·r dr = r²/2·ln(r/r_i) − r²/4; checked against a
 scipy quad of the profile. No Jouleon.
 
@@ -47,7 +48,7 @@ def compute(inp: dict) -> dict:
     q = 2 * math.pi * lam * height * (t_i - t_o) / ln
     return {"points": [{"t_c": t_of(p[0])} for p in inp["points"]],
             "region_mean_t_c": [{"t_c": mean}],
-            "boundaries": [{"name": "inner", "heat_w": q}, {"name": "outer", "heat_w": -q}]}
+            "boundaries": [{"name": "inner", "heat_w": -q}, {"name": "outer", "heat_w": q}]}
 
 
 if __name__ == "__main__":
