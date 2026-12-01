@@ -41,7 +41,7 @@ gantt
     section Ausbau
     2D-Feld Ausbau (F5/F6, Feldbilder)      :done, f56, 2026-12-01, 2026-12-01
     v1.2.0 2D-Feld ausgebaut                :milestone, m12, 2027-03-05, 0d
-    Phase 8 Ausbau                          :p8, 2027-03-29, 2027-05-28
+    Phase 8 Ausbau (Umsetzung)              :active, p8, 2026-12-01, 2026-12-02
     v2.0.0 Ausbau                           :milestone, m20, 2027-05-28, 0d
 ```
 
@@ -65,7 +65,8 @@ nach v2.0.0.
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
 | **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (Umsetzung ✅ 01.12. mit Issues #180–#187: F5 mit Kopplung an den Transient-Solver, F6 mit σ(T)-Kopplung, Geometrie-Editor, Gmsh-Import; Release Notes `docs/releases/v1.2.0.md`) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
 | **Windows-Signierung und Microsoft Store** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | Windows-Pakete signieren (Code-Signing-Zertifikat oder Signierung durch den Store), MSIX-Paket, Eintrag im Microsoft Partner Center (Store-Texte, Datenschutz-URL, Altersfreigabe), Release-Lauf erzeugt das Store-Paket; Versionsnummer wird beim Start festgelegt | App im Microsoft Store veröffentlicht, Installer ohne SmartScreen-Warnung |
-| **v2.0.0 – Ausbau** | 28.05.2027 | Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, optional Web-Demo (WASM) | laufend; Termin ist ein Richtwert |
+| **v2.0.0 – Ausbau** | 28.05.2027 (Umsetzung ab 01.12.2026, Issues #191–#202) | Phase 8: grafischer Schaltplan-Editor auf dem MNA-Netzlistenmodell (#196, #199), Magnetik-Designer mit Kern, Wicklung, Luftspalt, Steinmetz/iGSE, Dowell und R_ac/L aus dem 2D-Feld (#192), Lastprofile Modus 4 als thermische Langzeitsimulation mit Rainflow-Zählung (#191), Optimierer mit Mehrparameter-Sweeps, Pareto-Front und Vorschlägen des Assistenten (#193), Projektformat v8 (#197), Werkzeuge für Assistent/MCP/CLI/Python (#198), App-Seiten (#200); Follow-ups aus #189: Sättigung in F5 (#194), axialsymmetrisches F5/F6, transientes F6, σ(T) pro Region (#195) | Neue Referenzfälle (Modus 4 gegen RC-Sprungantwort, Magnetik gegen Dowell, Optimierer gegen geschlossene Lösungen, Sättigung gegen 1D-Magnetkreis) aktiv, Physik-Review bestanden |
+| *v2.1.0 – Web-Demo (optional)* | kein Termin, Start nur auf Wunsch von Lukas | `jouleon-core` als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse); aus v2.0.0 abgetrennt (01.12.2026) | Demo läuft im Browser |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung
