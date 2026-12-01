@@ -113,6 +113,10 @@ and that the coupled optimum agrees with a dense sweep within one step).
 
 The buck of `buck-inductor.jouleon` with a design for its inductor: generic `example-ee-core`
 (A_e = 83 mm², l_e = 74 mm), `example-ferrite` (μ_r = 2000), N = 10, gap 1.33 mm with
-fringing, round wire 1.0 mm (1.1 mm insulated). L ≈ 11.2 µH from the reluctance model
-(`jouleon_io::evaluate_magnetics_design`; checked against the hand formula in
-`crates/jouleon-io/tests/v8.rs`).
+fringing, round wire 2.1 mm (2.2 mm insulated, 2 layers of 5 turns), so J_rms = 5.8 A/mm².
+L ≈ 11.2 µH from the reluctance model (`jouleon_io::evaluate_magnetics_design`; checked
+against the hand formula in `crates/jouleon-io/tests/v8.rs`); T ≈ 64.1 °C from McLyman's
+surface model. The stored loss balance (mode 1) models the same winding:
+R_dc,20 = ρ20·N·MLT/A_cu = 2.788 mΩ, the designer's Dowell model (2 layers,
+h = (√π/2)·d, η = 5·h/h_w), and R_th = 16.67 K/W = ΔT/P of the design point
+(`crates/jouleon-io/src/magnetics.rs` tests).
