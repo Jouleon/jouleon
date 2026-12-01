@@ -269,7 +269,21 @@ jobs:
   android:
     name: Android (aab, apk)
     runs-on: ubuntu-latest
+    env:
+      # llama.cpp per ABI in CMake Release (no debug info) keeps the build trees small.
+      LLAMA_LIB_PROFILE: Release
     steps:
+      # Three ABIs with llama.cpp, the AAB and the APK need more than the ~14 GB the runner
+      # leaves free (the v1.1.0 run died with "No space left on device"). Remove preinstalled
+      # SDKs this job does not use; the Android SDK stays.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/local/share/chromium /usr/lib/jvm
+          sudo docker image prune --all --force >/dev/null || true
+          df -h /
       - uses: actions/checkout@v4
       - name: Version
         id: version
@@ -333,7 +347,9 @@ jobs:
         working-directory: app
         run: |
           flutter build appbundle --release --build-number=${{ steps.version.outputs.code }}
+          df -h /
           flutter build apk --release --build-number=${{ steps.version.outputs.code }}
+          df -h /
       - name: Package and check
         run: |
           v=${{ steps.version.outputs.version }}
