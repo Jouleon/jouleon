@@ -62,7 +62,14 @@
       "issues": []
     },
     {
-      "title": "v1.2.0 – Apple-Apps fertig (macOS + iOS)",
+      "title": "v1.2.0 – 2D-Feld ausgebaut",
+      "due_on": "2027-03-05",
+      "state": "open",
+      "description": "Nächste Phase nach Android (Tausch mit den Apple-Apps, Lukas 01.12.2026): F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
+      "issues": []
+    },
+    {
+      "title": "v1.3.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",
       "description": "ON HOLD (Lukas, 01.12.2026): startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
@@ -73,13 +80,6 @@
       "due_on": null,
       "state": "open",
       "description": "ON HOLD (Lukas, 01.12.2026): startet nur Lukas manuell. Windows-Pakete signieren, MSIX, Eintrag im Microsoft Partner Center, Store-Paket im Release-Lauf. Fertig: App im Microsoft Store.",
-      "issues": []
-    },
-    {
-      "title": "v1.3.0 – 2D-Feld ausgebaut",
-      "due_on": "2027-03-26",
-      "state": "open",
-      "description": "F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
       "issues": []
     },
     {

@@ -342,7 +342,7 @@ einzubinden.
 | Plattform | Hinweis |
 |-----------|---------|
 | Windows / Linux | **Erste Zielplattform**, volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak |
-| macOS | Erst nach der fertigen Desktop-App (v1.2.0, zusammen mit iOS): DMG universal, signiert und notarisiert; bis dahin keine macOS-Jobs in CI und Release |
+| macOS | Erst nach der fertigen Desktop-App (v1.3.0, zusammen mit iOS): DMG universal, signiert und notarisiert; bis dahin keine macOS-Jobs in CI und Release |
 | Android | Flutter-Build, Rust-Kern als `.so` (cargo-ndk); große Simulationen im Hintergrund-Service; Modelle zum Nachladen |
 | iOS | Flutter-Build, Rust-Kern als statische Bibliothek/XCFramework; App-Store-Regeln: Modelle als On-Demand-Download, keine Code-Nachladung |
 | Web (optional) | `jouleon-core` als WASM, UI über Flutter Web, für eine Demo im Browser |

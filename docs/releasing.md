@@ -285,7 +285,7 @@ Local release builds can use the same key through `app/android/key.properties` (
 ## 7. Not covered yet
 
 - Windows code signing (section 5) and the Microsoft Store (planned 2027).
-- macOS (signed and notarised DMG) and iOS return with milestone v1.2.0; the workflow has no
+- macOS (signed and notarised DMG) and iOS return with milestone v1.3.0; the workflow has no
   Apple jobs until then.
 - Upload to Google Play is manual (Play Console); no Play Developer API in the workflow.
 - The Linux packages are not signed.

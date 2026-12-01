@@ -7,7 +7,7 @@
 #                                        (needs: rustup target add aarch64-linux-android and
 #                                        the Android NDK in $ANDROID_NDK or $ANDROID_HOME/ndk,
 #                                        because llama.cpp is built for Android since v1.1.0)
-#                                        iOS is paused until the Apple milestone (v1.2.0).
+#                                        iOS is paused until the Apple milestone (v1.3.0).
 #   scripts/check.sh --wasm              also type-check core/library for wasm32-unknown-unknown
 #                                        (needs: rustup target add wasm32-unknown-unknown)
 #   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
