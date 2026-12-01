@@ -7,9 +7,9 @@ Rückfragen loslegen kann. Je Meilenstein gibt es ein GitHub-Issue mit derselben
 
 | Meilenstein | Issue | Voraussetzung von Lukas |
 |---|---|---|
-| v2.3.0 – Web-Demo (optional) | siehe [roadmap.md](../roadmap.md) | Start-Freigabe; Hosting-Ort (GitHub Pages empfohlen) |
-| Windows-Signierung und Microsoft Store | siehe [roadmap.md](../roadmap.md) | Partner-Center-Konto; Entscheidung Store-Signierung oder eigenes Zertifikat |
-| v3.0.0 – Apple-Apps (macOS + iOS) | siehe [roadmap.md](../roadmap.md) | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
+| v2.3.0 – Web-Demo (optional) | #208 | Start-Freigabe; Hosting-Ort (GitHub Pages empfohlen) |
+| Windows-Signierung und Microsoft Store | #209 | Partner-Center-Konto; Entscheidung Store-Signierung oder eigenes Zertifikat |
+| v3.0.0 – Apple-Apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
 
 ---
 

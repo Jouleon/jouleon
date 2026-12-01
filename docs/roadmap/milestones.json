@@ -82,7 +82,9 @@
       "due_on": null,
       "state": "open",
       "description": "ON HOLD (Lukas, 01.12.2026): startet nur Lukas manuell. Windows-Pakete signieren, MSIX, Eintrag im Microsoft Partner Center, Store-Paket im Release-Lauf. Fertig: App im Microsoft Store.",
-      "issues": []
+      "issues": [
+        209
+      ]
     },
     {
       "title": "v2.0.0 – Ausbau",
@@ -106,18 +108,29 @@
       ]
     },
     {
-      "title": "v2.2.0 – Web-Demo (optional)",
+      "title": "v2.2.0 – Bauteile und Thermik für eigene Schaltungen",
+      "due_on": "2026-12-01",
+      "state": "closed",
+      "description": "Bibliotheksbauteile an Schaltplansymbolen (Projektformat v10), elektrothermische Kopplung, Parameter-Sweep und PDF-Bericht für eigene Schaltungen; Touch-Bedienung des Schaltplan-Editors auf Android; On-hold-Meilensteine vorbereitet (#208–#210).",
+      "issues": []
+    },
+    {
+      "title": "v2.3.0 – Web-Demo (optional)",
       "due_on": null,
       "state": "open",
-      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026); früher als v2.1.0 geplant.",
-      "issues": []
+      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026); Abnahmekriterien in docs/roadmap/on-hold.md.",
+      "issues": [
+        208
+      ]
     },
     {
       "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",
       "description": "ON HOLD (Lukas, 01.12.2026): ganz am Schluss nach v2.0.0, startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
-      "issues": []
+      "issues": [
+        210
+      ]
     }
   ]
 }
