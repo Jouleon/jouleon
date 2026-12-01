@@ -1,22 +1,24 @@
-# Jouleon project format (`.jouleon`), version 7
+# Jouleon project format (`.jouleon`), version 8
 
-Version 7 is the project format of Jouleon 1.x. This document describes every field and its
+Version 8 is the project format of Jouleon 2.x; version 7 was the format of Jouleon 1.x. Version 8
+adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)). This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
 in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 ## Compatibility promise
 
-1. **Every Jouleon 1.x reads every older file.** Files of versions 1 to 7 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 8 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 7); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 8); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
-   is an error: a `components` section in a file older than version 7, and
+   is an error: a `components` section in a file older than version 7, a `load_profile`, `optimizer` or
+   `study.inductor.design` section in a file older than version 8, and
    `Project::from_json` of a file that embeds components (use `ProjectDocument::from_json`).
 4. **Lossless and byte-stable.** Reading a file written by Jouleon and writing it again gives
    the same text, byte for byte (canonical writer: 2-space indentation, fixed key order,
@@ -233,6 +235,25 @@ library"), so a project component never shadows a built-in one and the lookup or
 to decide. An id that neither knows is an error when the project is evaluated. Magnetic core
 materials (`inductor.core.material`) are resolved in the built-in library only.
 
+## Version 8 additions (Jouleon 2.x)
+
+All three are optional and written only when present, after `simulation` and before
+`components`. Field-by-field description with units: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-8-current-jouleon-2x).
+
+- **`load_profile`** (simulation mode 4): channels named after project parameters
+  (`load_current` A, `switching_frequency` Hz, `ambient_temperature` °C, …), strictly increasing
+  `time` in s, one row of SI values per time, `step` or `linear` interpolation, repeat count,
+  optional step limit `h_max` (s) and heat-sink capacity `c_sink` (J/K). CSV import/export with
+  the header `time [s];load_current [A];…`.
+- **`optimizer`**: parameters with bounds, objective (`total_loss`, `efficiency`,
+  `max_junction_temperature`), optional constraints `t_j_max` (°C) and `b_peak_max` (T), method
+  and tolerances.
+- **`study.inductor.design`**: magnetics designer inputs (library core id, air gap in m,
+  fringing on/off, conductor round/foil/litz in m, layers, porosity, ρ20 in Ω·m, μ_r, B_sat(T)).
+
+Schematics drawn in the app are not part of the project file; they are saved as separate
+`*.jsch.json` files (own `format_version` 1, `jouleon_io::schematic`).
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -246,8 +267,9 @@ when the user saves.
 | 4 → 5 | `simulation` belongs to the project; a buck study gets no inductor (version 5 adds `study.inductor`) |
 | 5 → 6 | Only the version (version 6 adds `operating_point.l` and `core.fit_range`); a version-5 buck point must have `i_ripple` and no `l` |
 | 6 → 7 | Only the version; no components (version 7 adds `components`) |
+| 7 → 8 | Only the version (version 8 adds `load_profile`, `optimizer` and `study.inductor.design`) |
 
-Golden files of every version: `crates/jouleon-io/tests/golden/v1.jouleon` to `v7.jouleon`
+Golden files of every version: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
 part), tested in `crates/jouleon-io/tests/golden.rs`. Example with an embedded part:
 [`examples/projects/user-component.jouleon`](../examples/projects/user-component.jouleon).
@@ -261,5 +283,7 @@ part), tested in `crates/jouleon-io/tests/golden.rs`. Example with an embedded p
 - `resolve_component(&components, id)`, `ProjectDocument::resolve_component`,
   `ProjectDocument::resolve_parts`: the lookup above, returning the record and its origin
   (`project` or `builtin`).
+- `evaluate_mission`, `optimize` / `sweep`, `evaluate_magnetics_design` /
+  `propose_magnetics_design`, `parse_load_profile_csv`, `set_parameter`: the 2.x studies.
 - `evaluate_document` (and `…_with_waveforms`, `…_with_waveforms_observed`): evaluation with
   the embedded components. `evaluate(&Project)` resolves in the built-in library only.
