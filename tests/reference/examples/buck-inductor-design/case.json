@@ -55,14 +55,18 @@
             "material": "example-ferrite"
           },
           "winding": {
-            "r_dc_20": 0.0123,
+            "r_dc_20": 0.0027876071039631372,
             "alpha_t": 0.00393,
             "ac_factor": {
-              "type": "none"
+              "type": "dowell",
+              "layers": 2,
+              "thickness": 0.0018610765434507917,
+              "porosity": 0.4652691358626979,
+              "rho_20": 1.724137931034483e-08
             }
           },
           "thermal": {
-            "r_th": 15.0,
+            "r_th": 16.67,
             "reference": "ambient"
           },
           "design": {
@@ -71,8 +75,8 @@
             "fringing": true,
             "conductor": {
               "type": "round",
-              "d": 0.001,
-              "d_outer": 0.0011
+              "d": 0.0021,
+              "d_outer": 0.0022
             }
           }
         }
@@ -130,22 +134,22 @@
     },
     {
       "path": "/inductor/p_winding_w",
-      "value": 7.521951762468139,
+      "value": 1.4182994538874043,
       "rel_tol": 1e-06
     },
     {
       "path": "/inductor/t_winding_c",
-      "value": 153.27550681143225,
+      "value": 64.13896258573081,
       "rel_tol": 1e-06
     },
     {
       "path": "/total_loss_w",
-      "value": 16.937000071788457,
+      "value": 10.83334776320772,
       "rel_tol": 1e-06
     },
     {
       "path": "/efficiency",
-      "value": 0.9340811169000328,
+      "value": 0.9568105761860873,
       "rel_tol": 1e-06
     }
   ],

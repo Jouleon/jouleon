@@ -153,6 +153,9 @@ def buck(p: dict) -> dict:
             ind_out = _inductor_ac_none(ind, op, t_a)
         else:
             ind["core"] = EXAMPLE_FERRITE
+            if "l" not in ind:
+                # l is informational and optional; the buck ripple fixes it: ΔI = (V_in − V_out)·D/(L·f_sw).
+                ind["l"] = (op["v_in"] - op["v_out"]) * (op["v_out"] / op["v_in"]) / (op["i_ripple"] * op["f_sw"])
             d_i_l = (op["v_in"] - op["v_out"]) * (op["v_out"] / op["v_in"]) / (ind["l"] * op["f_sw"])
             assert abs(d_i_l / op["i_ripple"] - 1) < 1e-12  # l is informational; keep it consistent
             m3 = _load("transient/buck-mode3-inductor-ccm/oracle.py", "m3_oracle")

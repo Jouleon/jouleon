@@ -123,8 +123,17 @@ def dowell_closed(delta: float, m: int) -> float:
     """Dowell factor F_R = φ1(Δ) + (2/3)(m² − 1)·φ2(Δ),
     φ1 = Δ(sinh 2Δ + sin 2Δ)/(cosh 2Δ − cos 2Δ), φ2 = Δ(sinh Δ − sin Δ)/(cosh Δ + cos Δ)."""
     d = delta
-    phi1 = d * (math.sinh(2 * d) + math.sin(2 * d)) / (math.cosh(2 * d) - math.cos(2 * d))
-    phi2 = d * (math.sinh(d) - math.sin(d)) / (math.cosh(d) + math.cos(d))
+
+    def sech(x: float) -> float:
+        # 1/cosh without overflow for large x (1/cosh(x) = 2·e^(−x)/(1 + e^(−2x))).
+        e = math.exp(-x)
+        return 2.0 * e / (1.0 + e * e)
+
+    # Same ratios with numerator and denominator divided by cosh, so large Δ (high
+    # harmonics of a thick winding) does not overflow: sinh/cosh = tanh.
+    s2, s1 = sech(2 * d), sech(d)
+    phi1 = d * (math.tanh(2 * d) + math.sin(2 * d) * s2) / (1.0 - math.cos(2 * d) * s2)
+    phi2 = d * (math.tanh(d) - math.sin(d) * s1) / (1.0 + math.cos(d) * s1)
     return phi1 + 2.0 / 3.0 * (m * m - 1) * phi2
 
 
