@@ -1,6 +1,6 @@
 # Asynchronous boost (boost diode) in DCM
 
-Status **`pending`** until V23-CORE-02 (#234) and V23-AI-01: proposed tool `boost_losses` with
+Status **`active`** (V23-AI-01; was pending) until V23-CORE-02 (#234) and V23-AI-01: proposed tool `boost_losses` with
 the inductance `l` (H) instead of `i_ripple` (as `buck_losses` accepts `l`, see
 `topology/buck-ripple-from-l`), and the rectifier as a diode `high_side_diode`
 `{v_f0, r_f}`. The stub `BoostOperatingPoint` has `i_ripple` only; a DCM model needs L (or the

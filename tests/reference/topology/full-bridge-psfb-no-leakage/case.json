@@ -2,7 +2,7 @@
   "id": "topology/full-bridge-psfb-no-leakage",
   "description": "Phase-shifted full bridge 400 V → 48 V, 20 A, n = 4, ΔI = 4 A, 100 kHz with L_lk → 0: D = n·V_out/V_in = 0.48 (no duty loss); the primary current is ±i_Lo/n at all times (it circulates while freewheeling), so every primary switch has I_rms = √((I_out² + ΔI²/12)/2)/n; leading leg switches at I_pk/n = 5.5 A, lagging leg at I_v/n = 4.5 A; full-bridge diode rectifier, I_avg = I_out/2. Pending until V23-CORE-04 and V23-AI-01 (proposed tool full_bridge_losses).",
   "source": "ideal piecewise-linear model, derivation in README.md (Mohan/Undeland/Robbins ch. 10; Sabate et al., APEC 1990); oracle tests/oracle/v23_full_bridge.py (interval equations + brute-force circuit simulation)",
-  "status": "pending",
+  "status": "active",
   "tool": "full_bridge_losses",
   "input": {
     "v_in": 400.0,

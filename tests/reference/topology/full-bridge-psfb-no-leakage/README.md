@@ -1,6 +1,6 @@
 # Phase-shifted full bridge without leakage inductance
 
-Status **`pending`** until V23-CORE-04 (#236) and V23-AI-01: proposed tool `full_bridge_losses`,
+Status **`active`** (V23-AI-01; was pending) until V23-CORE-04 (#236) and V23-AI-01: proposed tool `full_bridge_losses`,
 interface in [`../README.md`](../README.md). Oracle:
 [`tests/oracle/v23_full_bridge.py`](../../../oracle/v23_full_bridge.py).
 
