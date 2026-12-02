@@ -7,8 +7,8 @@ models existed (V23-CORE-02 … V23-CORE-06). The status column is the one of `c
 (physics review V23-VER-02 part 2): the boost, DAB, PSFB, flyback and push-pull cases run
 through their tools (V23-AI-01); the resonant cases wait for the tools `cllc_losses`,
 `bidirectional_cll_losses` and the `periodic_steady_state` templates `cllc` and
-`bidirectional_cll`; `full-bridge-psfb-duty-loss` waits for an exact interval solution of the
-PSFB model (the mode-1 model is first order in L_lk/(n²·L_o), see its README).
+`bidirectional_cll`; `full-bridge-psfb-duty-loss` is active since the PSFB model solves its
+interval equations exactly (V23-CORE-08).
 
 ## V2.3 cases
 
@@ -22,7 +22,7 @@ PSFB model (the mode-1 model is first order in L_lk/(n²·L_o), see its README).
 | `dab-sps-reverse-power` | active | `dab_losses` | φ < 0: power flows back (P = −7500 W), signs of all averages flip |
 | `dab-sps-zvs-boundary` | active | `dab_losses` | φ = (π/2)(1 − d) = π/8 exactly: the secondary commutates 0 A, switching loss 0 for any E ∝ I model |
 | `full-bridge-psfb-no-leakage` | active | `full_bridge_losses` | PSFB with L_lk = 0: D = n·V_out/V_in, circulating current, leading/lagging switch currents |
-| `full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB with L_lk = 5 µH: exact duty loss, lagging-leg ZVS energy |
+| `full-bridge-psfb-duty-loss` | active | `full_bridge_losses` | PSFB with L_lk = 5 µH: exact duty loss, lagging-leg ZVS energy |
 | `full-bridge-psfb-duty-loss-zero-ripple` | active | `full_bridge_losses` | ΔI = 0: ΔD = 4·f·L_lk·I_out/(n·V_in) exact, commutation ramp in the RMS values, rectifier overlap, I_in = P/V_in (own `oracle.py`) |
 | `flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), magnetizing ripple, switch and rectifier currents |
 | `flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, triangular currents |
