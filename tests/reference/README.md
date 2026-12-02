@@ -39,23 +39,23 @@ Owner: the `physics-verifier` role.
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
 | `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
-| `topology/boost-ccm-sync` | pending | `boost_losses` | synchronous boost CCM: D = 0.75, triangle RMS, signed switching currents (V23-VER-02) |
-| `topology/boost-forced-ccm-zvs` | pending | `boost_losses` | valley −1 A: low-side ZVS turn-on, high side hard turn-off |
-| `topology/boost-dcm-diode-verifier` | pending | `boost_losses` | DCM with boost diode: D = √(K·M(M − 1)) = 0.53033 (input `l`) |
-| `topology/dab-sps-matched` | pending | `dab_losses` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL) = 7407.4 W, both bridges ZVS |
-| `topology/dab-sps-light-load-zvs-loss` | pending | `dab_losses` | d = 0.75 at φ = π/12: secondary turns on hard at +5.56 A |
-| `topology/dab-sps-reverse-power` | pending | `dab_losses` | φ = −π/4: P = −7500 W, signs flip |
-| `topology/full-bridge-psfb-no-leakage` | pending | `full_bridge_losses` | PSFB, L_lk = 0: D = nV_out/V_in, circulating current, leading/lagging leg currents |
-| `topology/full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy |
-| `topology/flyback-ccm` | pending | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
-| `topology/flyback-dcm` | pending | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
-| `topology/flyback-dcm-rcd-clamp` | pending | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
-| `topology/push-pull-diode` | pending | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
-| `topology/push-pull-sync` | pending | `push_pull_losses` | synchronous rectifier, negative drain → source current |
+| `topology/boost-ccm-sync` | active | `boost_losses` | synchronous boost CCM: D = 0.75, triangle RMS, signed switching currents (V23-VER-02) |
+| `topology/boost-forced-ccm-zvs` | active | `boost_losses` | valley −1 A: low-side ZVS turn-on, high side hard turn-off |
+| `topology/boost-dcm-diode-verifier` | active | `boost_losses` | DCM with boost diode: D = √(K·M(M − 1)) = 0.53033 (input `l`) |
+| `topology/dab-sps-matched` | active | `dab_losses` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL) = 7407.4 W, both bridges ZVS |
+| `topology/dab-sps-light-load-zvs-loss` | active | `dab_losses` | d = 0.75 at φ = π/12: secondary turns on hard at +5.56 A |
+| `topology/dab-sps-reverse-power` | active | `dab_losses` | φ = −π/4: P = −7500 W, signs flip |
+| `topology/full-bridge-psfb-no-leakage` | active | `full_bridge_losses` | PSFB, L_lk = 0: D = nV_out/V_in, circulating current, leading/lagging leg currents |
+| `topology/full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy (pending: the core model differs from the exact solution by about 2e-4 in the duty, tolerance 1e-6) |
+| `topology/flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
+| `topology/flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
+| `topology/flyback-dcm-rcd-clamp` | active | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
+| `topology/push-pull-diode` | active | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
+| `topology/push-pull-sync` | active | `push_pull_losses` | synchronous rectifier, negative drain → source current |
 | `topology/bidirectional-cll-fha` | pending | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W |
 | `topology/bidirectional-cll-time-domain` | pending | `periodic_steady_state` | exact ideal CLL at the same point: 1421.5 W, ZVS at −5.72 A |
 | `topology/bidirectional-cll-time-domain-po` | pending | `periodic_steady_state` | exact CLL at 450 V → 48 V, 127 kHz (PO mode, no FHA solution): 1683.0 W |
-| `topology/cllc-fha` | pending | `cllc_losses` | CLLC template tank, FHA: 2986.4 W |
+| `topology/cllc-fha` | pending | `cllc_losses` (no tool yet) | CLLC template tank, FHA: 2986.4 W |
 | `topology/cllc-fha-n2` | pending | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
 | `topology/cllc-time-domain` | pending | `periodic_steady_state` | exact ideal CLLC: 1721.5 W |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
