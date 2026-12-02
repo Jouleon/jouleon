@@ -14,8 +14,9 @@ existing=$(gh api --paginate "repos/$GH_REPO/milestones?state=all&per_page=100" 
 
 jq -c '.milestones[]' "$file" | while read -r m; do
   title=$(jq -r '.title' <<<"$m")
-  # Noon UTC so the due date shows the same day in every time zone.
-  body=$(jq -c '{title, description, state, due_on: (if .due_on then .due_on + "T12:00:00Z" else null end)}' <<<"$m")
+  # Noon UTC so the due date shows the same day in every time zone. A milestone without a date
+  # (e.g. an on-hold one) leaves `due_on` out: the API refuses `null` there (HTTP 422).
+  body=$(jq -c '{title, description, state} + (if .due_on then {due_on: (.due_on + "T12:00:00Z")} else {} end)' <<<"$m")
   number=$(jq -r --arg t "$title" '.[] | select(.title == $t) | .number' <<<"$existing" | head -n1)
   if [[ -n "$number" ]]; then
     gh api -X PATCH "repos/$GH_REPO/milestones/$number" --input - <<<"$body" >/dev/null

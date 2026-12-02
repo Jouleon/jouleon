@@ -1,7 +1,10 @@
-# Jouleon project format (`.jouleon`), version 8
+# Jouleon project format (`.jouleon`), version 10
 
-Version 8 is the project format of Jouleon 2.x; version 7 was the format of Jouleon 1.x. Version 8
-adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)). This document describes every field and its
+Version 10 is the project format of Jouleon 2.2; version 7 was the format of Jouleon 1.x.
+Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
+version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
+thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)).
+The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
 in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
@@ -46,7 +49,7 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `7` |
+| `format_version` | integer | – | yes | `10` (files of versions 1 to 9 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -238,7 +241,7 @@ materials (`inductor.core.material`) are resolved in the built-in library only.
 ## Version 8 additions (Jouleon 2.x)
 
 All three are optional and written only when present, after `simulation` and before
-`components`. Field-by-field description with units: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-8-current-jouleon-2x).
+`components`. Field-by-field description with units: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-8-jouleon-20).
 
 - **`load_profile`** (simulation mode 4): channels named after project parameters
   (`load_current` A, `switching_frequency` Hz, `ambient_temperature` °C, …), strictly increasing
@@ -251,8 +254,24 @@ All three are optional and written only when present, after `simulation` and bef
 - **`study.inductor.design`**: magnetics designer inputs (library core id, air gap in m,
   fringing on/off, conductor round/foil/litz in m, layers, porosity, ρ20 in Ω·m, μ_r, B_sat(T)).
 
-Schematics drawn in the app are not part of the project file; they are saved as separate
-`*.jsch.json` files (own `format_version` 1, `jouleon_io::schematic`).
+Schematics drawn in the app can also be saved as separate `*.jsch.json` files (own
+`format_version` 1, `jouleon_io::schematic`); since version 9 a project can embed one as its
+study (next section).
+
+## Version 9 and 10 additions (Jouleon 2.1 and 2.2)
+
+Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-10-current-jouleon-22).
+
+- **Version 9: `study.type = "circuit"`** (own circuit). `study.schematic` holds the data of a
+  `*.jsch.json` file without its own version; the optional `study.analysis` sets the mode
+  (`transient`, `periodic_shooting`, `periodic_brute_force`), `t_stop` (s), `h_max` (s),
+  `period` (s) and `dc_start`.
+- **Version 10: parts, thermal coupling and sweep for the circuit study.** A diode, MOSFET or
+  IGBT symbol may name an entry of `parts` (`symbol.part`); such parts need a `thermal.devices`
+  entry. Optional `study.junction_temperature` (°C) fixes T_j for every part; without it the
+  junction temperatures come from the electro-thermal fixed point. Optional `study.sweep`
+  (`symbol`, `parameter`, 1 to 200 `values` in the parameter's SI unit) runs the study once per
+  value.
 
 ## Migration chain
 
@@ -268,10 +287,13 @@ when the user saves.
 | 5 → 6 | Only the version (version 6 adds `operating_point.l` and `core.fit_range`); a version-5 buck point must have `i_ripple` and no `l` |
 | 6 → 7 | Only the version; no components (version 7 adds `components`) |
 | 7 → 8 | Only the version (version 8 adds `load_profile`, `optimizer` and `study.inductor.design`) |
+| 8 → 9 | Only the version (version 9 adds the `circuit` study) |
+| 9 → 10 | Only the version (version 10 adds `symbol.part`, `study.junction_temperature` and `study.sweep`); a file of version 1 to 9 that uses one of these keys is an error |
 
-Golden files of every version: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
+Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
-part), tested in `crates/jouleon-io/tests/golden.rs`. Example with an embedded part:
+part), tested in `crates/jouleon-io/tests/golden.rs`; versions 9 and 10 are covered by
+`crates/jouleon-io/tests/v9.rs` and `v10.rs`. Example with an embedded part:
 [`examples/projects/user-component.jouleon`](../examples/projects/user-component.jouleon).
 
 ## Rust API (`jouleon-io`)

@@ -43,6 +43,8 @@ gantt
     v1.2.0 2D-Feld ausgebaut                :milestone, m12, 2027-03-05, 0d
     Phase 8 Ausbau (Umsetzung)              :done, p8, 2026-12-01, 2026-12-01
     v2.0.0 Ausbau                           :milestone, m20, 2027-05-28, 0d
+    v2.1.0 Schaltplan im Projekt            :milestone, done, m21, 2026-12-01, 0d
+    v2.2.0 Bauteile und Thermik             :milestone, done, m22, 2026-12-01, 0d
 ```
 
 **On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
@@ -60,7 +62,7 @@ nach v2.0.0.
 | **v0.2.0-alpha – Phase 4/5 abrunden** | 06.12.2026 ✅ (29.11.) | Nacharbeit aus #132; Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus `jouleon-fem2d` in Verlust- und Thermomodell, FEM-Werkzeuge im App-Projekt | Alle Phase-4/5-Issues geschlossen, Referenzfälle aktiv |
 | **v0.3.0-beta – Desktop-Beta** | 13.12.2026 (Umsetzung ✅ 29.11., Praxistest offen) | Designfragen aus #100, Praxistest durch Lukas, Bugfixes, Installer (MSI, AppImage), Hilfe/Onboarding in der App, erste Messdaten-Validierung (falls Daten vorhanden) | Lukas kann ein reales Projekt ohne CLI durchrechnen |
 | **v0.4.0-beta – Lokale KI** | 23.12.2026 (Umsetzung ✅ 30.11., Modell-Test offen) | Phase 6: llama.cpp-Assistent über `jouleon-ai`-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in (Issues #158–#163; Release Notes `docs/releases/v0.4.0-beta.md`) | Assistent beantwortet die Beispiel-Prompts lokal, App läuft auch ohne Modell |
-| **v1.0.0 – Desktop-App fertig** | 15.01.2027 (Umsetzung ✅ 30.11., Release-Lauf grün; Praxistest offen) | Windows und Linux; Windows unsigniert (Signierung/Microsoft Store später, Entscheidung Lukas 30.11.2026); stabiles Projektformat, Benutzer-Doku (`docs/user/`), Release-Prozess erprobt (`docs/releasing.md`, Release Notes `docs/releases/v1.0.0.md`); macOS folgt mit v1.2.0 | Installer für Windows und Linux im Release-Lauf getestet, keine offenen `bug`-Issues mit Priorität hoch |
+| **v1.0.0 – Desktop-App fertig** | 15.01.2027 (Umsetzung ✅ 30.11., Release-Lauf grün; Praxistest offen) | Windows und Linux; Windows unsigniert (Signierung/Microsoft Store später, Entscheidung Lukas 30.11.2026); stabiles Projektformat, Benutzer-Doku (`docs/user/`), Release-Prozess erprobt (`docs/releasing.md`, Release Notes `docs/releases/v1.0.0.md`); macOS und iOS folgen mit v3.0.0 (on hold) | Installer für Windows und Linux im Release-Lauf getestet, keine offenen `bug`-Issues mit Priorität hoch |
 | **v1.1.0 – Android-App fertig** | 05.02.2027 (Umsetzung ✅ 30.11. mit Issues #175–#177: Mobile-Layout, Android-Dateidialog, Hintergrunddienst, lokale KI auf dem Gerät, AAB/APK im Release-Lauf, Store-Texte in `docs/store/android/`; offen: Play-Konto, Upload-Schlüssel, 12 Tester durch Lukas) | Phase 7 Android: Mobile-UI (Modus 1, Ergebnisse, Assistent), Hintergrund-Rechnung, AAB-Build in CI, Play-Console-Eintrag | Signiertes AAB im geschlossenen Play-Store-Test |
 | *Android öffentlich im Play Store* | ca. 19.02.2027 | 14 Tage geschlossener Test mit mindestens 12 Testern (Pflicht für private Entwicklerkonten), danach Review | App im Play Store sichtbar |
 | **v1.2.0 – 2D-Feld ausgebaut** | 05.03.2027 (Umsetzung ✅ 01.12. mit Issues #180–#187: F5 mit Kopplung an den Transient-Solver, F6 mit σ(T)-Kopplung, Geometrie-Editor, Gmsh-Import; Release Notes `docs/releases/v1.2.0.md`) | F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, freie Geometrie-Eingabe (einfach), Gmsh-Import optional | Neue Referenzfälle F5/F6 aktiv |
