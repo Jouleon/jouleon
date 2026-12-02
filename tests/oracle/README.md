@@ -70,6 +70,7 @@ you add or change a case.
 | `v23_common.py` | Helpers of the V2.3 oracles (NumPy only): piecewise-linear mean/RMS, sampled quadrature, `assert_close`, matrix exponential, a piecewise-LTI event integrator with Newton shooting on the half-wave symmetry, `check_cases` |
 | `v23_resonant_lib.py` | FHA and exact time-domain models of the CLL/LLC and CLLC converters |
 | `v23_boost.py`, `v23_dab.py`, `v23_full_bridge.py`, `v23_flyback.py`, `v23_push_pull.py`, `v23_resonant.py` | Oracles of the V2.3 topology cases (`tests/reference/topology/README.md`): closed form plus a simulated waveform or exact time-domain route each |
+| `v23_resonant_switching.py` | Switched current of the resonant converters in mode 1 (V23-CORE-08): FHA tank current at the switching instant against the exact circuit and the magnetizing peak at three points (no case; checks the deviations stated in `topology/resonant.rs`) |
 | `v23_transformer.py` | Oracle of the `transformer/*` cases: eigen solution or phasors, RK4 and matrix-exponential cross-checks, trapezoidal error budget at the case's `dt_max` |
 
 ## Where an oracle lives

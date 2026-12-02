@@ -119,8 +119,8 @@ impl BidirectionalCllOperatingPoint {
 
     /// Mode-1 losses of the [`RESONANT_SWITCHES`](super::RESONANT_SWITCHES) switches (`switches` in position order) at
     /// junction temperatures `t_j` (°C, one per switch): conduction I_rms²·R_DS(on)(T_j),
-    /// turn-off of the driving bridge at the magnetizing-current peak (module docs of
-    /// [`super::resonant`]).
+    /// switching of the driving bridge at the FHA tank current of the switching instants
+    /// (module docs of [`super::resonant`]).
     ///
     /// # Errors
     ///
