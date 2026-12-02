@@ -1,8 +1,8 @@
 {
   "id": "topology/flyback-dcm-rcd-clamp",
-  "description": "Flyback 48 V → 12 V, 0.5 A, DCM with L_lk = 1 µH and an RCD clamp at V_cl = 60 V (drain peak V_in + V_cl): P_out·T = ½L_m·I_pk² − ½L_lk·I_pk²·n·V_out/(V_cl − n·V_out), I_pk = V_in·D·T/(L_m + L_lk) = 1.099115 A, D = 0.231272, clamp loss f·½L_lk·I_pk²·V_cl/(V_cl − n·V_out) = 0.100671 W. Pending until V23-CORE-05 and V23-AI-01 (proposed tool flyback_losses).",
+  "description": "Flyback 48 V → 12 V, 0.5 A, DCM with L_lk = 1 µH and an RCD clamp at V_cl = 60 V (drain peak V_in + V_cl): P_out·T = ½L_m·I_pk² − ½L_lk·I_pk²·n·V_out/(V_cl − n·V_out), I_pk = V_in·D·T/(L_m + L_lk) = 1.099115 A, D = 0.231272, clamp loss f·½L_lk·I_pk²·V_cl/(V_cl − n·V_out) = 0.100671 W.",
   "source": "closed form (Erickson & Maksimović, 3rd ed., ch. 6; RCD clamp energy balance), derivation in README.md; oracle tests/oracle/v23_flyback.py (closed form + simulated currents, duty by bisection on I_out)",
-  "status": "pending",
+  "status": "active",
   "tool": "flyback_losses",
   "input": {
     "v_in": 48.0,
