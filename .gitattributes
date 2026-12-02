@@ -1,2 +1,4 @@
 # Project files are compared byte for byte in tests (jouleon-io golden tests); keep LF on Windows.
 *.jouleon text eol=lf
+# CLI golden files are compared byte for byte with the CLI output (LF); keep LF on Windows.
+crates/jouleon-cli/tests/golden/* text eol=lf
