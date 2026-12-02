@@ -31,6 +31,8 @@ Owner: the `physics-verifier` role.
 | `topology/buck-forced-ccm-zvs` | active | `buck_losses` | negative valley current: ZVS turn-on, RMS with ΔI > 2I |
 | `topology/buck-shared-heatsink` | active | `buck_thermal` | both switches on one heat sink: T_s = T_a + R_sa·ΣP, T_j per branch; P_out, efficiency |
 | `topology/buck-runaway` | active | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
+| `topology/boost-12v-48v-5a-sync` | active | `evaluate_project` | synchronous boost, CCM: D = 0.75, I_L,rms² = I_L² + ΔI²/12, hard Q at V_out, rectifier ZVS (V23-CORE-02) |
+| `topology/boost-dcm-diode` | active | `evaluate_project` | diode boost in DCM: D from M = (1 + √(1 + 4D²/K))/2, Q turn-off at i_pk, no recovery (V23-CORE-02) |
 | `topology/half-bridge-dcdc-d05` | active | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
 | `topology/half-bridge-dcdc-reverse` | active | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
