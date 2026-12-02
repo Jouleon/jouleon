@@ -813,8 +813,25 @@ fn magnetics_summary(r: &serde_json::Value) -> String {
     s
 }
 
+/// Stack size of the thread that runs the command (bytes). The command dispatch has one large
+/// frame in debug builds (every subcommand's locals); Windows' 1 MiB main-thread stack
+/// overflows there, so the work runs on a thread with an explicit stack.
+const MAIN_STACK_BYTES: usize = 64 * 1024 * 1024;
+
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
-    match Cli::parse().command {
+    let cli = Cli::parse();
+    let worker = std::thread::Builder::new()
+        .name("jouleon".into())
+        .stack_size(MAIN_STACK_BYTES)
+        .spawn(move || run(cli).map_err(|e| e.to_string()))?;
+    match worker.join() {
+        Ok(r) => r.map_err(Into::into),
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match cli.command {
         Command::Components => {
             for s in jouleon_library::builtin() {
                 println!("{:<20} {:<12} {}", s.id, s.technology, s.description);
