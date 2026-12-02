@@ -2,7 +2,7 @@
   "id": "topology/dab-sps-light-load-zvs-loss",
   "description": "DAB 800 V / 300 V (d = 0.75), φ = π/12, otherwise as the defaults: P = 3055.56 W; the primary keeps ZVS (i(0) = −12.5 A) but the secondary bridge switches hard: i_L = −2.78 A when it steps up, i.e. d < 1 − 2|φ|/π. Pending until V23-CORE-03 and V23-AI-01 (proposed tool dab_losses).",
   "source": "closed form (Kheraluwala et al., IEEE TIA 28(6), 1992; switching currents as Krismer, ETH diss. 2010, ch. 2), derivation in README.md; oracle tests/oracle/v23_dab.py (closed form + integrated square-wave inductor voltage)",
-  "status": "pending",
+  "status": "active",
   "tool": "dab_losses",
   "input": {
     "v_in": 800.0,

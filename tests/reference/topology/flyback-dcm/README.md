@@ -1,6 +1,6 @@
 # Flyback in DCM
 
-Status **`pending`** until V23-CORE-05 (#237) and V23-AI-01 (proposed tool `flyback_losses`,
+Status **`active`** (V23-AI-01; was pending) until V23-CORE-05 (#237) and V23-AI-01 (proposed tool `flyback_losses`,
 [`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_flyback.py`](../../../oracle/v23_flyback.py).
 
 ## Expected tool call

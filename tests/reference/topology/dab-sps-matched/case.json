@@ -2,7 +2,7 @@
   "id": "topology/dab-sps-matched",
   "description": "Dual active bridge, single phase shift, template defaults: 800 V / 400 V, n = N_p/N_s = 2 (d = n·V_2/V_1 = 1), L_s = 60 µH, φ = π/6, 100 kHz. P = n·V_1·V_2·φ(π − |φ|)/(2π²·f·L) = 7407.41 W; trapezoidal current ±11.11 A, both bridges ZVS (i_on < 0). Pending until V23-CORE-03 and V23-AI-01 (proposed tool dab_losses).",
   "source": "closed form (Kheraluwala et al., IEEE TIA 28(6), 1992; switching currents as Krismer, ETH diss. 2010, ch. 2), derivation in README.md; oracle tests/oracle/v23_dab.py (closed form + integrated square-wave inductor voltage)",
-  "status": "pending",
+  "status": "active",
   "tool": "dab_losses",
   "input": {
     "v_in": 800.0,

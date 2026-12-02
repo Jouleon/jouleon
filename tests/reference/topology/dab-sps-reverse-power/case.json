@@ -2,7 +2,7 @@
   "id": "topology/dab-sps-reverse-power",
   "description": "DAB 800 V / 300 V, φ = −π/4 (secondary leads): power flows from V_2 to V_1, P = −7500 W; signed averages flip, both bridges keep ZVS (|φ| formulas). Pending until V23-CORE-03 and V23-AI-01 (proposed tool dab_losses).",
   "source": "closed form (Kheraluwala et al., IEEE TIA 28(6), 1992; switching currents as Krismer, ETH diss. 2010, ch. 2), derivation in README.md; oracle tests/oracle/v23_dab.py (closed form + integrated square-wave inductor voltage)",
-  "status": "pending",
+  "status": "active",
   "tool": "dab_losses",
   "input": {
     "v_in": 800.0,

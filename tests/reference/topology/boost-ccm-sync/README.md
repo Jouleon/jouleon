@@ -1,6 +1,6 @@
 # Synchronous boost in CCM (template defaults)
 
-Status **`pending`** until V23-CORE-02 (#234) and V23-AI-01: proposed tool `boost_losses`, see
+Status **`active`** (V23-AI-01; was pending) until V23-CORE-02 (#234) and V23-AI-01: proposed tool `boost_losses`, see
 [`../README.md`](../README.md) for the interface, sign conventions and the ZVS encoding.
 Oracle: [`tests/oracle/v23_boost.py`](../../../oracle/v23_boost.py).
 

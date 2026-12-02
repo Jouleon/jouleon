@@ -20,6 +20,107 @@ struct Cli {
     command: Command,
 }
 
+/// Inline example devices of the mode-1 topology subcommands (generic values, not a datasheet;
+/// the library parts are available through the tools).
+#[derive(clap::Args)]
+struct DeviceArgs {
+    /// MOSFET on-state resistance R_DS(on) at 25 °C in Ω (all MOSFETs).
+    #[arg(long, default_value_t = 0.01)]
+    r_ds_on: f64,
+    /// MOSFET turn-on energy at `--i-ref` and `--v-ref` in J.
+    #[arg(long, default_value_t = 0.0)]
+    e_on: f64,
+    /// MOSFET turn-off energy at `--i-ref` and `--v-ref` in J.
+    #[arg(long, default_value_t = 0.0)]
+    e_off: f64,
+    /// Test current of the switching energies in A.
+    #[arg(long, default_value_t = 50.0)]
+    i_ref: f64,
+    /// Test voltage of the switching energies in V.
+    #[arg(long, default_value_t = 400.0)]
+    v_ref: f64,
+    /// Rectifier diode threshold voltage V_F0 in V.
+    #[arg(long, default_value_t = 0.5)]
+    v_f0: f64,
+    /// Rectifier diode slope resistance r_F in Ω.
+    #[arg(long, default_value_t = 0.01)]
+    r_f: f64,
+    /// Junction temperature of every device in °C.
+    #[arg(long, default_value_t = 25.0)]
+    t_j: f64,
+}
+
+impl DeviceArgs {
+    fn mosfet(&self) -> serde_json::Value {
+        serde_json::json!({ "r_ds_on_25": self.r_ds_on, "e_on_ref": self.e_on,
+            "e_off_ref": self.e_off, "i_ref": self.i_ref, "v_ref": self.v_ref })
+    }
+    fn diode(&self) -> serde_json::Value {
+        serde_json::json!({ "v_f0": self.v_f0, "r_f": self.r_f })
+    }
+    /// `<role>_device` (synchronous) or `<role>_diode` into `args`.
+    fn rectifier(&self, args: &mut serde_json::Value, role: &str, sync: bool) {
+        if sync {
+            args[format!("{role}_device")] = self.mosfet();
+        } else {
+            args[format!("{role}_diode")] = self.diode();
+        }
+    }
+}
+
+/// Runs a loss tool and prints its summary (or the JSON result).
+fn run_topology(
+    title: &str,
+    tool: &str,
+    args: serde_json::Value,
+    json: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let r = jouleon_ai::tools::call(tool, &args)?;
+    if json {
+        println!("{r:#}");
+        return Ok(());
+    }
+    println!("{title}");
+    for (k, label) in [("mode", "mode"), ("duty", "duty")] {
+        if let Some(v) = r.get(k) {
+            println!("  {label}: {v}");
+        }
+    }
+    // Every object with conduction_w / switching_w is a switch position: one line each.
+    fn walk(path: &str, v: &serde_json::Value) {
+        if let Some(c) = v.get("conduction_w").and_then(|x| x.as_f64()) {
+            let s = v.get("switching_w").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            println!("  {path:<22} P_cond = {c:9.4} W  P_sw = {s:9.4} W");
+        } else if let Some(m) = v.as_object() {
+            for (k, x) in m {
+                if x.is_object() {
+                    let p = if path.is_empty() {
+                        k.clone()
+                    } else {
+                        format!("{path}/{k}")
+                    };
+                    walk(&p, x);
+                }
+            }
+        }
+    }
+    walk("", &r);
+    if let Some(c) = r.get("clamp_w").and_then(|x| x.as_f64()) {
+        println!("  clamp loss: {c:.4} W");
+    }
+    println!(
+        "  Total switch losses: {:.4} W",
+        r["total_w"].as_f64().unwrap_or(f64::NAN)
+    );
+    if let Some(e) = r["efficiency_switches_only"].as_f64() {
+        println!("  Efficiency (switches only): {:.4}", e);
+    }
+    for w in r["warnings"].as_array().into_iter().flatten() {
+        println!("  Warning: {}", w.as_str().unwrap_or_default());
+    }
+    Ok(())
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// List the components in the built-in library.
@@ -54,6 +155,157 @@ enum Command {
         /// Case to ambient thermal resistance per switch in K/W.
         #[arg(long, default_value_t = 2.0)]
         r_th_ca: f64,
+    },
+    /// Mode-1 losses of a boost converter (inline example device, fixed junction temperature).
+    Boost {
+        /// Input voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Output voltage in V (> input).
+        #[arg(long)]
+        v_out: f64,
+        /// Output current in A.
+        #[arg(long)]
+        i_out: f64,
+        /// Peak-to-peak CCM inductor ripple in A (default 0 unless `--l` is given).
+        #[arg(long)]
+        i_ripple: Option<f64>,
+        /// Inductance in H; alternative to `--i-ripple`.
+        #[arg(long)]
+        l: Option<f64>,
+        /// Switching frequency in Hz.
+        #[arg(long)]
+        f_sw: f64,
+        /// Use a boost diode (DCM possible) instead of a synchronous MOSFET.
+        #[arg(long)]
+        diode: bool,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 losses of a dual active bridge with single phase shift.
+    Dab {
+        /// Primary DC voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Secondary DC voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Turns ratio N_p/N_s.
+        #[arg(long)]
+        n: f64,
+        /// Series inductance referred to the primary in H.
+        #[arg(long)]
+        l_s: f64,
+        /// Phase shift in rad (positive: primary to secondary).
+        #[arg(long, allow_hyphen_values = true)]
+        phase_shift: f64,
+        /// Switching frequency in Hz.
+        #[arg(long)]
+        f_sw: f64,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 losses of an isolated phase-shifted full bridge.
+    FullBridge {
+        /// Input voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Output voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Output current in A.
+        #[arg(long)]
+        i_out: f64,
+        /// Turns ratio N_p/N_s.
+        #[arg(long)]
+        n: f64,
+        /// Leakage inductance referred to the primary in H.
+        #[arg(long, default_value_t = 0.0)]
+        l_lk: f64,
+        /// Peak-to-peak output inductor ripple in A.
+        #[arg(long)]
+        i_ripple: f64,
+        /// Switching frequency of each leg in Hz.
+        #[arg(long)]
+        f_sw: f64,
+        /// Synchronous MOSFET rectifier instead of diodes.
+        #[arg(long)]
+        sync_rectifier: bool,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 losses of a flyback converter (CCM or DCM, optional RCD clamp).
+    Flyback {
+        /// Input voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Output voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Output current in A.
+        #[arg(long)]
+        i_out: f64,
+        /// Turns ratio N_p/N_s.
+        #[arg(long)]
+        n: f64,
+        /// Magnetizing inductance referred to the primary in H.
+        #[arg(long)]
+        l_m: f64,
+        /// Leakage inductance referred to the primary in H.
+        #[arg(long, default_value_t = 0.0)]
+        l_lk: f64,
+        /// RCD clamp voltage in V (needed with `--l-lk`).
+        #[arg(long, default_value_t = 0.0)]
+        v_clamp: f64,
+        /// Switching frequency in Hz.
+        #[arg(long)]
+        f_sw: f64,
+        /// Synchronous MOSFET rectifier instead of a diode.
+        #[arg(long)]
+        sync_rectifier: bool,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 losses of a push-pull converter with centre-tapped secondary.
+    PushPull {
+        /// Input voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Output voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Output current in A.
+        #[arg(long)]
+        i_out: f64,
+        /// Turns ratio N_p/N_s of one half winding.
+        #[arg(long)]
+        n: f64,
+        /// Peak-to-peak output inductor ripple in A.
+        #[arg(long)]
+        i_ripple: f64,
+        /// Switching frequency of each switch in Hz.
+        #[arg(long)]
+        f_sw: f64,
+        /// Synchronous MOSFET rectifier instead of diodes.
+        #[arg(long)]
+        sync_rectifier: bool,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
     },
     /// Run the reference cases (`case.json` files) below a directory.
     ///
@@ -522,6 +774,140 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             for w in op.model_warnings()? {
                 println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
             }
+        }
+        Command::Boost {
+            v_in,
+            v_out,
+            i_out,
+            i_ripple,
+            l,
+            f_sw,
+            diode,
+            dev,
+            json,
+        } => {
+            let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out,
+                "f_sw": f_sw, "low_side_device": dev.mosfet(), "t_j": dev.t_j });
+            if let Some(x) = i_ripple {
+                a["i_ripple"] = x.into();
+            }
+            if let Some(x) = l {
+                a["l"] = x.into();
+            }
+            if diode {
+                a["high_side_diode"] = dev.diode();
+            } else {
+                a["high_side_device"] = dev.mosfet();
+            }
+            run_topology(
+                &format!(
+                    "Boost {v_in} V -> {v_out} V, {i_out} A, {:.0} kHz",
+                    f_sw / 1e3
+                ),
+                "boost_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::Dab {
+            v_in,
+            v_out,
+            n,
+            l_s,
+            phase_shift,
+            f_sw,
+            dev,
+            json,
+        } => {
+            let a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "n": n, "l_s": l_s,
+                "phase_shift": phase_shift, "f_sw": f_sw, "primary_device": dev.mosfet(),
+                "secondary_device": dev.mosfet(), "t_j": dev.t_j });
+            run_topology(
+                &format!(
+                    "DAB {v_in} V / {v_out} V, phi = {phase_shift} rad, {:.0} kHz",
+                    f_sw / 1e3
+                ),
+                "dab_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::FullBridge {
+            v_in,
+            v_out,
+            i_out,
+            n,
+            l_lk,
+            i_ripple,
+            f_sw,
+            sync_rectifier,
+            dev,
+            json,
+        } => {
+            let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out, "n": n,
+                "l_lk": l_lk, "i_ripple": i_ripple, "f_sw": f_sw,
+                "primary_device": dev.mosfet(), "t_j": dev.t_j });
+            dev.rectifier(&mut a, "rectifier", sync_rectifier);
+            run_topology(
+                &format!(
+                    "Phase-shifted full bridge {v_in} V -> {v_out} V, {i_out} A, {:.0} kHz",
+                    f_sw / 1e3
+                ),
+                "full_bridge_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::Flyback {
+            v_in,
+            v_out,
+            i_out,
+            n,
+            l_m,
+            l_lk,
+            v_clamp,
+            f_sw,
+            sync_rectifier,
+            dev,
+            json,
+        } => {
+            let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out, "n": n,
+                "l_m": l_m, "l_lk": l_lk, "v_clamp": v_clamp, "f_sw": f_sw,
+                "switch_device": dev.mosfet(), "t_j": dev.t_j });
+            dev.rectifier(&mut a, "rectifier", sync_rectifier);
+            run_topology(
+                &format!(
+                    "Flyback {v_in} V -> {v_out} V, {i_out} A, {:.0} kHz",
+                    f_sw / 1e3
+                ),
+                "flyback_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::PushPull {
+            v_in,
+            v_out,
+            i_out,
+            n,
+            i_ripple,
+            f_sw,
+            sync_rectifier,
+            dev,
+            json,
+        } => {
+            let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out, "n": n,
+                "i_ripple": i_ripple, "f_sw": f_sw, "switches_device": dev.mosfet(), "t_j": dev.t_j });
+            dev.rectifier(&mut a, "rectifier", sync_rectifier);
+            run_topology(
+                &format!(
+                    "Push-pull {v_in} V -> {v_out} V, {i_out} A, {:.0} kHz",
+                    f_sw / 1e3
+                ),
+                "push_pull_losses",
+                a,
+                json,
+            )?;
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),
         Command::Transient {

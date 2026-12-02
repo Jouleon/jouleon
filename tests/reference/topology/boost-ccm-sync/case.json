@@ -2,7 +2,7 @@
   "id": "topology/boost-ccm-sync",
   "description": "Synchronous boost 12 V → 48 V, 5 A, ΔI = 4 A, 200 kHz (template defaults), CCM: D = 1 − V_in/V_out = 0.75, I_L = I_out/(1 − D) = 20 A, switch RMS from the triangle, signed switching currents (low side hard on/off at 18 A / 22 A, synchronous high side ZVS), conduction loss at R_DS(on) = 4 mΩ (no temperature coefficient). Pending until V23-CORE-02 and V23-AI-01: proposed tool boost_losses, see tests/reference/topology/README.md.",
   "source": "closed form (Erickson & Maksimović, 3rd ed., ch. 2 and 5), derivation in README.md; oracle tests/oracle/v23_boost.py (closed form + simulated inductor current)",
-  "status": "pending",
+  "status": "active",
   "tool": "boost_losses",
   "input": {
     "v_in": 12.0,
