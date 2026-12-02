@@ -1,7 +1,7 @@
 # CLLC, first-harmonic approximation (template tank)
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01: proposed tool `cllc_losses`
-(simulation mode 1), interface in [`../README.md`](../README.md). Oracle:
+Status **`active`** (V23-AI-03): tool `cllc_losses` (simulation mode 1), interface in
+[`../README.md`](../README.md). Oracle:
 [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
 
 ## Expected tool call

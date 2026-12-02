@@ -68,6 +68,24 @@ impl DeviceArgs {
     }
 }
 
+/// Power flow direction of the resonant converters.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Direction {
+    /// Primary DC side to secondary DC side.
+    Forward,
+    /// Secondary DC side to primary DC side.
+    Reverse,
+}
+
+impl Direction {
+    fn as_str(self) -> &'static str {
+        match self {
+            Direction::Forward => "forward",
+            Direction::Reverse => "reverse",
+        }
+    }
+}
+
 /// Runs a loss tool and prints its summary (or the JSON result).
 fn run_topology(
     title: &str,
@@ -81,7 +99,12 @@ fn run_topology(
         return Ok(());
     }
     println!("{title}");
-    for (k, label) in [("mode", "mode"), ("duty", "duty")] {
+    for (k, label) in [
+        ("mode", "mode"),
+        ("duty", "duty"),
+        ("direction", "direction"),
+        ("p_out_w", "P_out (W)"),
+    ] {
         if let Some(v) = r.get(k) {
             println!("  {label}: {v}");
         }
@@ -301,6 +324,76 @@ enum Command {
         /// Synchronous MOSFET rectifier instead of diodes.
         #[arg(long)]
         sync_rectifier: bool,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 (first-harmonic) losses of a symmetric bidirectional CLLC resonant converter.
+    Cllc {
+        /// Primary DC voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Secondary DC voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Turns ratio N_p/N_s.
+        #[arg(long)]
+        n: f64,
+        /// Primary resonant inductance in H.
+        #[arg(long)]
+        l_r1: f64,
+        /// Primary resonant capacitance in F.
+        #[arg(long)]
+        c_r1: f64,
+        /// Secondary resonant inductance in H (secondary side).
+        #[arg(long)]
+        l_r2: f64,
+        /// Secondary resonant capacitance in F (secondary side).
+        #[arg(long)]
+        c_r2: f64,
+        /// Magnetizing inductance referred to the primary in H.
+        #[arg(long)]
+        l_m: f64,
+        /// Switching frequency in Hz (sets the power).
+        #[arg(long)]
+        f_sw: f64,
+        /// Power flow direction.
+        #[arg(long, value_enum, default_value_t = Direction::Forward)]
+        direction: Direction,
+        #[command(flatten)]
+        dev: DeviceArgs,
+        /// Print the tool result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mode-1 (first-harmonic) losses of a bidirectional CLL resonant converter.
+    BidirectionalCll {
+        /// Primary DC voltage in V.
+        #[arg(long)]
+        v_in: f64,
+        /// Secondary DC voltage in V.
+        #[arg(long)]
+        v_out: f64,
+        /// Turns ratio N_p/N_s.
+        #[arg(long)]
+        n: f64,
+        /// Series resonant capacitance in F (primary side).
+        #[arg(long)]
+        c_s: f64,
+        /// Series resonant inductance in H (primary side).
+        #[arg(long)]
+        l_s: f64,
+        /// Parallel (magnetizing) inductance referred to the primary in H.
+        #[arg(long)]
+        l_p: f64,
+        /// Switching frequency in Hz (sets the power).
+        #[arg(long)]
+        f_sw: f64,
+        /// Power flow direction.
+        #[arg(long, value_enum, default_value_t = Direction::Forward)]
+        direction: Direction,
         #[command(flatten)]
         dev: DeviceArgs,
         /// Print the tool result as JSON.
@@ -905,6 +998,62 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                     f_sw / 1e3
                 ),
                 "push_pull_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::Cllc {
+            v_in,
+            v_out,
+            n,
+            l_r1,
+            c_r1,
+            l_r2,
+            c_r2,
+            l_m,
+            f_sw,
+            direction,
+            dev,
+            json,
+        } => {
+            let a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "n": n, "l_r1": l_r1,
+                "c_r1": c_r1, "l_r2": l_r2, "c_r2": c_r2, "l_m": l_m, "f_sw": f_sw,
+                "direction": direction.as_str(), "primary_device": dev.mosfet(),
+                "secondary_device": dev.mosfet(), "t_j": dev.t_j });
+            run_topology(
+                &format!(
+                    "CLLC {v_in} V / {v_out} V, {:.1} kHz, {}",
+                    f_sw / 1e3,
+                    direction.as_str()
+                ),
+                "cllc_losses",
+                a,
+                json,
+            )?;
+        }
+        Command::BidirectionalCll {
+            v_in,
+            v_out,
+            n,
+            c_s,
+            l_s,
+            l_p,
+            f_sw,
+            direction,
+            dev,
+            json,
+        } => {
+            let a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "n": n, "c_s": c_s,
+                "l_s": l_s, "l_p": l_p, "f_sw": f_sw, "direction": direction.as_str(),
+                "primary_device": dev.mosfet(), "secondary_device": dev.mosfet(),
+                "t_j": dev.t_j });
+            run_topology(
+                &format!(
+                    "Bidirectional CLL {v_in} V / {v_out} V, {:.1} kHz, {}",
+                    f_sw / 1e3,
+                    direction.as_str()
+                ),
+                "bidirectional_cll_losses",
                 a,
                 json,
             )?;

@@ -1,10 +1,9 @@
 # CLLC, exact periodic steady state (template tank)
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01: proposed tool
-`periodic_steady_state` with `"template": "cllc"`, `t_dead` = 0, `dt_max` = 6.5 ns,
-`ss_tol` = 1e-9, near-ideal switches (R_DS(on) = 1 µΩ, `{ "r_on": 1e-6 }` in the existing
-template convention), the operating point of `cllc-fha`. Result paths: proposal
-([`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
+Status **`active`** (V23-AI-03): tool `periodic_steady_state` with `"template": "cllc"`,
+`t_dead` = 0, `dt_max` = 6.5 ns, `ss_tol` = 1e-9, `k_snubber` = 1e-8 (see below), near-ideal
+switches (R_DS(on) = 1 µΩ as inline MOSFET values), the operating point of `cllc-fha`. Result
+paths: [`../README.md`](../README.md). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
 
 ## Exact model
 
@@ -34,3 +33,22 @@ i₂' = −2.257967 A, v_c2' = −182.875 V. Power balance to 1e-10.
 `rel_tol` 1e-3 (`f_r_hz` 1e-9): (f/P)·dP/df = **−33**; the trapezoidal frequency shift at
 `dt_max` = 6.5 ns ≈ T_r/1025 is 3.1e-6 → 1.0e-4 in P. See `bidirectional-cll-time-domain` for
 the argument.
+
+## Snubber of the circuit template (`k_snubber` = 1e-8)
+
+The core template of the CLLC (`CllcTemplate`) puts a small numerical snubber across the
+receiving bridge (stiff diode loop, see its docs): the rectifier commutation is delayed by about
+√`k_snubber`, which raises the power at this tank-sensitive point ((f/P)·dP/df = −33). The case
+therefore passes a small `k_snubber` instead of the core default 1e-4 (a tolerance wide enough
+for the default, 7 %, would no longer separate the exact circuit from the FHA, +73 %). Measured
+deviation of `/p_out_w` from the oracle value (`dt_max` = 6.5 ns, tool run in release mode):
+
+| `k_snubber` | 1e-4 (default) | 1e-5 | 1e-6 | 1e-7 | **1e-8** |
+|-------------|----------------|------|------|------|----------|
+| P_out − 1721.534 W, relative | +6.9 % | +2.2 % | +0.69 % | +0.21 % | **+0.059 %** |
+
+The deviation falls with √k as expected; with 1e-8 every checked quantity is within 6e-4 of the
+oracle (tolerance 1e-3). Smaller values (5e-9 and below) make the circuit so stiff that the step
+control gives up (`time step too small`), so 1e-8 is the practical limit of the template.
+An extrapolation k → 0 from two runs is not used: it would need arithmetic on results in the
+tool layer, and the single run is inside the tolerance.

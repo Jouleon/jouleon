@@ -337,6 +337,21 @@ fn cllc_fha_satisfies_the_t_network() {
         };
         assert!(rel(i_drive_fha, i_drive_rms) < 1e-9);
 
+        // Turn-on current of the driving bridge: −Î_d·sin φ with φ = arg(Z_in) = −arg(I_d)
+        // of the ladder (I_d = 4/π·V_drive times the unit-source current, n = 1); the
+        // receiving bridge switches at zero current.
+        let i_d_amp = 4.0 / PI * v_drive * i_d.abs();
+        let i_on_hand = i_d_amp * i_d.arg().sin();
+        let l = o.losses(&switches(&gan(), &gan()), &[25.0; 8]).unwrap();
+        for (k, s) in l.switches.iter().enumerate() {
+            let driving = (k < 4) == (dir == PowerDirection::Forward);
+            if driving {
+                assert!(rel(s.i_turn_on, i_on_hand) < 1e-9, "{k}: {}", s.i_turn_on);
+            } else {
+                assert_eq!(s.i_turn_on, 0.0, "{k}");
+            }
+        }
+
         // Symmetry: the same tank seen from the other side.
         let (v_in, v_out, d2) = match dir {
             PowerDirection::Forward => (v_2, 400.0, PowerDirection::Reverse),
@@ -554,6 +569,74 @@ fn mode3_approaches_the_snubber_free_references() {
         rel(p_0, 1421.48) < 5e-3,
         "CLL: P(1e-4) = {p_1}, P(2.5e-5) = {p_4}, P_0 = {p_0}"
     );
+}
+
+/// With a vanishing snubber and secondary leakage the template reproduces the exact ideal
+/// circuit to the accuracy of the reference cases `topology/cllc-time-domain` and
+/// `topology/bidirectional-cll-time-domain` (tolerance 1e-3): P = 1721.5341 W (CLLC 400 V →
+/// 380 V, 162 kHz) and 1421.4786 W (CLL 450 V → 30 V, 150 kHz), from the independent oracle
+/// (`tests/oracle/v23_resonant_lib.py`: matrix exponentials per mode, Newton shooting on the
+/// half-wave symmetry, power balance to 1e-10).
+///
+/// The deviation is the snubber delay ∝ √`k_snubber` times (f/P)·dP/df (−33 and −46) plus, for
+/// the CLL, the share ε of L_s on the secondary winding (ε = 1e-4 alone leaves 1.1e-3 at
+/// k → 0): at `k_snubber` = 1e-8 and ε = 1e-6 the measured deviations are 5.9e-4 (CLLC) and
+/// 1.3e-4 (CLL); the trapezoidal shift at h_max ≈ T/950 adds 1e-4 to 2e-4. A smaller
+/// `k_snubber` makes the circuit so stiff that the step control gives up (h < h_min).
+#[test]
+fn mode3_with_a_vanishing_snubber_matches_the_exact_references() {
+    let ideal = vec![TemplateDevice::Resistive { r_on: 1e-6 }; RESONANT_SWITCHES];
+    let o = cllc(380.0, 162e3, PowerDirection::Forward);
+    let mut t = CllcTemplate::from_operating_point(&o, ideal.clone()).unwrap();
+    t.k_snubber = 1e-8;
+    let p = power(&mode3(PeriodicTemplate::Cllc(t), o.f_sw, 950.0), "V_2");
+    assert!(rel(p, 1721.5341460581587) < 1e-3, "CLLC: {p} W");
+
+    let o = cll(30.0, 150e3, PowerDirection::Forward);
+    let mut t = BidirectionalCllTemplate::from_operating_point(&o, ideal).unwrap();
+    t.k_snubber = 1e-8;
+    t.secondary_leakage_rel = 1e-6;
+    let p = power(
+        &mode3(PeriodicTemplate::BidirectionalCll(t.clone()), o.f_sw, 950.0),
+        "V_2",
+    );
+    assert!(rel(p, 1421.4786263895119) < 1e-3, "CLL: {p} W");
+    // The default share ε = 1e-4 leaves the 1.1e-3 floor: the field is what removes it.
+    t.secondary_leakage_rel = CLL_SECONDARY_LEAKAGE_REL;
+    let p = power(
+        &mode3(PeriodicTemplate::BidirectionalCll(t), o.f_sw, 950.0),
+        "V_2",
+    );
+    assert!(
+        rel(p, 1421.4786263895119) > 1e-3,
+        "CLL with ε = 1e-4: {p} W"
+    );
+}
+
+/// `secondary_leakage_rel` must lie in (0, 1) and enters the netlist: L_σ1 = (1 − ε)·L_s.
+#[test]
+fn secondary_leakage_rel_is_validated_and_used() {
+    let o = cll(36.0, 102e3, PowerDirection::Forward);
+    let sw = switches(&gan(), &si());
+    let mut t = BidirectionalCllTemplate::from_operating_point(&o, devices(&sw)).unwrap();
+    for bad in [0.0, -1e-3, 1.0, f64::NAN] {
+        t.secondary_leakage_rel = bad;
+        assert!(t.validate().is_err(), "{bad}");
+    }
+    t.secondary_leakage_rel = 1e-3;
+    let c = PeriodicTemplate::BidirectionalCll(t)
+        .build(&[25.0; 8])
+        .unwrap();
+    let l_1 = c
+        .circuit
+        .elements
+        .iter()
+        .find_map(|e| match &e.kind {
+            ElementKind::Transformer { l_leak, .. } => Some(*l_leak),
+            _ => None,
+        })
+        .unwrap();
+    assert!(rel(l_1, (1.0 - 1e-3) * 172e-6) < 1e-12);
 }
 
 /// The netlist of both templates: element order and the secondary-leakage split of the CLL

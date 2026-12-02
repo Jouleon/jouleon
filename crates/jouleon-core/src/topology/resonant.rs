@@ -163,6 +163,10 @@ pub struct ResonantFha {
 pub struct ResonantSwitch {
     /// RMS current in A (half of the winding current amplitude).
     pub i_rms: f64,
+    /// Current at the turn-on in A, drain to source: [`ResonantFha::i_switched`] (≤ 0: the
+    /// body diode or channel carries it, zero-voltage turn-on) for the driving bridge, 0 for
+    /// the receiving bridge (synchronous rectifier switching at zero current, module docs).
+    pub i_turn_on: f64,
     /// Current at the hard turn-off in A (0 for the receiving bridge and without loss).
     pub i_turn_off: f64,
     /// Conduction and switching loss in W.
@@ -469,17 +473,19 @@ impl Tank {
                 (i_rms_2, self.v_2)
             };
             let driving = primary != reverse;
-            let (i_off, sw) = if driving {
+            let (i_on, i_off, sw) = if driving {
                 let i = fha.i_turn_off;
                 (
+                    fha.i_switched,
                     i,
                     self.f_sw * fet.e_off_ref * (i / fet.i_ref) * (v / fet.v_ref),
                 )
             } else {
-                (0.0, 0.0)
+                (0.0, 0.0, 0.0)
             };
             out.push(ResonantSwitch {
                 i_rms,
+                i_turn_on: i_on,
                 i_turn_off: i_off,
                 losses: Losses {
                     conduction: fet.conduction_loss(i_rms, t),

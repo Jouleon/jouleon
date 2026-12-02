@@ -1,11 +1,10 @@
 # Bidirectional CLL, exact periodic steady state at the FHA point
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01: proposed tool
-`periodic_steady_state` with `"template": "bidirectional_cll"` (simulation mode 3), the stub's
-operating-point fields, `t_dead` = 0, `dt_max` = 7 ns and `ss_tol` = 1e-9 (options of the
-existing tool). Devices are near-ideal (R_DS(on) = 1 µΩ); with the existing template
-conventions they become `{ "r_on": 1e-6 }` per switch. Result paths are a proposal
-([`../README.md`](../README.md)). Oracle:
+Status **`active`** (V23-AI-03): tool `periodic_steady_state` with `"template":
+"bidirectional_cll"` (simulation mode 3), the operating-point fields of the mode-1 tool,
+`t_dead` = 0, `dt_max` = 7 ns, `ss_tol` = 1e-9, `k_snubber` = 1e-8 and `secondary_leakage_rel` =
+1e-6 (see below). Devices are near-ideal (R_DS(on) = 1 µΩ as inline MOSFET values). Result paths:
+[`../README.md`](../README.md). Oracle:
 [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
 
 ## Circuit
@@ -65,3 +64,21 @@ tank's resonance moves P by 46·ε. The trapezoidal rule at step h shifts an LC 
 device resistances change P by < 1e-7, and `ss_tol` = 1e-9 leaves a negligible residual. The
 tolerance 1e-3 is six times that budget and still 600 times smaller than the FHA difference. A
 mode-3 run with steps coarser than about T_r/400 cannot meet it.
+
+## Numerical parameters of the circuit template
+
+The core template (`BidirectionalCllTemplate`) differs from the ideal circuit of this case in two
+numerical details, both set by case inputs instead of widening the tolerance:
+
+- **Snubber** across the receiving bridge (`k_snubber`, core default 1e-4): delays each rectifier
+  commutation by about √k and raises the power ((f/P)·dP/df = −46): +2.2 % at the default,
+  +0.32 % at 1e-6. The case uses 1e-8.
+- **Secondary leakage** (`secondary_leakage_rel` ε, core default 1e-4): the transformer element
+  needs a leakage on every winding, so the template moves the share ε of L_s to the secondary
+  winding. At this sensitive point ε = 1e-4 alone leaves +0.13 % at k = 1e-8 (`dt_max` = 7 ns;
+  smaller steps do not help: 1.75 ns gives +0.14 %), above the tolerance 1e-3. The case uses
+  ε = 1e-6.
+
+With both, the power is 1421.499 W (+1.4e-5 of the oracle value) and the largest deviation of the
+checked quantities is 3.8e-5 (`i_on_a`). An extrapolation k → 0 from two runs is not used (it
+would need arithmetic on results in the tool layer).

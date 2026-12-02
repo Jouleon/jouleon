@@ -108,3 +108,104 @@ fn invalid_input_fails_with_a_message() {
     assert!(!ok);
     assert!(err.contains("v_out"), "{err}");
 }
+
+/// V23-AI-03: the resonant subcommands run both directions; the JSON output is the tool result.
+#[test]
+fn cllc_and_bidirectional_cll_run_in_both_directions() {
+    // Tanks of tests/reference/topology/{cllc-fha,bidirectional-cll-fha}.
+    let cllc = |dir: &'static str, v_out: &'static str, f_sw: &'static str| {
+        run(&[
+            "cllc",
+            "--v-in",
+            "400",
+            "--v-out",
+            v_out,
+            "--n",
+            "1",
+            "--l-r1",
+            "30e-6",
+            "--c-r1",
+            "37.5e-9",
+            "--l-r2",
+            "30e-6",
+            "--c-r2",
+            "37.5e-9",
+            "--l-m",
+            "150e-6",
+            "--f-sw",
+            f_sw,
+            "--direction",
+            dir,
+            "--r-ds-on",
+            "0.05",
+            "--json",
+        ])
+    };
+    let (ok, out, err) = cllc("forward", "380", "162e3");
+    assert!(ok, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    // Case topology/cllc-fha (oracle: |H(R_ac)| = 0.95): P = 2986.38 W.
+    assert!((v["p_out_w"].as_f64().unwrap() - 2986.3785076217).abs() < 1e-2);
+    assert_eq!(v["direction"], "forward");
+    // The symmetric tank reverse with the voltages swapped transfers the same power backwards.
+    let (ok, out, err) = run(&[
+        "cllc",
+        "--v-in",
+        "380",
+        "--v-out",
+        "400",
+        "--n",
+        "1",
+        "--l-r1",
+        "30e-6",
+        "--c-r1",
+        "37.5e-9",
+        "--l-r2",
+        "30e-6",
+        "--c-r2",
+        "37.5e-9",
+        "--l-m",
+        "150e-6",
+        "--f-sw",
+        "162e3",
+        "--direction",
+        "reverse",
+        "--r-ds-on",
+        "0.05",
+        "--json",
+    ]);
+    assert!(ok, "{err}");
+    let r: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(
+        (r["p_out_w"].as_f64().unwrap() + 2986.3785076217).abs() < 1e-2,
+        "{r}"
+    );
+
+    let (ok, out, err) = run(&[
+        "bidirectional-cll",
+        "--v-in",
+        "450",
+        "--v-out",
+        "30",
+        "--n",
+        "12.5",
+        "--c-s",
+        "7.5e-9",
+        "--l-s",
+        "172e-6",
+        "--l-p",
+        "172e-6",
+        "--f-sw",
+        "150e3",
+        "--r-ds-on",
+        "0.05",
+    ]);
+    assert!(ok, "{err}");
+    assert!(out.contains("Total switch losses"), "{out}");
+    assert!(out.contains("P_out (W)"), "{out}");
+
+    // Gain not reachable at f_sw: the core's message passes through, exit code 1.
+    let (ok, _, err) = cllc("forward", "400", "400e3");
+    assert!(!ok);
+    assert!(err.contains("first-harmonic"), "{err}");
+}

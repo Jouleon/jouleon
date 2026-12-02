@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::resonant::{validate, Spec, RESONANT_SNUBBER_REL};
 use super::{TemplateCircuit, TemplateDevice};
 use crate::topology::BidirectionalCllOperatingPoint;
-use crate::Result;
+use crate::{Error, Result};
 
 /// Part of L_s placed on the secondary winding of the [`BidirectionalCllTemplate`]
 /// transformer, referred (dimensionless): the transformer element needs a leakage on every
@@ -31,7 +31,8 @@ pub const CLL_SECONDARY_LEAKAGE_REL: f64 = 1e-4;
 /// V_2: out → out_n (v_out, the battery)
 /// ```
 ///
-/// with ε = [`CLL_SECONDARY_LEAKAGE_REL`]. Driving and receiving bridge, snubber
+/// with ε = [`BidirectionalCllTemplate::secondary_leakage_rel`] (default
+/// [`CLL_SECONDARY_LEAKAGE_REL`]). Driving and receiving bridge, snubber
 /// (`k_snubber` relative to C_s), devices and states as for
 /// [`super::CllcTemplate`] (without C_r2).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,14 +46,29 @@ pub struct BidirectionalCllTemplate {
     /// Snubber capacitance across the receiving bridge, referred to the primary, as a
     /// fraction of C_s (dimensionless, finite, > 0; see [`super::CllcTemplate`]).
     pub k_snubber: f64,
+    /// Part ε of L_s that sits on the secondary winding, referred (dimensionless, in (0, 1);
+    /// default [`CLL_SECONDARY_LEAKAGE_REL`]). A numerical parameter, not a physical one: the
+    /// tank of the paper has no secondary leakage, so the circuit differs from it by this
+    /// share of L_s, and at a point where the power is sensitive to the tank
+    /// ((f/P)·dP/df = −46 at 450 V → 30 V, 150 kHz) it shifts the power by about 0.1 % at
+    /// ε = 1e-4 (`tests/resonant_converters.rs`); with ε = 1e-6 the template reproduces the
+    /// snubber-free exact circuit to better than 0.02 %, at a slightly stiffer winding
+    /// model. Lower it together with `k_snubber` where accuracy at a sensitive point matters.
+    #[serde(default = "default_secondary_leakage_rel")]
+    pub secondary_leakage_rel: f64,
     /// One device per switch position (primary bridge, then secondary bridge), exactly
     /// [`crate::topology::RESONANT_SWITCHES`].
     pub devices: Vec<TemplateDevice>,
 }
 
+fn default_secondary_leakage_rel() -> f64 {
+    CLL_SECONDARY_LEAKAGE_REL
+}
+
 impl BidirectionalCllTemplate {
     /// The template of the mode-1 operating point `op` with `devices` (one per switch
-    /// position): no dead time, `k_snubber` = [`RESONANT_SNUBBER_REL`].
+    /// position): no dead time, `k_snubber` = [`RESONANT_SNUBBER_REL`], `secondary_leakage_rel`
+    /// = [`CLL_SECONDARY_LEAKAGE_REL`].
     ///
     /// # Errors
     ///
@@ -65,6 +81,7 @@ impl BidirectionalCllTemplate {
             operating_point: *op,
             t_dead: 0.0,
             k_snubber: RESONANT_SNUBBER_REL,
+            secondary_leakage_rel: CLL_SECONDARY_LEAKAGE_REL,
             devices,
         };
         t.validate()?;
@@ -72,10 +89,17 @@ impl BidirectionalCllTemplate {
     }
 
     /// Checks the operating point ([`BidirectionalCllOperatingPoint::validate`]), `t_dead`,
-    /// `k_snubber`, the device count and the devices ([`crate::Error::InvalidParameter`]).
+    /// `k_snubber`, `secondary_leakage_rel`, the device count and the devices
+    /// ([`crate::Error::InvalidParameter`]).
     pub fn validate(&self) -> Result<()> {
         let op = &self.operating_point;
         op.validate()?;
+        let eps = self.secondary_leakage_rel;
+        if !(eps.is_finite() && eps > 0.0 && eps < 1.0) {
+            return Err(Error::InvalidParameter(format!(
+                "secondary_leakage_rel = {eps} must be finite and in (0, 1)"
+            )));
+        }
         validate(
             "bidirectional CLL",
             op.f_sw,
@@ -88,7 +112,7 @@ impl BidirectionalCllTemplate {
     /// The circuit at junction temperatures `t_j` (°C, one per device).
     pub(super) fn build(&self, t_j: &[f64]) -> Result<TemplateCircuit> {
         let op = &self.operating_point;
-        let eps = CLL_SECONDARY_LEAKAGE_REL;
+        let eps = self.secondary_leakage_rel;
         Spec {
             name: "bidirectional CLL",
             v_1: op.v_in,
