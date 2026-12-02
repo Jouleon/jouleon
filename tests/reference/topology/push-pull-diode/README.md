@@ -1,6 +1,6 @@
 # Push-pull with centre-tapped diode rectifier (template defaults)
 
-Status **`active`** (V23-AI-01; was pending) until V23-CORE-05 (#237) and V23-AI-01: proposed tool `push_pull_losses`,
+Status **`active`** (tool `push_pull_losses`, V23-AI-01; model V23-CORE-05, #237),
 interface in [`../README.md`](../README.md). Oracle:
 [`tests/oracle/v23_push_pull.py`](../../../oracle/v23_push_pull.py).
 
