@@ -6,7 +6,20 @@
 //! `abs_tol`). An [`ElementKind::Igbt`] is a diode (threshold V_CE0) that may only be on while
 //! its gate is high; a falling gate edge turns it off. A sign change inside a step is located by linear interpolation of the indicator
 //! (current or v_ak − V_F0) and the step is retaken to that instant (up to
-//! [`MAX_EVENT_REFINEMENTS`] times).
+//! [`MAX_EVENT_REFINEMENTS`] times). Only an indicator that is already violated at the step
+//! start is flipped there; a crossing within `max(1e-9·h, h_min, δ_res)` (or the time
+//! resolution) from its start while the indicator is still positive (a diode current of a few
+//! `abs_tol` that reverses steeply) is taken as one step of that minimum length with the state
+//! change at its end (at the end of the current step if the error control already cut it that
+//! short), so no step is shorter than h_min (except one that ends on a breakpoint). Flipped at
+//! the start, such a diode would carry its small forward current through r_off, and settling
+//! would turn it on again. δ_res = √(ε·K/|ġ|) is the round-off limit of a current sign change:
+//! every current of a step of length h carries about ε·K/h of round-off from the capacitor
+//! companions, K = Σ 4·C·|v| (Vlach & Singhal ch. 13), while the indicator only moves by
+//! |ġ|·h. Below δ_res the location sees round-off, not the crossing: it retook ever shorter
+//! steps (down to h_min) that each added that round-off to the trapezoidal history, and the
+//! period map of a resonant converter jumped by ~3e-7 relative between neighbouring start
+//! states (`tests/circuit_event_resolution.rs`).
 //!
 //! **Events.** At an event instant t_e the left-limit solution is stored, the switch states are
 //! updated and a consistent right-limit solution is solved with the capacitor voltages and
@@ -79,7 +92,15 @@
 //! step is accepted when LTE ≤ `abs_tol + rel_tol·max|x|` (max over the run) for every state;
 //! the next step is h·min(2, max(0.2, 0.9·r^(−1/(p+1)))) with r the worst ratio and p the order.
 //! A rejected step that would need h < `h_min` returns [`Error::StepTooSmall`]. Steps cut short
-//! by a breakpoint or an event may be shorter than `h_min`. Source: Vlach & Singhal, *Computer
+//! by a breakpoint or an event may be shorter than `h_min`.
+//!
+//! **Period restart.** At every multiple of `t_break` the integration restarts exactly as a run
+//! that starts there: gates set, diodes settled from all-off, step h_max, error scale |x|, LTE
+//! by step doubling. Each period of a periodic run is then the same function of the state at
+//! its start, whatever the step history before it, so the two-period check run of
+//! [`super::periodic_steady_state`] reproduces the one-period map Φ that shooting solves (before,
+//! the different step sequence after the period boundary moved the second period by up to
+//! rel_tol-sized amounts, ~1e-7 relative for resonant tanks, above `ss_tol`). Source: Vlach & Singhal, *Computer
 //! Methods for Circuit Analysis and Design*, 2nd ed., ch. 13 (LTE of BE/TR, divided
 //! differences); Hairer, Nørsett & Wanner, *Solving ODEs I*, §II.4 (step-size factor).
 
@@ -307,9 +328,11 @@ pub struct SwitchingOptions {
     /// integrated but not kept (long brute-force runs to a periodic steady state).
     pub record_from: f64,
     /// Extra breakpoint period in s (finite, > 0, or +∞ for none): every multiple k·`t_break`
-    /// inside (t_start, t_stop) is hit exactly by a step, like a gate edge, without a state
-    /// change. [`super::periodic_steady_state`] sets the steady-state period, so that the state
-    /// at each period boundary is a computed point and not an interpolation.
+    /// inside (t_start, t_stop) is hit exactly by a step, like a gate edge, and the integration
+    /// restarts there as a run that starts at that instant (module docs, period restart).
+    /// [`super::periodic_steady_state`] sets the steady-state period, so that the state at each
+    /// period boundary is a computed point and not an interpolation, and every period is
+    /// integrated like the first.
     #[serde(default = "no_break")]
     pub t_break: f64,
 }
@@ -845,6 +868,57 @@ impl Engine<'_> {
         best
     }
 
+    /// Shortest distance (s) from the step start (`s0` at `t`, s) at which a step can resolve
+    /// the sign change of the on-state current of diode/IGBT `j` in a step of length `ht` (s)
+    /// to `s1`; 0 when `j` is off (a voltage indicator has no such limit).
+    ///
+    /// The trapezoidal companion of a capacitor injects the current (2C/h)·v into its nodes;
+    /// KCL cancels these large terms, so every current of a step of length h carries a
+    /// round-off error of about ε·Σ 4·C·|v|/h (the companion current and its history term,
+    /// each rounded to ε relative; Vlach & Singhal, ch. 13, companion models), summed over
+    /// the capacitors with |v| the larger terminal potential. A step of length δ to a
+    /// crossing changes the current indicator by |ġ|·δ (ġ its slope over this step), so the
+    /// sign change is resolved only for |ġ|·δ ≥ ε·K/δ, i.e. δ ≥ √(ε·K/|ġ|). Shorter steps
+    /// only see round-off: their indicator does not cross, and the location would retake
+    /// ever shorter steps that each add that round-off to the trapezoidal history (which the
+    /// rule carries on undamped) and leave a period map with jumps of that size.
+    fn current_resolution(
+        &self,
+        t: f64,
+        s0: &Sol,
+        s1: &Sol,
+        ht: f64,
+        on: &[bool],
+        j: usize,
+    ) -> f64 {
+        if !on[j] {
+            return 0.0;
+        }
+        let (Some(g0), Some(g1)) = (
+            self.indicator(t, s0, j, true),
+            self.indicator(t, s1, j, true),
+        ) else {
+            return 0.0;
+        };
+        let slope = (g1 - g0).abs() / ht;
+        let k: f64 = self
+            .c
+            .elements
+            .iter()
+            .map(|e| match e.kind {
+                ElementKind::Capacitor { c, .. } => {
+                    4.0 * c * s0.volt(e.a).abs().max(s0.volt(e.b).abs())
+                }
+                _ => 0.0,
+            })
+            .sum();
+        if slope > 0.0 && slope.is_finite() {
+            (f64::EPSILON * k / slope).sqrt()
+        } else {
+            0.0
+        }
+    }
+
     /// Diodes/IGBTs not in `flips` that are as close to a state change in `sol` (on the step
     /// starting at `t`, s) as the elements in `flips` in the same state: sign-change indicator
     /// ([`Self::indicator`]) below the largest indicator of those (or 0) plus abs_tol/2.
@@ -1114,6 +1188,9 @@ impl Circuit {
         let mut h = opts.h_max;
         // Located diode event: (time, refinements so far).
         let mut pending: Option<(f64, usize)> = None;
+        // The pending event is a step of the minimum length at a crossing that lies at the
+        // step start (see below): the state changes at its end, not counted as late.
+        let mut min_step_event = false;
         // Consecutive state flips at the step start without a step (guard against a loop).
         let mut zero_flips = 0;
         // Diodes/IGBTs flipped at the step start since the last accepted step.
@@ -1128,7 +1205,8 @@ impl Circuit {
                 )));
             }
             let gate_bp = eng.next_gate_edge(t);
-            let mut bp = gate_bp.min(opts.t_stop).min(next_multiple(t, opts.t_break));
+            let period_bp = next_multiple(t, opts.t_break);
+            let mut bp = gate_bp.min(opts.t_stop).min(period_bp);
             if let Some((te, _)) = pending {
                 bp = bp.min(te);
             }
@@ -1200,19 +1278,31 @@ impl Circuit {
 
             // Diode sign change inside the step: retake the step up to the crossing.
             let refinements = pending.map_or(0, |(_, n)| n);
+            let at_pending = pending.is_some_and(|(te, _)| te == t1);
+            let at_min_step = min_step_event && at_pending;
             let mut flips: Vec<usize> = Vec::new();
+            // A crossing within the resolution of the step start, changed at the end of this
+            // step (not a late event).
+            let mut resolved_in_step = false;
             if let Some((frac, j)) = eng.crossing(t, &sol, &new, &on) {
-                let at_pending = pending.is_some_and(|(te, _)| te == t1);
-                // A crossing closer to the step start than h_min is at the step start too:
-                // a pending instant that close (down to one ulp of `t`, or `t` itself after
-                // rounding) would give a step whose companion conductances swamp the matrix
-                // (a spurious `SingularMatrix`) or a zero step.
-                let at_start = frac * ht <= 1e-9 * ht.max(opts.h_min) || frac * ht < opts.h_min;
+                // A crossing closer to the step start than 1e-9 of the step or than h_min (or
+                // than the resolution of t: t + frac·h rounds to t) is at the step start; a
+                // step to it would be shorter than h_min (refinement steps shrink, so a
+                // bound relative to the step alone admits steps of a few ulp of t, whose
+                // companion conductances 2C/h and resistances 2L/h make the system singular).
+                // Nor can a step resolve a current sign change closer than the round-off
+                // limit of the current (`Engine::current_resolution`).
+                let h_res = (1e-9 * ht)
+                    .max(opts.h_min)
+                    .max(eng.current_resolution(t, &sol, &new, ht, &on, j));
+                let at_start = frac * ht <= h_res || t + frac * ht <= t;
+                // Length of the step that takes such a crossing (at least the resolution of t).
+                let dt_min = h_res.max(4.0 * f64::EPSILON * t.abs());
                 // Shortest retake after a state change at the step start that did not hold:
                 // short enough for the event to be at most that late, long enough for a
                 // well-conditioned step.
                 let h_retry = (1e-3 * ht).max(1e3 * opts.h_min).min(ht);
-                if at_start && flipped_at_t.contains(&j) {
+                if at_start && !at_min_step && flipped_at_t.contains(&j) {
                     // `j` already changed state at `t` (or could not): flipping again would
                     // loop. Change the state at the end of a short step instead.
                     if !at_pending && ht > 2.0 * h_retry {
@@ -1224,8 +1314,8 @@ impl Circuit {
                     if refinements < MAX_EVENT_REFINEMENTS {
                         res.late_events += 1;
                     }
-                } else if at_start {
-                    // Crossing at the step start: flip now, without a step.
+                } else if frac == 0.0 && !at_min_step {
+                    // Indicator already violated at the step start: flip now, without a step.
                     res.steps_rejected += 1;
                     zero_flips += 1;
                     if zero_flips > 4 * ne + 4 {
@@ -1258,6 +1348,22 @@ impl Circuit {
                     sol = before;
                     pending = Some((t + h_retry, MAX_EVENT_REFINEMENTS));
                     continue;
+                } else if at_start && !at_min_step && ht > dt_min {
+                    // Crossing at the step start with the indicator still positive there (a
+                    // diode current of a few abs_tol that reverses steeply). Flipped at the
+                    // start, the current would be forced through r_off and settle would turn
+                    // the diode on again (a loop); a step to the crossing would be shorter
+                    // than the solver resolves. Take one step of the minimum length and
+                    // change the state at its end.
+                    res.steps_rejected += 1;
+                    pending = Some((t + dt_min, MAX_EVENT_REFINEMENTS));
+                    min_step_event = true;
+                    continue;
+                } else if at_start && !at_min_step {
+                    // The same with a step (cut by the error control) no longer than that
+                    // minimum length: change the state at the end of this step.
+                    flips.push(j);
+                    resolved_in_step = true;
                 } else if refinements < MAX_EVENT_REFINEMENTS && !(at_pending && frac > 1.0 - 1e-9)
                 {
                     res.steps_rejected += 1;
@@ -1266,13 +1372,17 @@ impl Circuit {
                 } else {
                     flips.push(j);
                 }
-            } else if pending.is_some_and(|(te, _)| te == t1) {
+            } else if at_pending {
                 // Reached the located instant without a sign change: the indicator is within
                 // the interpolation error of 0, change the state here.
                 let d = eng.diode_nearest_zero(t, &new, &on);
                 flips.extend(d);
             }
-            if !flips.is_empty() && refinements >= MAX_EVENT_REFINEMENTS {
+            if !flips.is_empty()
+                && refinements >= MAX_EVENT_REFINEMENTS
+                && !at_min_step
+                && !resolved_in_step
+            {
                 res.late_events += 1;
             }
             if !flips.is_empty() {
@@ -1283,6 +1393,7 @@ impl Circuit {
                 let extra = eng.marginal(t, &new, &on, &flips);
                 flips.extend(extra);
             }
+            min_step_event = false;
             pending = None;
 
             // Accept.
@@ -1323,24 +1434,41 @@ impl Circuit {
             }
 
             let gate_event = t == gate_bp;
-            if gate_event || !flips.is_empty() {
+            // A multiple of t_break starts a new period: integrate on exactly as a run that
+            // starts there (switch states set and settled from all-off, step h_max, error
+            // scale |x|), so that each period of a periodic run is the same function of the
+            // state at its start, whatever the step history before it (module docs).
+            let period_start = t == period_bp;
+            if gate_event || period_start || !flips.is_empty() {
                 let before = sol.clone();
                 let before_on = on.clone();
-                if gate_event {
+                let reset = gate_event || period_start;
+                if reset {
                     eng.set_gates(t, &mut on);
                 }
                 for j in flips {
                     on[j] = !on[j];
                 }
                 let x_new;
-                (sol, x_new) = eng.settle(t, &x, &mut on, gate_event)?;
+                (sol, x_new) = eng.settle(t, &x, &mut on, reset)?;
                 if on != before_on {
                     x = x_new;
                     push_events(&mut res, &eng, t, &before, &before_on, &sol, &on, opts);
                     record(&mut res, t, &sol, &on);
                     restart(&sol, &x, t, &mut hist, &mut seg, &mut d0);
+                } else if period_start {
+                    // Same states: nothing to record, but restart from the settled solution
+                    // (and the relaxed stiff-loop currents) like the start of a run.
+                    x = x_new;
+                    restart(&sol, &x, t, &mut hist, &mut seg, &mut d0);
                 } else {
                     sol = before;
+                }
+                if period_start {
+                    h = opts.h_max;
+                    for (s, v) in scale.iter_mut().zip(&x) {
+                        *s = v.abs();
+                    }
                 }
             }
         }

@@ -295,8 +295,8 @@ bridge lists leg a upper, leg a lower, leg b upper, leg b lower.
 | `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor), `f_sw` (Hz); optional `c_oss` (F, energy-equivalent output capacitance per primary switch, default 0, written only when not 0) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) |
 | `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) |
 | `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, per half winding), `i_ripple` (A), `f_sw` (Hz) | `switches`: 2 (`mosfet`), `rectifier`: 2 (`diode` or `mosfet`) |
-| `cllc` | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side), `l_m` (H, referred to the primary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
-| `bidirectional_cll` (C_s–L_s series, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
+| `cllc` | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side), `l_m` (H, referred to the primary), `f_sw` (Hz), optional `direction` (`forward`, the default, omitted when written; `reverse`: the secondary bridge drives) | `primary`, `secondary`: 4 each (`mosfet`) |
+| `bidirectional_cll` (C_s–L_s series, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz), optional `direction` as for `cllc` | `primary`, `secondary`: 4 each (`mosfet`) |
 
 Until its topology task is done a new study opens, validates and saves, but evaluating it in
 any mode is `IoError::Unsupported` (the registry entry has `implemented: false`). For the

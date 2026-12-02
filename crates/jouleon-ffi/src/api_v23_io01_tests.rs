@@ -25,8 +25,15 @@ fn new_template_projects_store_their_schematic() {
         let back = project_from_json(project_to_json(dto.clone()).unwrap()).unwrap();
         assert_eq!(back, dto);
     }
-    // No layout yet: none stored.
-    assert!(project_new(Topology::Cllc).study.schematic.is_none());
+    // Every template is laid out (push-pull, CLLC and bidirectional CLL included); the own
+    // circuit stores none.
+    for t in [
+        Topology::PushPull,
+        Topology::Cllc,
+        Topology::BidirectionalCll,
+    ] {
+        assert!(project_new(t).study.schematic.is_some(), "{t:?}");
+    }
     assert!(project_new(Topology::Circuit).study.schematic.is_none());
 }
 
@@ -58,9 +65,8 @@ fn refresh_follows_the_operating_point_and_the_simulation() {
     let mut rest = fresh.clone();
     rest.project.study.schematic = file.project.study.schematic.clone();
     assert_eq!(rest, file);
-    // A template without a layout, and the own circuit.
-    let e = project_file_refresh_template_schematic(project_file_new(Topology::Cllc)).unwrap_err();
-    assert!(e.contains("not supported"), "{e}");
+    // Every template has a layout (`every_template_is_laid_out` in jouleon-io); the own
+    // circuit is returned unchanged.
     let c = project_file_new(Topology::Circuit);
     assert_eq!(
         project_file_refresh_template_schematic(c.clone()).unwrap(),
@@ -95,7 +101,7 @@ fn template_project_becomes_an_own_circuit_project() {
     assert!(e.contains("own-circuit"), "{e}");
 }
 
-/// The DAB, full-bridge and flyback layouts have a transformer, which the schematic
+/// The DAB, full-bridge, flyback, CLLC and bidirectional-CLL layouts have a transformer, which the schematic
 /// DTO carries (kind `Transformer` / `Transformer3`, flat winding parameters): the template
 /// project shows its stored schematic, it is lossless through the DTO, and "edit as my own
 /// circuit" works for it.
@@ -103,7 +109,13 @@ fn template_project_becomes_an_own_circuit_project() {
 fn transformer_templates_show_their_schematic_and_become_circuits() {
     use crate::schematic::{schematic_param_defs, schematic_pin_offsets, SchematicSymbolKind as K};
     let mut with_transformer = 0;
-    for t in [Topology::Dab, Topology::FullBridge, Topology::Flyback] {
+    for t in [
+        Topology::Dab,
+        Topology::FullBridge,
+        Topology::Flyback,
+        Topology::Cllc,
+        Topology::BidirectionalCll,
+    ] {
         let file = project_file_new(t);
         let doc = crate::sim::to_document(&file).unwrap();
         let stored = doc.project.study.template_schematic().unwrap();
@@ -144,5 +156,5 @@ fn transformer_templates_show_their_schematic_and_become_circuits() {
             c
         );
     }
-    assert_eq!(with_transformer, 3);
+    assert_eq!(with_transformer, 5);
 }
