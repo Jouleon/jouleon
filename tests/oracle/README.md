@@ -35,6 +35,7 @@ the product.
 
 | Date | Interpreter | NumPy, SciPy | Result |
 |------|-------------|--------------|--------|
+| 2026-12-02 (V23-VER-02, #239) | CPython 3.13.18 (system) | 2.5.3, SciPy not installed | the 7 new `v23_*.py` oracles pass (384 values: boost 43, DAB 57, flyback 47, full bridge 42, push-pull 30, resonant 66, transformer 99; NumPy only, about 90 s together). `run_all.py` not recorded: the SciPy-based oracles need SciPy, which this machine lacks |
 | 2026-12-01 (V20-VER-01, #201) | CPython 3.13.18 (uv); 3.15 not used | 2.5.3, 1.18.1 | `run_all.py`: 99 of 101 pass, including the 27 new V2.0 oracles. The 2 failures predate v2.0 (commit 907affc): `field2d/f5-round-wire-sine-vs-bessel(-x5)` store `/fundamental/r_loss_ohm_per_m` that their oracle does not compute; 2·P̄/Î² of the oracle differs from the stored value by 0.25 % / 0.68 %, so the definition needs the field2d owner (follow-up) |
 | 2026-11-29 (P5-VER-02, #136) | CPython 3.15.0b4 (uv build `cpython-3.15.0b4-linux-x86_64-gnu`, Clang 22.1.3); no final 3.15 release was available through uv | 2.5.3, 1.18.1 (binary wheels for cp315) | `run_all.py`: all 51 oracles pass (45 existing ones, the 3 `topology/b6-*` ones with the `reverse_recovery_w` keys, and 6 new magnetics cases) |
 | before (#127, noted in #132) | CPython 3.13 (no CPython 3.15 in the cloud uv then) | not recorded | all oracles passed |
@@ -65,6 +66,10 @@ you add or change a case.
 | `run_all.py` | Runs every oracle in this folder and every `tests/reference/**/oracle.py` |
 | `buck_48v_12v_20a_si.py` | Oracle for [`topology/buck-48v-12v-20a-si`](../reference/topology/buck-48v-12v-20a-si/) |
 | `optimizer_closed_forms.py` | Numerical check of the optimizer closed forms a·x + b/x and n* = I·√(R/P_sw) (issue #193; no tool case, see [`optimize/README.md`](../reference/optimize/README.md)) |
+| `v23_common.py` | Helpers of the V2.3 oracles (NumPy only): piecewise-linear mean/RMS, sampled quadrature, `assert_close`, matrix exponential, a piecewise-LTI event integrator with Newton shooting on the half-wave symmetry, `check_cases` |
+| `v23_resonant_lib.py` | FHA and exact time-domain models of the CLL/LLC and CLLC converters |
+| `v23_boost.py`, `v23_dab.py`, `v23_full_bridge.py`, `v23_flyback.py`, `v23_push_pull.py`, `v23_resonant.py` | Oracles of the V2.3 topology cases (`tests/reference/topology/README.md`): closed form plus a simulated waveform or exact time-domain route each |
+| `v23_transformer.py` | Oracle of the `transformer/*` cases: eigen solution or phasors, RK4 and matrix-exponential cross-checks, trapezoidal error budget at the case's `dt_max` |
 
 ## Where an oracle lives
 
