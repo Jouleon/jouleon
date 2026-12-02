@@ -292,7 +292,7 @@ bridge lists leg a upper, leg a lower, leg b upper, leg b lower.
 |---|---|---|
 | `boost` | `v_in`, `v_out` (V), `i_out`, `i_ripple` (A), `f_sw` (Hz) | `high_side` (`mosfet` or `diode`), `low_side` (`mosfet`) |
 | `dab` | `v_in`, `v_out` (V), `n` (1), `l_s` (H, referred to the primary), `phase_shift` (rad, −π/2 … π/2, > 0: power from primary to secondary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
-| `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor), `f_sw` (Hz) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) |
+| `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor), `f_sw` (Hz); optional `c_oss` (F, energy-equivalent output capacitance per primary switch, default 0, written only when not 0) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) |
 | `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) |
 | `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, per half winding), `i_ripple` (A), `f_sw` (Hz) | `switches`: 2 (`mosfet`), `rectifier`: 2 (`diode` or `mosfet`) |
 | `cllc` | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side), `l_m` (H, referred to the primary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
