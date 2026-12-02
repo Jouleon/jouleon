@@ -110,41 +110,6 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ✓ `transient/buck-mode3-inductor-ccm` | Inductor core (iGSE on the simulated flux) and winding loss (spectrum of the simulated current, Dowell) in CCM = analytic triangle model, rel 1 % (pending, BETA-CORE-01) | closed form |
 | ○ `transient/b6-*` | B6 template vs. mode-1 `b6_losses` (P4-CORE-04) | mode-1 closed form |
 
-### V2.3: transformer element and new topologies (V23-VER-02, #239)
-
-**Transformer element, wave 0** (V23-CORE-01): Rust verification tests in
-`crates/jouleon-core/tests/circuit_transformer.rs`. Model: v_k = R_k·i_k + L_σk·di_k/dt +
-n_k·L_m·di_m/dt, i_m = Σ n_j·i_j, **n_k = N_k/N_1** (the inverse of the templates'
-n = N_p/N_s for two windings), L_m referred to winding 1, i_k from the dot a_k through the
-winding. Reference formulas re-derived independently by the physics verifier (V23-VER-02).
-
-| Test | Check | Expected value |
-|------|-------|----------------|
-| ✓ `ideal_ratio_with_resistive_load` | v_2 = (N_2/N_1)·v_1 for L_m → ∞ and small leakage; isolated secondary referenced; leakage drop ω(L_σ2 + n²L_σ1)·Î_2 = 4e-5 relative, trapezoidal (ωh)²/12 = 2e-5, tolerance 2e-4·n·V̂ | ideal transformer |
-| ✓ `magnetizing_current_ramp_with_open_secondary` | DC step, R_1 = 0: i_1 = V·t/(L_m + L_σ1), v_2 = n·V·L_m/(L_m + L_σ1); both integration rules exact for a ramp; 1e-9 + 1e-12 A | closed form |
-| ✓ `leakage_load_divider_in_sinusoidal_steady_state` | Phasors of the T model referred to winding 1: E = V_1·(Z_m ∥ Z_2/n²)/(Z_1 + Z_m ∥ Z_2/n²), I_2 = −n·E/Z_2, I_1 = V_1/(Z_1 + Z_m ∥ Z_2/n²); shooting from zero finds the same winding currents; P_src = ½ΣI_k²R_k; 1e-4 of the amplitude | closed form. Note: the test text calls the trapezoidal error "accumulated over 3 periods"; for this damped, driven circuit the discrete steady state differs from the exact one by the reactance error (ωh)²/12 = 3.3e-6 without accumulation, so 1e-4 has a margin of 30 either way |
-| ✓ `lossless_network_conserves_energy` | ½ΣCv² + ½iᵀLi constant under the trapezoidal rule (Cayley transform of a linear lossless network), E(0) = ½(L_m + L_σ1)·i_0²; round-off 1e-9 | invariant |
-| ✓ `centre_tapped_rectifier_three_windings` | Full-wave centre tap: V_out = 2nV̂/π, PIV 2nV̂ (Mohan/Undeland/Robbins ch. 5); leakage drop 6.3e-5 of the peak, tolerance 1e-3 | closed form |
-| ✓ `core_loss_of_triangular_magnetizing_flux` | ±V square wave, open secondary: ΔB = L_m·ΔI_m/(N_1A_e), ΔI_m = V·(T/2)/(L_m + L_σ1); iGSE triangle P_v = k_i·ΔB^β·f^α·(D^(1−α) + (1−D)^(1−α)) = 4k_iΔB^βf² at α = 2, D = ½, k_i = k/(2π·2^(β−2)·π); 1e-9 | Venkatachalam 2002 |
-| ✓ `dc_paths_and_operating_point` | DC: v_k = R_k·i_k (no coupling); isolated secondary referenced; a part linked neither galvanically nor magnetically to ground stays singular | circuit theory |
-| ✓ `transformer/step-resistive-load` | Reference case (`schematic_simulate`): DC step on winding 1, R load on winding 2, linear 2×2 ODE by eigen-decomposition (τ = 0.39 µs and 1.03 ms); rel 1e-3, trapezoidal budget 3e-6 | closed form (oracle `tests/oracle/v23_transformer.py`, RK4 and expm cross-checks) |
-| ✓ `transformer/sine-steady-state` | Phasor steady state with the winding `i0` at Im(I_k): samples over the second period; abs 1e-3 of the peak | phasors |
-| ✓ `transformer/centre-tap-sine` | Three windings, centre tap grounded, one load per half; dot convention of both halves; abs 1e-3 of the peak | phasors |
-
-**Topologies** (all `pending` until their model and tool exist; tool proposals in
-[`tests/reference/topology/README.md`](../../../tests/reference/topology/README.md); oracles
-`tests/oracle/v23_*.py` with a second numerical route each):
-
-| Id | Check | Expected value |
-|----|-------|----------------|
-| ○ `topology/boost-ccm-sync`, `boost-forced-ccm-zvs`, `boost-dcm-diode` | M = 1/(1 − D), triangle RMS, signed switching currents (ZVS ⇔ i_on ≤ 0), DCM D = √(K·M(M − 1)) for K < D(1 − D)²; rel 1e-9 | Erickson & Maksimović ch. 2, 5 |
-| ○ `topology/dab-sps-matched`, `dab-sps-light-load-zvs-loss`, `dab-sps-reverse-power` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL), i(0) = −(V₁π − nV₂(π − 2\|φ\|))/(2ωL), i_s = (nV₂π − V₁(π − 2\|φ\|))/(2ωL); secondary ZVS lost for d < 1 − 2\|φ\|/π; rel 1e-9 | Kheraluwala et al. 1992, Krismer 2010 |
-| ○ `topology/full-bridge-psfb-no-leakage`, `full-bridge-psfb-duty-loss` | D = nV_out/V_in; exact duty loss with commutation through L_lk (0.022609, first-order 0.025 is 10.6 % high); leading/lagging switch currents, ½L_lk·i² | ideal piecewise-linear model, Sabate et al. 1990 |
-| ○ `topology/flyback-ccm`, `flyback-dcm`, `flyback-dcm-rcd-clamp` | M = D/(n(1 − D)); DCM M = D/√K; RCD clamp P_cl = f·½L_lk·I_pk²·V_cl/(V_cl − nV_out) and its share of the magnetizing energy; rel 1e-9 | Erickson & Maksimović ch. 5, 6 |
-| ○ `topology/push-pull-diode`, `push-pull-sync` | V_out = 2DV_in/n, freewheeling split I/2 per half, rectifier RMS √((I² + ΔI²/12)(D/2 + ¼)); rel 1e-9 | Erickson & Maksimović ch. 6 |
-| ○ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
-| ○ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
-
 ### 2D field cases (phase 5) {#2d-field-cases}
 
 | Id | Formulation | Check | Expected value |
