@@ -12,6 +12,7 @@ Owner: the `physics-verifier` role.
 | `topology/` | Analytic converter loss cases (simulation mode 1) |
 | `thermal/` | Z_th, Foster/Cauer, thermal networks |
 | `transient/` | Phase 4 circuit simulation |
+| `transformer/` | Multi-winding transformer element (V2.3 wave 0) through `schematic_simulate` (V23-VER-02) |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
 | `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), magnetics designer (V20-VER-01, tool `magnetics_design`, actions evaluate and propose) |
@@ -36,6 +37,25 @@ Owner: the `physics-verifier` role.
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
 | `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
+| `topology/boost-ccm-sync` | pending | `boost_losses` | synchronous boost CCM: D = 0.75, triangle RMS, signed switching currents (V23-VER-02) |
+| `topology/boost-forced-ccm-zvs` | pending | `boost_losses` | valley −1 A: low-side ZVS turn-on, high side hard turn-off |
+| `topology/boost-dcm-diode` | pending | `boost_losses` | DCM with boost diode: D = √(K·M(M − 1)) = 0.53033 (input `l`) |
+| `topology/dab-sps-matched` | pending | `dab_losses` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL) = 7407.4 W, both bridges ZVS |
+| `topology/dab-sps-light-load-zvs-loss` | pending | `dab_losses` | d = 0.75 at φ = π/12: secondary turns on hard at +5.56 A |
+| `topology/dab-sps-reverse-power` | pending | `dab_losses` | φ = −π/4: P = −7500 W, signs flip |
+| `topology/full-bridge-psfb-no-leakage` | pending | `full_bridge_losses` | PSFB, L_lk = 0: D = nV_out/V_in, circulating current, leading/lagging leg currents |
+| `topology/full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy |
+| `topology/flyback-ccm` | pending | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
+| `topology/flyback-dcm` | pending | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
+| `topology/flyback-dcm-rcd-clamp` | pending | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
+| `topology/push-pull-diode` | pending | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
+| `topology/push-pull-sync` | pending | `push_pull_losses` | synchronous rectifier, negative drain → source current |
+| `topology/bidirectional-cll-fha` | pending | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W |
+| `topology/bidirectional-cll-time-domain` | pending | `periodic_steady_state` | exact ideal CLL at the same point: 1421.5 W, ZVS at −5.72 A |
+| `topology/bidirectional-cll-time-domain-po` | pending | `periodic_steady_state` | exact CLL at 450 V → 48 V, 127 kHz (PO mode, no FHA solution): 1683.0 W |
+| `topology/cllc-fha` | pending | `cllc_losses` | CLLC template tank, FHA: 2986.4 W |
+| `topology/cllc-fha-n2` | pending | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
+| `topology/cllc-time-domain` | pending | `periodic_steady_state` | exact ideal CLLC: 1721.5 W |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | active | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | active | `thermal_step_response` | single RC step response |
@@ -51,6 +71,9 @@ Owner: the `physics-verifier` role.
 | `transient/energy-balance` | active | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
 | `transient/buck-mode1-vs-mode3` | active | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
 | `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
+| `transformer/step-resistive-load` | active | `schematic_simulate` | DC step on winding 1, 2.5 Ω on winding 2: eigen solution of L·di/dt = u − R·i, τ = 0.39 µs and 1.03 ms, rel 1e-3 (V23-VER-02) |
+| `transformer/sine-steady-state` | active | `schematic_simulate` | 50 kHz sine, phasor steady state from the winding `i0`, abs 1e-3 of the peak |
+| `transformer/centre-tap-sine` | active | `schematic_simulate` | three windings, grounded centre tap, one load per half: dot convention, ampere-turn balance |
 | `field2d/laplace-manufactured` | active | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
 | `field2d/bar-rdc` | active | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
 | `field2d/coax-c` | active | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
@@ -124,6 +147,9 @@ Owner: the `physics-verifier` role.
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).
+The V2.3 topology cases and their proposed tools are described in
+[`topology/README.md`](topology/README.md), the transformer cases in
+[`transformer/README.md`](transformer/README.md).
 The 2D field cases, their proposed tools and shared conventions are described in
 [`field2d/README.md`](field2d/README.md).
 The magnetics loss cases and the proposed tools `magnetics_losses` and `field2d_rac_sweep` are
