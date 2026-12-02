@@ -126,3 +126,12 @@ surface model. The stored loss balance (mode 1) models the same winding:
 R_dc,20 = ρ20·N·MLT/A_cu = 2.788 mΩ, the designer's Dowell model (2 layers,
 h = (√π/2)·d, η = 5·h/h_w), and R_th = 16.67 K/W = ΔT/P of the design point
 (`crates/jouleon-io/src/magnetics.rs` tests).
+
+## v2.3.0 template examples (format 11)
+
+`boost-converter`, `dab-800v-400v`, `full-bridge-dc-dc` and `flyback-converter` are the default
+projects of their templates (values of the template registry, `example-*` parts) with a name;
+the stored schematic is the layout of the study, the flyback result has the RCD clamp as its own
+row. They are not reference cases yet (no independent oracle for them in
+`tests/reference/examples/`; a verification task). The push-pull, CLLC and bidirectional CLL
+examples follow when their layout and calculation (V23-CORE-06) are in the integration branch.
