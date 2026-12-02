@@ -21,7 +21,8 @@ I_out = n·(1 − D)·I_m.
 ## Derivation
 
 1. D = n·V_out/(V_in + n·V_out) = 24/72 = **1/3**.
-2. I_m = 2/(2·2/3) = **1.5 A**, ΔI_m = V_in·D·T/L_m = 48·3.333 µs/100 µH = 1.6 A:
+2. I_m = 2/(2·2/3) = **1.5 A** (`i_m_on_avg_a`: the mean over the on-time equals I_m, both
+   ramps join valley and peak), ΔI_m = V_in·D·T/L_m = 48·3.333 µs/100 µH = 1.6 A:
    valley **0.7 A** > 0 (CCM), peak **2.3 A**. Mean square of the ramp 2.25 + 1.6²/12 = 2.463333 A².
 3. Switch: I_avg = D·I_m = **0.5 A** (= P/V_in = 24/48), I_rms = √(D·2.463333) = **0.906152 A**,
    on at **0.7 A** (hard), off at **2.3 A**, blocking V_in + n·V_out = **72 V**, conduction
