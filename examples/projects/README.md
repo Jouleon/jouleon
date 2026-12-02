@@ -1,7 +1,13 @@
 # Example projects
 
-`.jouleon` projects for the in-app examples and the beta test (format versions 5, 7 and 8, see
-[`docs/project-format.md`](../../docs/project-format.md)). They use only generic `example-*`
+`.jouleon` projects for the in-app examples and the beta test (written in format version 11, with
+the stored template schematic `study.schematic`; the studies and values are those of the former
+versions 5, 7 and 8, see [`docs/project-format.md`](../../docs/project-format.md)). The stored
+schematic is laid out by `jouleon_io::schematic::templates`; the test
+`example_projects_carry_a_current_schematic` (`crates/jouleon-io/tests/template_schematic.rs`)
+checks it and `app/assets/examples/`, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-io
+--test template_schematic` rewrites both (then copy the files into the `input.project` of
+`tests/reference/examples/*/case.json`). They use only generic `example-*`
 parts and the generic `example-ferrite` core material (illustrative values, no real
 datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).

@@ -1,7 +1,7 @@
 # Example-project cases
 
 The projects in [`examples/projects/`](../../../examples/projects/) as reference cases: tool
-`evaluate_project`, `input.project` = the `.jouleon` file unchanged (each `oracle.py` asserts
+`evaluate_project`, `input.project` = the `.jouleon` file unchanged (format 11 with the stored template schematic; the formats named in the table are those of the study sections) (each `oracle.py` asserts
 that, so the copy cannot drift; edit both together). Expected values: the independent oracles
 named in [`examples_oracle.py`](examples_oracle.py) and in the projects' README.
 
