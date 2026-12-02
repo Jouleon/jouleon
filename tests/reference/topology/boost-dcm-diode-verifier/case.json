@@ -2,7 +2,7 @@
   "id": "topology/boost-dcm-diode-verifier",
   "description": "Asynchronous boost (boost diode) 12 V → 48 V, 0.25 A, L = 11.25 µH, 200 kHz: DCM (K = 2L/(R·T) = 0.0234 < K_crit = D(1 − D)² = 0.0469), D = √(K·M(M − 1)) = 0.53033 instead of 0.75, I_pk = 2√2 A, diode conduction D₂ = 0.17678; switch turns on at zero current, diode turns off at zero current; conduction losses with R_DS(on) = 4 mΩ and V_F0 = 0.45 V, r_F = 20 mΩ. Pending until V23-CORE-02 and V23-AI-01 (proposed tool boost_losses with the inductance l instead of i_ripple).",
   "source": "closed form (Erickson & Maksimović, 3rd ed., ch. 2 and 5), derivation in README.md; oracle tests/oracle/v23_boost.py (closed form + simulated inductor current)",
-  "status": "pending",
+  "status": "active",
   "tool": "boost_losses",
   "input": {
     "v_in": 12.0,

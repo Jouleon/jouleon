@@ -2,7 +2,7 @@
   "id": "topology/push-pull-sync",
   "description": "Push-pull 48 V → 5 V, 20 A, n = 4, ΔI = 6 A, 200 kHz with synchronous rectifiers (R_DS(on) = 3 mΩ, negative drain → source current): D = 0.208333, switch I_rms = 2.290720 A, rectifier I_rms = 11.947 A. Pending until V23-CORE-05 and V23-AI-01 (proposed tool push_pull_losses).",
   "source": "closed form (Erickson & Maksimović, 3rd ed., ch. 6), derivation in README.md; oracle tests/oracle/v23_push_pull.py (closed form + simulated output inductor current)",
-  "status": "pending",
+  "status": "active",
   "tool": "push_pull_losses",
   "input": {
     "v_in": 48.0,

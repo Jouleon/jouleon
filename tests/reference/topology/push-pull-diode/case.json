@@ -2,7 +2,7 @@
   "id": "topology/push-pull-diode",
   "description": "Push-pull 24 V → 12 V, 10 A, n = 1.5 (half winding over half winding), ΔI = 2 A, 100 kHz (template defaults), diode rectifier: D = n·V_out/(2·V_in) = 0.375 per switch, switch I_rms = √(D(I² + ΔI²/12))/n, rectifier shares I_out/2 each in the freewheeling intervals: I_rms = √((I² + ΔI²/12)(D/2 + 1/4)); switch blocks 2·V_in, diode 2·V_in/n. Pending until V23-CORE-05 and V23-AI-01 (proposed tool push_pull_losses).",
   "source": "closed form (Erickson & Maksimović, 3rd ed., ch. 6), derivation in README.md; oracle tests/oracle/v23_push_pull.py (closed form + simulated output inductor current)",
-  "status": "pending",
+  "status": "active",
   "tool": "push_pull_losses",
   "input": {
     "v_in": 24.0,

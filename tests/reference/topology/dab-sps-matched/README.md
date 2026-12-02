@@ -1,6 +1,6 @@
 # Dual active bridge, single phase shift, matched voltages
 
-Status **`pending`** until V23-CORE-03 (#235) and V23-AI-01: proposed tool `dab_losses`,
+Status **`active`** (V23-AI-01; was pending) until V23-CORE-03 (#235) and V23-AI-01: proposed tool `dab_losses`,
 interface and sign conventions in [`../README.md`](../README.md).
 Oracle: [`tests/oracle/v23_dab.py`](../../../oracle/v23_dab.py).
 
