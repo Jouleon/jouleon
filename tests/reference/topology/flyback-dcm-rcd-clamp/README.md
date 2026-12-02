@@ -1,7 +1,9 @@
 # Flyback in DCM with leakage inductance and RCD clamp
 
-Status **`pending`** (tool exists, V23-AI-01; the core model differs from the exact solution, see the V23-AI-01 report) until V23-CORE-05 (#237) and V23-AI-01 (proposed tool `flyback_losses`,
-[`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_flyback.py`](../../../oracle/v23_flyback.py).
+Status **`active`** (V23-AI-02): tool `flyback_losses` (V23-AI-01); the core model is exact in DCM
+since V23-AI-02 (the rectifier triangle rises from zero during the leakage reset, see the module docs
+of `jouleon_core::topology::flyback`). Oracle:
+[`tests/oracle/v23_flyback.py`](../../../oracle/v23_flyback.py).
 
 ## Expected tool call
 
