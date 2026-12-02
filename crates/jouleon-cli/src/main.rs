@@ -813,17 +813,19 @@ fn magnetics_summary(r: &serde_json::Value) -> String {
     s
 }
 
-/// Stack size of the thread that runs the command (bytes). The command dispatch has one large
-/// frame in debug builds (every subcommand's locals); Windows' 1 MiB main-thread stack
-/// overflows there, so the work runs on a thread with an explicit stack.
+/// Stack size of the thread that parses and runs the command (bytes). Argument parsing and the
+/// command dispatch have large frames in debug builds (every subcommand's fields and locals);
+/// Windows' 1 MiB main-thread stack overflows there, so the work runs on a thread with an
+/// explicit stack.
 const MAIN_STACK_BYTES: usize = 64 * 1024 * 1024;
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let cli = Cli::parse();
+    // Parsing runs on the worker too: clap's derived parser for the many subcommands also
+    // needs more than Windows' 1 MiB in debug builds.
     let worker = std::thread::Builder::new()
         .name("jouleon".into())
         .stack_size(MAIN_STACK_BYTES)
-        .spawn(move || run(cli).map_err(|e| e.to_string()))?;
+        .spawn(|| run(Cli::parse()).map_err(|e| e.to_string()))?;
     match worker.join() {
         Ok(r) => r.map_err(Into::into),
         Err(panic) => std::panic::resume_unwind(panic),
