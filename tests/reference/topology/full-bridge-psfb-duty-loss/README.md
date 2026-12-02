@@ -1,8 +1,17 @@
 # Phase-shifted full bridge with leakage inductance: duty loss
 
-Status **`pending`** (tool exists, V23-AI-01; the core model differs from the exact solution, see the V23-AI-01 report) until V23-CORE-04 (#236) and V23-AI-01 (proposed tool `full_bridge_losses`,
-[`../README.md`](../README.md)). Oracle:
-[`tests/oracle/v23_full_bridge.py`](../../../oracle/v23_full_bridge.py).
+Status **`pending`**: the tool `full_bridge_losses` exists (V23-AI-01), but its mode-1 model
+(V23-CORE-04, #236) is first order in ε = L_lk/(n²·L_o) (≈ 1 % here): it keeps the buck
+triangle I_out ∓ ΔI/2 with the slopes of L_o alone, i.e. it neglects L_lk/n² in series with L_o
+during the active and freewheeling intervals and the shift of ⟨i_o⟩ caused by the commutation
+interval (its t_c = 2·L_lk·I_v/(n·V_in − L_lk·m_f) is exact for that triangle). The
+physics review V23-VER-02 part 2 (#239) measured relative deviations from the exact values of
+2.2e-4 (duty), 2.3e-4 (duty_eff), 2.1e-4 (I_in, which breaks the power balance of the lossless
+model: 2.39951 A instead of 2.4 A), 1.4e-4 (ZVS energy) and 1.0e-2 (leading-leg signed
+average), against `rel_tol` 1e-6. Activate once the model solves the interval equations below
+exactly (follow-up task). The counterpart without ripple, where the first-order duty loss is
+exact, is active: [`full-bridge-psfb-duty-loss-zero-ripple`](../full-bridge-psfb-duty-loss-zero-ripple/README.md).
+Oracle: [`tests/oracle/v23_full_bridge.py`](../../../oracle/v23_full_bridge.py).
 
 ## Expected tool call
 

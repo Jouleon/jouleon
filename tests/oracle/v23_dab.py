@@ -2,8 +2,8 @@
 """Oracle for the dual-active-bridge reference cases (V23-VER-02, #239; model V23-CORE-03, #235).
 
 Cases: ``topology/dab-sps-matched``, ``topology/dab-sps-light-load-zvs-loss``,
-``topology/dab-sps-reverse-power``. Single phase shift, both bridges at 50 % duty without dead
-time, series inductance L_s referred to the primary, ideal transformer N_p:N_s (n = N_p/N_s, so
+``topology/dab-sps-reverse-power``, ``topology/dab-sps-zvs-boundary``. Single phase shift, both
+bridges at 50 % duty without dead time, series inductance L_s referred to the primary, ideal transformer N_p:N_s (n = N_p/N_s, so
 the secondary voltage referred to the primary is n·V_2 and the secondary current is n·i_L).
 
 Routes:
@@ -38,6 +38,7 @@ CASES = (
     "topology/dab-sps-matched",
     "topology/dab-sps-light-load-zvs-loss",
     "topology/dab-sps-reverse-power",
+    "topology/dab-sps-zvs-boundary",
 )
 
 
@@ -60,6 +61,16 @@ def closed(inp: dict) -> dict:
     i_peak = max(abs(i0), abs(i_s))
     r1 = inp["primary_device"]["r_ds_on_25"]
     r2 = inp["secondary_device"]["r_ds_on_25"]
+
+    def p_sw(dev: dict, i_on: float, v: float) -> float:
+        """Switching loss of one switch (W) with linear energy scaling E·(I/I_ref)·(V/V_ref):
+        hard turn-on when i_on > 0 (drain → source), hard turn-off when i_off = −i_on > 0
+        (inductive clamped switching, Erickson & Maksimović, 3rd ed., ch. 4); each switch
+        turns on and off once a period. Only used where the commutated current is 0, so the
+        result does not depend on the scaling law."""
+        e = dev["e_on_ref"] * max(i_on, 0.0) + dev["e_off_ref"] * max(-i_on, 0.0)
+        return f * e / dev["i_ref"] * v / dev["v_ref"]
+
     assert inp["primary_device"]["r_ds_on_tc"] == 0.0 and inp["secondary_device"]["r_ds_on_tc"] == 0.0
     sw1 = {
         "i_avg_a": p / (2 * v1),
@@ -67,6 +78,7 @@ def closed(inp: dict) -> dict:
         "i_on_a": i0,
         "i_off_a": -i0,
         "conduction_w": i_rms**2 / 2 * r1,
+        "switching_w": p_sw(inp["primary_device"], i0, v1),
     }
     sw2 = {
         "i_avg_a": -p / (2 * v2),
@@ -74,6 +86,7 @@ def closed(inp: dict) -> dict:
         "i_on_a": -n * i_s,
         "i_off_a": n * i_s,
         "conduction_w": (n * i_rms) ** 2 / 2 * r2,
+        "switching_w": p_sw(inp["secondary_device"], -n * i_s, v2),
     }
     return {
         "power_w": p,

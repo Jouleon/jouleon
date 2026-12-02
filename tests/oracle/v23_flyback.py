@@ -72,7 +72,9 @@ def ccm_closed(inp: dict) -> dict:
     return {
         "duty": d,
         "gain": v_out / v_in,
-        "i_m_avg_a": i_m,
+        # Mean of i_m over the on-time (the tool reports `i_m_on_avg_a`, V23-AI-01): the rising
+        # and falling ramps join the same valley and peak, so it equals the period mean I_m.
+        "i_m_on_avg_a": (i_v + i_pk) / 2,
         "i_m_valley_a": i_v,
         "i_m_peak_a": i_pk,
         "switch": {

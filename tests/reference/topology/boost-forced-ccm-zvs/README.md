@@ -1,6 +1,6 @@
 # Synchronous boost at light load: forced CCM with ZVS turn-on of the low side
 
-Status **`active`** (V23-AI-01; was pending) until V23-CORE-02 (#234) and V23-AI-01 (proposed tool `boost_losses`,
+Status **`active`** (tool `boost_losses`, V23-AI-01; model V23-CORE-02, #234;
 [`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_boost.py`](../../../oracle/v23_boost.py).
 Boost counterpart of the active `topology/buck-forced-ccm-zvs`.
 

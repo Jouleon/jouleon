@@ -1,6 +1,6 @@
 {
   "id": "topology/full-bridge-psfb-duty-loss",
-  "description": "Phase-shifted full bridge, template defaults (400 V → 48 V, 20 A, n = 4, L_lk = 5 µH, ΔI = 4 A, 100 kHz): exact ideal piecewise-linear solution with the rectifier commutation through L_lk; duty loss t_c/(T/2) = 0.022609 (the commutation happens near the ripple valley; the first-order 4·f·L_lk·I_out/(n·V_in) = 0.025 is 10.6 % high), primary duty 0.502719, effective duty 0.480110; lagging-leg turn-on at −i_o(0)/n = −4.5438 A with ½·L_lk·i² = 51.6 µJ available for ZVS. Pending until V23-CORE-04 and V23-AI-01 (proposed tool full_bridge_losses).",
+  "description": "Phase-shifted full bridge, template defaults (400 V → 48 V, 20 A, n = 4, L_lk = 5 µH, ΔI = 4 A, 100 kHz): exact ideal piecewise-linear solution with the rectifier commutation through L_lk; duty loss t_c/(T/2) = 0.022609 (the commutation happens near the ripple valley; the first-order 4·f·L_lk·I_out/(n·V_in) = 0.025 is 10.6 % high), primary duty 0.502719, effective duty 0.480110; lagging-leg turn-on at −i_o(0)/n = −4.5438 A with ½·L_lk·i² = 51.6 µJ available for ZVS. Pending: the mode-1 model of V23-CORE-04 is first order in L_lk/(n²·L_o) and misses these values by up to 2.3e-4 (duty) and 1e-2 (leading-leg average), see README.md.",
   "source": "ideal piecewise-linear model, derivation in README.md (Mohan/Undeland/Robbins ch. 10; Sabate et al., APEC 1990); oracle tests/oracle/v23_full_bridge.py (interval equations + brute-force circuit simulation)",
   "status": "pending",
   "tool": "full_bridge_losses",

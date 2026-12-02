@@ -1,6 +1,6 @@
 # Dual active bridge, reverse power flow (φ < 0)
 
-Status **`active`** (V23-AI-01; was pending) until V23-CORE-03 (#235) and V23-AI-01 (proposed tool `dab_losses`,
+Status **`active`** (tool `dab_losses`, V23-AI-01; model V23-CORE-03, #235;
 [`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_dab.py`](../../../oracle/v23_dab.py).
 
 ## Expected tool call

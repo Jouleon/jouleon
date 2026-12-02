@@ -1,10 +1,10 @@
 # Asynchronous boost (boost diode) in DCM
 
-Status **`active`** (V23-AI-01; was pending) until V23-CORE-02 (#234) and V23-AI-01: proposed tool `boost_losses` with
+Status **`active`** (tool `boost_losses`, V23-AI-01; model V23-CORE-02, #234) with
 the inductance `l` (H) instead of `i_ripple` (as `buck_losses` accepts `l`, see
 `topology/buck-ripple-from-l`), and the rectifier as a diode `high_side_diode`
-`{v_f0, r_f}`. The stub `BoostOperatingPoint` has `i_ripple` only; a DCM model needs L (or the
-ripple at the boundary), so V23-CORE-02 has to add it (request in the V23-VER-02 report).
+`{v_f0, r_f}`. A DCM model needs L (or the ripple at the boundary); V23-CORE-02 added the
+optional `l` to the boost operating point.
 Oracle: [`tests/oracle/v23_boost.py`](../../../oracle/v23_boost.py).
 
 ## Expected tool call

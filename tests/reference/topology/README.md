@@ -3,46 +3,51 @@
 Each case folder holds `case.json` (tool input and expected values) and `README.md` (derivation,
 hand numbers, tolerance). The older cases (buck, half bridge, B6) are active; this page describes
 the **V2.3 cases** (V23-VER-02, issue #239), written from the literature before the topology
-models existed (V23-CORE-02 … V23-CORE-06). In 2.3.0 the boost, DAB, flyback, push-pull and
-`full-bridge-psfb-no-leakage` cases are `active`; `full-bridge-psfb-duty-loss` and the six
-resonant cases (CLLC, bidirectional CLL; no `cllc_losses` / `bidirectional_cll_losses` tool, and
-`periodic_steady_state` has no resonant template) are still `pending` (`status` in `case.json`).
+models existed (V23-CORE-02 … V23-CORE-06). The status column is the one of `case.json`
+(physics review V23-VER-02 part 2): the boost, DAB, PSFB, flyback and push-pull cases run
+through their tools (V23-AI-01); the resonant cases wait for the tools `cllc_losses`,
+`bidirectional_cll_losses` and the `periodic_steady_state` templates `cllc` and
+`bidirectional_cll`; `full-bridge-psfb-duty-loss` waits for an exact interval solution of the
+PSFB model (the mode-1 model is first order in L_lk/(n²·L_o), see its README).
 
 ## V2.3 cases
 
-| Id | Proposed tool | Checks |
-|----|---------------|--------|
-| `boost-ccm-sync` | `boost_losses` | M = 1/(1 − D), triangle RMS, signed switching currents of the synchronous boost |
-| `boost-forced-ccm-zvs` | `boost_losses` | negative valley current: low side turns on at −1 A (ZVS), high side turns off hard |
-| `boost-dcm-diode-verifier` | `boost_losses` (`l` instead of `i_ripple`) | DCM boost: K < K_crit, D = √(K·M(M − 1)), zero-current turn-on and diode turn-off |
-| `dab-sps-matched` | `dab_losses` | P = n·V₁·V₂·φ(π − φ)/(2π²·f·L), matched voltages: ZVS on both bridges |
-| `dab-sps-light-load-zvs-loss` | `dab_losses` | voltage mismatch at small φ: the secondary bridge loses ZVS (i_on = +5.56 A) |
-| `dab-sps-reverse-power` | `dab_losses` | φ < 0: power flows back (P = −7500 W), signs of all averages flip |
-| `full-bridge-psfb-no-leakage` | `full_bridge_losses` | PSFB with L_lk = 0: D = n·V_out/V_in, circulating current, leading/lagging switch currents |
-| `full-bridge-psfb-duty-loss` | `full_bridge_losses` | PSFB with L_lk = 5 µH: exact duty loss, lagging-leg ZVS energy |
-| `flyback-ccm` | `flyback_losses` | M = D/(n(1 − D)), magnetizing ripple, switch and rectifier currents |
-| `flyback-dcm` | `flyback_losses` | DCM: M = D/√K, triangular currents |
-| `flyback-dcm-rcd-clamp` | `flyback_losses` | leakage energy and part of the magnetizing energy go to the RCD clamp |
-| `push-pull-diode` | `push_pull_losses` | V_out = 2D·V_in/n, freewheeling current split in the centre-tapped rectifier |
-| `push-pull-sync` | `push_pull_losses` | synchronous rectifier (negative drain → source current), low duty |
-| `bidirectional-cll-fha` | `bidirectional_cll_losses` | LLC/CLL FHA gain with the tank of Hillers/Christen/Biela 2012 |
-| `bidirectional-cll-time-domain` | `periodic_steady_state` (template `bidirectional_cll`) | exact ideal circuit at the FHA point: 1421.5 W instead of 2272.3 W |
-| `bidirectional-cll-time-domain-po` | `periodic_steady_state` (template `bidirectional_cll`) | nominal 450 V → 48 V, 127 kHz, PO mode; FHA has no solution |
-| `cllc-fha` | `cllc_losses` | CLLC FHA (template tank) |
-| `cllc-fha-n2` | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
-| `cllc-time-domain` | `periodic_steady_state` (template `cllc`) | exact ideal CLLC: 1721.5 W instead of 2986.4 W |
+| Id | Status | Tool | Checks |
+|----|--------|------|--------|
+| `boost-ccm-sync` | active | `boost_losses` | M = 1/(1 − D), triangle RMS, signed switching currents of the synchronous boost |
+| `boost-forced-ccm-zvs` | active | `boost_losses` | negative valley current: low side turns on at −1 A (ZVS), high side turns off hard |
+| `boost-dcm-diode-verifier` | active | `boost_losses` (`l` instead of `i_ripple`) | DCM boost: K < K_crit, D = √(K·M(M − 1)), zero-current turn-on and diode turn-off |
+| `dab-sps-matched` | active | `dab_losses` | P = n·V₁·V₂·φ(π − φ)/(2π²·f·L), matched voltages: ZVS on both bridges |
+| `dab-sps-light-load-zvs-loss` | active | `dab_losses` | voltage mismatch at small φ: the secondary bridge loses ZVS (i_on = +5.56 A) |
+| `dab-sps-reverse-power` | active | `dab_losses` | φ < 0: power flows back (P = −7500 W), signs of all averages flip |
+| `dab-sps-zvs-boundary` | active | `dab_losses` | φ = (π/2)(1 − d) = π/8 exactly: the secondary commutates 0 A, switching loss 0 for any E ∝ I model |
+| `full-bridge-psfb-no-leakage` | active | `full_bridge_losses` | PSFB with L_lk = 0: D = n·V_out/V_in, circulating current, leading/lagging switch currents |
+| `full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB with L_lk = 5 µH: exact duty loss, lagging-leg ZVS energy |
+| `full-bridge-psfb-duty-loss-zero-ripple` | active | `full_bridge_losses` | ΔI = 0: ΔD = 4·f·L_lk·I_out/(n·V_in) exact, commutation ramp in the RMS values, rectifier overlap, I_in = P/V_in (own `oracle.py`) |
+| `flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), magnetizing ripple, switch and rectifier currents |
+| `flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, triangular currents |
+| `flyback-dcm-rcd-clamp` | active | `flyback_losses` | leakage energy and part of the magnetizing energy go to the RCD clamp |
+| `push-pull-diode` | active | `push_pull_losses` | V_out = 2D·V_in/n, freewheeling current split in the centre-tapped rectifier |
+| `push-pull-sync` | active | `push_pull_losses` | synchronous rectifier (negative drain → source current), low duty |
+| `bidirectional-cll-fha` | pending | `bidirectional_cll_losses` | LLC/CLL FHA gain with the tank of Hillers/Christen/Biela 2012 |
+| `bidirectional-cll-time-domain` | pending | `periodic_steady_state` (template `bidirectional_cll`) | exact ideal circuit at the FHA point: 1421.5 W instead of 2272.3 W |
+| `bidirectional-cll-time-domain-po` | pending | `periodic_steady_state` (template `bidirectional_cll`) | nominal 450 V → 48 V, 127 kHz, PO mode; FHA has no solution |
+| `cllc-fha` | pending | `cllc_losses` | CLLC FHA (template tank) |
+| `cllc-fha-n2` | pending | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
+| `cllc-time-domain` | pending | `periodic_steady_state` (template `cllc`) | exact ideal CLLC: 1721.5 W instead of 2986.4 W |
 
 Oracles: `tests/oracle/v23_{boost,dab,full_bridge,flyback,push_pull,resonant}.py`
-(helpers `v23_common.py`, `v23_resonant_lib.py`). Each recomputes every expected value of its
+(helpers `v23_common.py`, `v23_resonant_lib.py`) and
+`full-bridge-psfb-duty-loss-zero-ripple/oracle.py`. Each recomputes every expected value of its
 cases by a second route (simulated waveform, numerical integration, shooting on the exact
 circuit) and compares with `case.json`; none imports Jouleon.
 
-## Proposed tool interface (to be confirmed by V23-AI-01)
+## Tool interface (V23-AI-01)
 
-The tools do not exist yet, so tool names, input field names and result paths are a
-**proposal**. The PR that adds a tool may rename fields and JSON pointers (and then updates the
-cases in the same PR), but must not change the physical inputs or the expected numbers; it
-switches the status to `active`.
+Written as a proposal before the tools existed; V23-AI-01 implemented it for the boost, DAB,
+PSFB, flyback and push-pull tools. The PR that adds a resonant tool may rename fields and JSON
+pointers (and then updates the cases in the same PR), but must not change the physical inputs
+or the expected numbers; it switches the status to `active`.
 
 **Input.** The operating-point fields are those of the stubs in
 `crates/jouleon-core/src/topology/<x>.rs` (format v11 contract, V23-INT-01), all SI:
@@ -55,8 +60,10 @@ role, so that the cases do not depend on library data:
   conduction losses are I_rms²·R_DS(on) exactly.
 - Diode `<role>_diode`: `{ v_f0 (V), r_f (Ω) }`, conduction loss V_F0·I_avg + r_F·I_rms².
 
-The values are generic example values (not datasheet values). Switching losses are not checked:
-they depend on the model's energy scaling, while the switching-instant currents below do not.
+The values are generic example values (not datasheet values). Switching losses are not checked
+(they depend on the model's energy scaling, while the switching-instant currents below do not),
+except in `dab-sps-zvs-boundary`, where the commutated current is 0 and every energy model with
+E → 0 for I → 0 gives 0 W.
 
 **Result.** Per switch position `<side>/<position>` (e.g. `primary/a_upper`, `low_side`,
 `switches/a`, `rectifier/a_upper`): `i_avg_a`, `i_rms_a`, `i_on_a`, `i_off_a`, `v_block_v`,
