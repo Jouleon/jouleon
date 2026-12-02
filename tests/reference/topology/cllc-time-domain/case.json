@@ -1,8 +1,8 @@
 {
   "id": "topology/cllc-time-domain",
-  "description": "Symmetric CLLC (template tank), 400 V → 380 V at 162 kHz, exact periodic steady state of the ideal circuit (mode 3, no dead time, R_DS(on) = 1 µΩ): P = 1721.53 W, ZVS at −6.022 A. (f/P)·dP/df = −33: tolerance 1e-3 (README). Pending until V23-CORE-06 and V23-AI-01 (proposed tool periodic_steady_state, template cllc).",
+  "description": "Symmetric CLLC (template tank), 400 V → 380 V at 162 kHz, exact periodic steady state of the ideal circuit (mode 3, no dead time, R_DS(on) = 1 µΩ): P = 1721.53 W, ZVS at −6.022 A. (f/P)·dP/df = −33: tolerance 1e-3 (README). Active since V23-AI-03 (tool periodic_steady_state, template cllc).",
   "source": "exact ideal circuit: piecewise-linear modes by matrix exponential, Newton shooting on the half-wave symmetry, power balance; derivation in README.md; oracle tests/oracle/v23_resonant.py",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "v_in": 400.0,
@@ -34,7 +34,8 @@
     "t_j": 25.0,
     "template": "cllc",
     "dt_max": 6.5e-09,
-    "ss_tol": 1e-09
+    "ss_tol": 1e-09,
+    "k_snubber": 1e-08
   },
   "expected": [
     {

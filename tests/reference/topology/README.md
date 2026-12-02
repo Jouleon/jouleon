@@ -3,12 +3,14 @@
 Each case folder holds `case.json` (tool input and expected values) and `README.md` (derivation,
 hand numbers, tolerance). The older cases (buck, half bridge, B6) are active; this page describes
 the **V2.3 cases** (V23-VER-02, issue #239), written from the literature before the topology
-models existed (V23-CORE-02 … V23-CORE-06). The status column is the one of `case.json`
-(physics review V23-VER-02 part 2): the boost, DAB, PSFB, flyback and push-pull cases run
-through their tools (V23-AI-01); the resonant cases wait for the tools `cllc_losses`,
-`bidirectional_cll_losses` and the `periodic_steady_state` templates `cllc` and
-`bidirectional_cll`; `full-bridge-psfb-duty-loss` waits for an exact interval solution of the
-PSFB model (the mode-1 model is first order in L_lk/(n²·L_o), see its README).
+models existed (V23-CORE-02 … V23-CORE-06). All boost, DAB, flyback, push-pull, CLLC and
+bidirectional-CLL cases and `full-bridge-psfb-no-leakage` are `active` (tools `boost_losses`,
+`dab_losses`, `full_bridge_losses`, `flyback_losses`, `push_pull_losses` of V23-AI-01 and
+`cllc_losses`, `bidirectional_cll_losses` and the `cllc` / `bidirectional_cll` templates of
+`periodic_steady_state` of V23-AI-03); only `full-bridge-psfb-duty-loss` is still `pending`
+(`status` in `case.json`; it waits for an exact interval solution of the PSFB model, the
+mode-1 model is first order in L_lk/(n²·L_o), see its README). The physics review is
+V23-VER-02 part 2.
 
 ## V2.3 cases
 
@@ -42,12 +44,11 @@ Oracles: `tests/oracle/v23_{boost,dab,full_bridge,flyback,push_pull,resonant}.py
 cases by a second route (simulated waveform, numerical integration, shooting on the exact
 circuit) and compares with `case.json`; none imports Jouleon.
 
-## Tool interface (V23-AI-01)
+## Tool interface (V23-AI-01, V23-AI-03)
 
-Written as a proposal before the tools existed; V23-AI-01 implemented it for the boost, DAB,
-PSFB, flyback and push-pull tools. The PR that adds a resonant tool may rename fields and JSON
-pointers (and then updates the cases in the same PR), but must not change the physical inputs
-or the expected numbers; it switches the status to `active`.
+Tool names, input field names and result paths are those of the tools in
+`crates/jouleon-ai/src/tools/topology.rs` (the tool names and input schemas are a contract: only
+additive changes). The cases use them as written below.
 
 **Input.** The operating-point fields are those of the stubs in
 `crates/jouleon-core/src/topology/<x>.rs` (format v11 contract, V23-INT-01), all SI:
@@ -69,6 +70,16 @@ E → 0 for I → 0 gives 0 W.
 `switches/a`, `rectifier/a_upper`): `i_avg_a`, `i_rms_a`, `i_on_a`, `i_off_a`, `v_block_v`,
 `conduction_w`; plus topology quantities (`duty`, `power_w` or `p_out_w`, `i_in_avg_a`, inductor
 and transformer currents). Each case README lists its paths.
+
+**Resonant converters** (`cllc_losses`, `bidirectional_cll_losses`, and `periodic_steady_state`
+with `"template": "cllc"` / `"bidirectional_cll"`): both tools and the templates return the same
+paths: `f_r_hz` (primary series resonance), `p_out_w` (into `v_out`, signed), `i_out_a`,
+`i_in_avg_a`, `primary_tank_rms_a` / `secondary_tank_rms_a` (CLLC) or `tank_rms_a` /
+`transformer_secondary_rms_a` (CLL), `magnetizing_rms_a` and the positions `primary/*`,
+`secondary/*` (`i_rms_a`, `i_on_a`, `i_off_a`, `v_block_v`, `conduction_w`, `switching_w`).
+Optional input `direction` (`forward` default, `reverse`). The time-domain cases pass
+`k_snubber` (and, for the CLL, `secondary_leakage_rel`): numerical parameters of the circuit
+templates that the case READMEs explain.
 
 ## Conventions
 
