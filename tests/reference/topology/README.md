@@ -3,7 +3,10 @@
 Each case folder holds `case.json` (tool input and expected values) and `README.md` (derivation,
 hand numbers, tolerance). The older cases (buck, half bridge, B6) are active; this page describes
 the **V2.3 cases** (V23-VER-02, issue #239), written from the literature before the topology
-models existed (V23-CORE-02 … V23-CORE-06) and therefore `pending`.
+models existed (V23-CORE-02 … V23-CORE-06). In 2.3.0 the boost, DAB, flyback, push-pull and
+`full-bridge-psfb-no-leakage` cases are `active`; `full-bridge-psfb-duty-loss` and the six
+resonant cases (CLLC, bidirectional CLL; no `cllc_losses` / `bidirectional_cll_losses` tool, and
+`periodic_steady_state` has no resonant template) are still `pending` (`status` in `case.json`).
 
 ## V2.3 cases
 

@@ -51,7 +51,7 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `10` (files of versions 1 to 9 are read and migrated) |
+| `format_version` | integer | – | yes | `11` (files of versions 1 to 10 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -101,7 +101,12 @@ junction).
 
 ## `study`
 
-One of three variants (`type`).
+One of eleven variants (`type`): the three templates below (`buck`, `half_bridge`, `b6`), the
+seven converter templates of version 11 (`boost`, `dab`, `full_bridge`, `flyback`, `push_pull`,
+`cllc`, `bidirectional_cll`, see [Version 11 additions](#version-11-additions-jouleon-23)) and
+the own circuit `circuit` (version 9, [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)).
+Since version 11 every template study (the three below included) may also hold the optional
+`schematic`.
 
 **`buck`**: synchronous buck converter.
 
@@ -164,8 +169,15 @@ One of three variants (`type`).
 | `max_periods` | – | switching | Period limit (default 100 000) |
 | `ss_tol` | 1 | switching, shooting | Steady-state residual (default 1e-9) |
 | `h_max` | s | switching, shooting | Largest step (default 1/(100·f_sw)) |
-| `c_out` | F | switching, shooting; buck, half bridge | Template output capacitor (required there, no default) |
+| `c_out` | F | switching, shooting; buck, half bridge, boost, flyback | Template output capacitor (required there, no default) |
+| `c_out` | F | switching, shooting; full bridge, push-pull | Output capacitor, optional: without it the core's nominal value for the operating point is used |
 | `f_out` | Hz | switching, shooting; B6 | Output frequency (required there, no default) |
+
+`c_out` is not used by `dab`, `cllc` and `bidirectional_cll` (two stiff DC sides). The
+switching and shooting modes of the transformer templates run with `ss_tol` and `loss_tol` set
+per template when the project gives none (full bridge `ss_tol` 1e-7, `loss_tol` 1e-5;
+push-pull `ss_tol` 1e-7, `loss_tol` 1e-4; CLLC and bidirectional CLL `ss_tol` 1e-7;
+`PeriodicTemplate::recommended_options` of `jouleon-core`).
 
 Options a mode does not use are kept and ignored.
 
@@ -279,38 +291,50 @@ Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.m
 
 Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-11-current-jouleon-23).
 The authoritative list of every template's fields (key, SI unit, valid range, default, part
-roles, simulation modes) is the template registry `jouleon_io::registry` (`templates()`); the
-table below is its state at the start of v2.3.0. The topology tasks V23-CORE-02 … 06 may
-refine their entries; they update this table with the registry.
+roles, simulation modes, label keys) is the template registry `jouleon_io::registry`
+(`templates()`); the table below is its state in Jouleon 2.3.0. Physical validity (the ranges
+in the last column) is checked by `jouleon-core` when the study is evaluated, not on load.
 
 **New study types.** Each has an `operating_point` object (SI numbers, required unless noted)
 and its part roles (placement ids of `parts`; a role with positions is a JSON array in the
-order given). `n` is always the turns ratio N_p/N_s (primary over secondary turns). A full
-bridge lists leg a upper, leg a lower, leg b upper, leg b lower.
+order given). `n` is always the turns ratio **n = N_p/N_s** (primary over secondary turns), in
+every template. A full bridge lists leg a upper, leg a lower, leg b upper, leg b lower; the
+secondary bridge of a `dab`, `cllc` or `bidirectional_cll` has the same order.
 
-| `study.type` | `operating_point` keys (unit) | Part roles (kind) |
-|---|---|---|
-| `boost` | `v_in`, `v_out` (V), `i_out`, `i_ripple` (A), `f_sw` (Hz) | `high_side` (`mosfet` or `diode`), `low_side` (`mosfet`) |
-| `dab` | `v_in`, `v_out` (V), `n` (1), `l_s` (H, referred to the primary), `phase_shift` (rad, −π/2 … π/2, > 0: power from primary to secondary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
-| `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor), `f_sw` (Hz); optional `c_oss` (F, energy-equivalent output capacitance per primary switch, default 0, written only when not 0) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) |
-| `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) |
-| `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, per half winding), `i_ripple` (A), `f_sw` (Hz) | `switches`: 2 (`mosfet`), `rectifier`: 2 (`diode` or `mosfet`) |
-| `cllc` | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side), `l_m` (H, referred to the primary), `f_sw` (Hz), optional `direction` (`forward`, the default, omitted when written; `reverse`: the secondary bridge drives) | `primary`, `secondary`: 4 each (`mosfet`) |
-| `bidirectional_cll` (C_s–L_s series, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz), optional `direction` as for `cllc` | `primary`, `secondary`: 4 each (`mosfet`) |
+| `study.type` | `operating_point` keys (unit) | Part roles (kind) | Validity (core) |
+|---|---|---|---|
+| `boost` | `v_in`, `v_out` (V), `i_out`, `i_ripple` (A, peak to peak, 0 = no ripple), `f_sw` (Hz) | `high_side` (`mosfet` = synchronous, or `diode`), `low_side` (`mosfet`) | `v_out` > `v_in`; with a diode rectifier the converter enters DCM when the valley current would be negative |
+| `dab` (dual active bridge, single phase shift) | `v_in`, `v_out` (V), `n` (1), `l_s` (H, referred to the primary), `phase_shift` (rad), `f_sw` (Hz) | `primary`: 4, `secondary`: 4 (`mosfet`) | −π/2 ≤ `phase_shift` ≤ π/2; > 0: power from primary to secondary, < 0 back |
+| `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor, peak to peak), `f_sw` (Hz); optional `c_oss` (F, energy-equivalent output capacitance per primary switch, default 0, written only when not 0) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) | `n`·`v_out` < `v_in`; output inductor in CCM (`i_out` ≥ `i_ripple`/2) |
+| `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) | `v_clamp` > `n`·`v_out`; CCM or DCM follows from `l_m`; `l_lk` = 0: no clamp loss; modes 2 and 3 need `l_lk` > 0 |
+| `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, one primary half winding to one secondary half winding), `i_ripple` (A, output inductor, peak to peak), `f_sw` (Hz, of each switch) | `switches`: 2 (positions a, b; `mosfet`), `rectifier`: 2 (positions a, b; `diode` or `mosfet`) | `v_out` < `v_in`/`n` (duty < ½); output inductor in CCM |
+| `cllc` (symmetric bidirectional CLLC) | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side, not referred), `l_m` (H, referred to the primary), `f_sw` (Hz), optional `direction` (`forward`, the default, omitted when written; `reverse`: the secondary bridge drives) | `primary`: 4, `secondary`: 4 (`mosfet`) | all values > 0 |
+| `bidirectional_cll` (C_s–L_s series tank, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz), optional `direction` as for `cllc` | `primary`: 4, `secondary`: 4 (`mosfet`, secondary rectifies synchronously) | all values > 0 |
 
-Until its topology task is done a new study opens, validates and saves, but evaluating it in
-any mode is `IoError::Unsupported` (the registry entry has `implemented: false`). For the
-resonant templates both DC sides are fixed and `f_sw` sets the transferred power.
+All seven studies are calculated in all simulation modes (`registry.implemented`). Mode 1 of the
+resonant templates (`cllc`, `bidirectional_cll`) is the first-harmonic approximation (FHA);
+modes 2 and 3 solve the exact circuit. For the resonant templates both DC sides are fixed and
+`f_sw` sets the transferred power (frequency control). Template-specific limits of the models
+are in the [release notes](releases/v2.3.0.md#known-limitations).
 
-**Stored schematic.** Every template study (`buck`, `half_bridge`, `b6` and the new ones) may
-hold `study.schematic`: the data of a `*.jsch.json` file without its own version, the
-schematic shown for the template project. It is data only (the study is calculated from its
-operating point by the converter templates); `jouleon_io::schematic::templates` lays it out
-from the study. A symbol `part` in it must name an entry of `parts`, at most once.
+**Stored schematic.** Every template study (`buck`, `half_bridge`, `b6` and the seven new
+ones) may hold `study.schematic`: the data of a `*.jsch.json` file without its own version,
+the schematic shown read-only for the template project and the start of "edit as own circuit".
+It is data only: the study is calculated from its operating point, never from the schematic.
+`jouleon_io::schematic::templates` lays it out from the study (fixed hand-placed layouts); the
+app and `Project::refresh_template_schematic` rewrite it when the operating point, the parts
+or `simulation.c_out` / `f_out` change. A symbol `part` in it must name an entry of `parts`,
+at most once. A file without `schematic` is valid; the app then lays one out when it opens
+the project.
 
-**New project parameters** (sweeps, optimizer, load profiles): `phase_shift` (rad),
-`turns_ratio` (1), `series_inductance` (H), `magnetizing_inductance` (H),
-`resonant_capacitance` (F), mapped to the fields named in the registry.
+**Project parameters** (sweeps, optimizer, load profiles; `ProjectParameter`): the existing
+ones apply to the new studies (`load_current` = `i_out`, `switching_frequency`, `input_voltage`
+= `v_in`, `output_voltage` = `v_out`, `ripple_current`, `ambient_temperature`), plus the new
+`phase_shift` (rad, DAB), `turns_ratio` (1, `n` of every isolated template),
+`series_inductance` (H: DAB `l_s`, full bridge and flyback `l_lk`, CLLC `l_r1`, CLL `l_s`),
+`magnetizing_inductance` (H: flyback and CLLC `l_m`, CLL `l_p`) and `resonant_capacitance` (F:
+CLLC `c_r1`, CLL `c_s`). The fields `flyback.v_clamp`, `cllc.l_r2` and `cllc.c_r2` have no
+parameter; the power `direction` is an enum and cannot be swept.
 
 ## Migration chain
 
