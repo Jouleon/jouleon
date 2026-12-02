@@ -131,19 +131,20 @@ winding. Reference formulas re-derived independently by the physics verifier (V2
 | ✓ `transformer/sine-steady-state` | Phasor steady state with the winding `i0` at Im(I_k): samples over the second period; abs 1e-3 of the peak | phasors |
 | ✓ `transformer/centre-tap-sine` | Three windings, centre tap grounded, one load per half; dot convention of both halves; abs 1e-3 of the peak | phasors |
 
-**Topologies** (all `pending` until their model and tool exist; tool proposals in
+**Topologies** (all `active` in 2.3.0 through the tools of V23-AI-01 / V23-AI-03, reviewed in
+V23-VER-02 part 2; interface in
 [`tests/reference/topology/README.md`](../../../tests/reference/topology/README.md); oracles
 `tests/oracle/v23_*.py` with a second numerical route each):
 
 | Id | Check | Expected value |
 |----|-------|----------------|
-| ○ `topology/boost-ccm-sync`, `boost-forced-ccm-zvs`, `boost-dcm-diode` | M = 1/(1 − D), triangle RMS, signed switching currents (ZVS ⇔ i_on ≤ 0), DCM D = √(K·M(M − 1)) for K < D(1 − D)²; rel 1e-9 | Erickson & Maksimović ch. 2, 5 |
-| ○ `topology/dab-sps-matched`, `dab-sps-light-load-zvs-loss`, `dab-sps-reverse-power` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL), i(0) = −(V₁π − nV₂(π − 2\|φ\|))/(2ωL), i_s = (nV₂π − V₁(π − 2\|φ\|))/(2ωL); secondary ZVS lost for d < 1 − 2\|φ\|/π; rel 1e-9 | Kheraluwala et al. 1992, Krismer 2010 |
-| ○ `topology/full-bridge-psfb-no-leakage`, `full-bridge-psfb-duty-loss` | D = nV_out/V_in; exact duty loss with commutation through L_lk (0.022609, first-order 0.025 is 10.6 % high); leading/lagging switch currents, ½L_lk·i² | ideal piecewise-linear model, Sabate et al. 1990 |
-| ○ `topology/flyback-ccm`, `flyback-dcm`, `flyback-dcm-rcd-clamp` | M = D/(n(1 − D)); DCM M = D/√K; RCD clamp P_cl = f·½L_lk·I_pk²·V_cl/(V_cl − nV_out) and its share of the magnetizing energy; rel 1e-9 | Erickson & Maksimović ch. 5, 6 |
-| ○ `topology/push-pull-diode`, `push-pull-sync` | V_out = 2DV_in/n, freewheeling split I/2 per half, rectifier RMS √((I² + ΔI²/12)(D/2 + ¼)); rel 1e-9 | Erickson & Maksimović ch. 6 |
-| ○ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
-| ○ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
+| ✓ `topology/boost-ccm-sync`, `boost-forced-ccm-zvs`, `boost-dcm-diode`, `boost-dcm-diode-verifier` | M = 1/(1 − D), triangle RMS, signed switching currents (ZVS ⇔ i_on ≤ 0), DCM D = √(K·M(M − 1)) for K < D(1 − D)²; rel 1e-9 | Erickson & Maksimović ch. 2, 5 |
+| ✓ `topology/dab-sps-matched`, `dab-sps-light-load-zvs-loss`, `dab-sps-reverse-power`, `dab-sps-zvs-boundary` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL), i(0) = −(V₁π − nV₂(π − 2\|φ\|))/(2ωL), i_s = (nV₂π − V₁(π − 2\|φ\|))/(2ωL); secondary ZVS lost for d < 1 − 2\|φ\|/π; rel 1e-9 | Kheraluwala et al. 1992, Krismer 2010 |
+| ✓ `topology/full-bridge-psfb-no-leakage`, `full-bridge-psfb-duty-loss`, `full-bridge-psfb-duty-loss-zero-ripple` | D = nV_out/V_in; exact duty loss with commutation through L_lk (0.022609, first-order 0.025 is 10.6 % high); leading/lagging switch currents, ½L_lk·i² | ideal piecewise-linear model, Sabate et al. 1990 |
+| ✓ `topology/flyback-ccm`, `flyback-dcm`, `flyback-dcm-rcd-clamp` | M = D/(n(1 − D)); DCM M = D/√K; RCD clamp P_cl = f·½L_lk·I_pk²·V_cl/(V_cl − nV_out) and its share of the magnetizing energy; rel 1e-9 | Erickson & Maksimović ch. 5, 6 |
+| ✓ `topology/push-pull-diode`, `push-pull-sync` | V_out = 2DV_in/n, freewheeling split I/2 per half, rectifier RMS √((I² + ΔI²/12)(D/2 + ¼)); rel 1e-9 | Erickson & Maksimović ch. 6 |
+| ✓ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
+| ✓ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
 
 ### 2D field cases (phase 5) {#2d-field-cases}
 
