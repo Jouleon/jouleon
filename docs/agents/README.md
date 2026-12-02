@@ -99,6 +99,30 @@ make its change additive.
 - Rebase often (`git fetch && git rebase origin/main`). On a `Cargo.lock` conflict, take main's
   version and run `cargo build` to regenerate.
 
+## Commit trailer
+
+Every commit names who implemented it, so that a later review can relate quality to the model
+and effort that produced it (rule since v2.3.0, V23-INT-01). The last lines of each commit
+message are trailers in `git interpret-trailers` form; `Implemented-by` comes first:
+
+```text
+Add the DAB operating point and its mode-1 losses
+
+Implemented-by: Claude Opus 5.5 (effort: high)
+Co-Authored-By: ...
+```
+
+- Format: `Implemented-by: Claude <model> (effort: <level>)`, with the model name as the task
+  or issue states it (e.g. `Claude Opus 5.5`, `Claude Sonnet 5.5`, `Claude Haiku 5.5`) and the
+  effort level of the session (`low`, `medium`, `high`, `xhigh`, `max`). A commit written by a
+  person uses `Implemented-by: <name> (human)`.
+- One trailer per commit; a commit squashed from work of several sessions lists one trailer per
+  model and effort.
+- The trailer is the only place in the commit message that names the model.
+- The integrator checks the trailers of every commit of a PR before reporting it ready
+  (`git log --format='%(trailers:key=Implemented-by)' origin/main..HEAD` shows one line per
+  commit).
+
 ## Communication between agents
 
 Agents don't share memory. Everything that another agent needs goes into the repository or the PR:
