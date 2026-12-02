@@ -1,8 +1,8 @@
 {
   "id": "topology/bidirectional-cll-fha",
-  "description": "Bidirectional CLL (LLC tank C_s–L_s, L_p = magnetizing) with the tank of Hillers/Christen/Biela 2012 (n = 12.5, L_s = L_p = 172 µH, C_s = 7.5 nF, f_r = 140.13 kHz), forward 450 V → 30 V at 150 kHz, simulation mode 1 = first-harmonic approximation (labelled approximation): M = n·V_out/V_in = 0.8333 fixes Q = 3.0188 (R_ac = 50.16 Ω = 8n²R_L/π², R_L = 0.3961 Ω), P_FHA = 2272.25 W. The exact ideal circuit gives 1421.48 W at this point (case bidirectional-cll-time-domain); the case checks the FHA formulas, not the physics. Pending until V23-CORE-06 and V23-AI-01 (proposed tool bidirectional_cll_losses).",
+  "description": "Bidirectional CLL (LLC tank C_s–L_s, L_p = magnetizing) with the tank of Hillers/Christen/Biela 2012 (n = 12.5, L_s = L_p = 172 µH, C_s = 7.5 nF, f_r = 140.13 kHz), forward 450 V → 30 V at 150 kHz, simulation mode 1 = first-harmonic approximation (labelled approximation): M = n·V_out/V_in = 0.8333 fixes Q = 3.0188 (R_ac = 50.16 Ω = 8n²R_L/π², R_L = 0.3961 Ω), P_FHA = 2272.25 W. The exact ideal circuit gives 1421.48 W at this point (case bidirectional-cll-time-domain); the case checks the FHA formulas, not the physics. Active since V23-AI-03 (tool bidirectional_cll_losses).",
   "source": "FHA closed form (Steigerwald 1988; LLC gain M = 1/|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)|), derivation in README.md; Hillers, Christen, Biela, EPE-PEMC 2012, DOI 10.1109/EPEPEMC.2012.6397282 (tank values); oracle tests/oracle/v23_resonant.py",
-  "status": "pending",
+  "status": "active",
   "tool": "bidirectional_cll_losses",
   "input": {
     "v_in": 450.0,

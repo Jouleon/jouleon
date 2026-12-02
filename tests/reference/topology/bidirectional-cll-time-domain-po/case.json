@@ -1,8 +1,8 @@
 {
   "id": "topology/bidirectional-cll-time-domain-po",
-  "description": "Bidirectional CLL (tank of Hillers/Christen/Biela 2012) at the nominal 450 V → 48 V (M = 1.333) and 127 kHz below resonance, exact periodic steady state of the ideal circuit (mode 3): PO mode (rectifier blocks for the last 11.96 % of each half period), P = 1683.03 W ≈ the paper's 1.65 kW, ZVS at −5.8108 A. FHA has no solution here (its no-load gain at f_n = 0.906 is 1.278 < 1.333). (f/P)·dP/df = −226: tolerance 5e-3 (README). Pending until V23-CORE-06 and V23-AI-01 (proposed tool periodic_steady_state, template bidirectional_cll).",
+  "description": "Bidirectional CLL (tank of Hillers/Christen/Biela 2012) at the nominal 450 V → 48 V (M = 1.333) and 127 kHz below resonance, exact periodic steady state of the ideal circuit (mode 3): PO mode (rectifier blocks for the last 11.96 % of each half period), P = 1683.03 W ≈ the paper's 1.65 kW, ZVS at −5.8108 A. FHA has no solution here (its no-load gain at f_n = 0.906 is 1.278 < 1.333). (f/P)·dP/df = −226: tolerance 5e-3 (README). Active since V23-AI-03 (tool periodic_steady_state, template bidirectional_cll).",
   "source": "exact ideal circuit: piecewise-linear modes by matrix exponential, Newton shooting on the half-wave symmetry, checked by RK4 and power balance; derivation in README.md; Hillers, Christen, Biela, EPE-PEMC 2012, DOI 10.1109/EPEPEMC.2012.6397282 (tank values); oracle tests/oracle/v23_resonant.py",
-  "status": "pending",
+  "status": "active",
   "tool": "periodic_steady_state",
   "input": {
     "v_in": 450.0,
@@ -32,7 +32,9 @@
     "t_j": 25.0,
     "template": "bidirectional_cll",
     "dt_max": 7e-09,
-    "ss_tol": 1e-09
+    "ss_tol": 1e-09,
+    "k_snubber": 1e-08,
+    "secondary_leakage_rel": 1e-06
   },
   "expected": [
     {

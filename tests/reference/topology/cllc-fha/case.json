@@ -1,8 +1,8 @@
 {
   "id": "topology/cllc-fha",
-  "description": "Symmetric CLLC (template tank: n = 1, L_r1 = L_r2 = 30 µH, C_r1 = C_r2 = 37.5 nF, L_m = 150 µH, f_r = 150.05 kHz), 400 V → 380 V at 162 kHz, simulation mode 1 = FHA (labelled approximation): R_ac from |H(R_ac)| = 0.95, P_FHA = 2986.38 W. The exact ideal circuit gives 1721.53 W (case cllc-time-domain). Pending until V23-CORE-06 and V23-AI-01 (proposed tool cllc_losses).",
+  "description": "Symmetric CLLC (template tank: n = 1, L_r1 = L_r2 = 30 µH, C_r1 = C_r2 = 37.5 nF, L_m = 150 µH, f_r = 150.05 kHz), 400 V → 380 V at 162 kHz, simulation mode 1 = FHA (labelled approximation): R_ac from |H(R_ac)| = 0.95, P_FHA = 2986.38 W. The exact ideal circuit gives 1721.53 W (case cllc-time-domain). Active since V23-AI-03 (tool cllc_losses).",
   "source": "FHA closed form (T network C_r1–L_r1, L_m, L_r2'–C_r2'–R_ac), derivation in README.md; oracle tests/oracle/v23_resonant.py",
-  "status": "pending",
+  "status": "active",
   "tool": "cllc_losses",
   "input": {
     "v_in": 400.0,

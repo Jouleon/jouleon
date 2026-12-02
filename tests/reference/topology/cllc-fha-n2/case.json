@@ -1,8 +1,8 @@
 {
   "id": "topology/cllc-fha-n2",
-  "description": "CLLC with n = N_p/N_s = 2 and the secondary tank given on the secondary side (L_r2 = 7.5 µH, C_r2 = 150 nF, referred n²·L_r2 = 30 µH, C_r2/n² = 37.5 nF = the primary tank), 400 V → 190 V (M = n·V_out/V_in = 0.95) at 162 kHz, FHA: every primary-referred quantity equals topology/cllc-fha, so P = 2986.38 W again, while the secondary currents double (I_out = 15.718 A). Checks the referral of the secondary tank and of the secondary currents. Pending until V23-CORE-06 and V23-AI-01 (proposed tool cllc_losses).",
+  "description": "CLLC with n = N_p/N_s = 2 and the secondary tank given on the secondary side (L_r2 = 7.5 µH, C_r2 = 150 nF, referred n²·L_r2 = 30 µH, C_r2/n² = 37.5 nF = the primary tank), 400 V → 190 V (M = n·V_out/V_in = 0.95) at 162 kHz, FHA: every primary-referred quantity equals topology/cllc-fha, so P = 2986.38 W again, while the secondary currents double (I_out = 15.718 A). Checks the referral of the secondary tank and of the secondary currents. Active since V23-AI-03 (tool cllc_losses).",
   "source": "FHA closed form (T network C_r1–L_r1, L_m, n²L_r2–C_r2/n²–R_ac), derivation in README.md; oracle tests/oracle/v23_resonant.py (also checks P = P(cllc-fha))",
-  "status": "pending",
+  "status": "active",
   "tool": "cllc_losses",
   "input": {
     "v_in": 400.0,

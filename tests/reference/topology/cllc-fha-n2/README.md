@@ -1,7 +1,7 @@
 # CLLC, FHA, turns ratio 2: referral of the secondary tank
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01 (proposed tool `cllc_losses`,
-[`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
+Status **`active`** (V23-AI-03): tool `cllc_losses`, interface in
+[`../README.md`](../README.md). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
 
 ## Expected tool call
 

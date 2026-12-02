@@ -1,7 +1,7 @@
 # Bidirectional CLL (LLC tank), first-harmonic approximation
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01: proposed tool
-`bidirectional_cll_losses` (simulation mode 1), interface in [`../README.md`](../README.md).
+Status **`active`** (V23-AI-03): tool `bidirectional_cll_losses` (simulation mode 1), interface
+in [`../README.md`](../README.md).
 Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py) (models in
 `v23_resonant_lib.py`).
 

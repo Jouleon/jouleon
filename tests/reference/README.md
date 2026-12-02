@@ -39,6 +39,8 @@ Owner: the `physics-verifier` role.
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
 | `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
+| `topology/b6-shared-heatsink` | active | `b6_thermal` | B6 of `b6-spwm-igbt` with all 12 devices on one heat sink at 40 °C: T_s = T_a + R_sa·P_total, T_j = T_s + (R_jc + R_cs)·P_device |
+| `topology/b6-shared-heatsink-tc` | active | `b6_thermal` | B6, 16 kHz, library IGBT `example-igbt-1200v-100a` on one heat sink at 45 °C, different IGBT and diode paths: every loss at its own T_j (≈ 125 °C), electro-thermal steady state |
 | `topology/boost-ccm-sync` | active | `boost_losses` | synchronous boost CCM: D = 0.75, triangle RMS, signed switching currents (V23-VER-02) |
 | `topology/boost-forced-ccm-zvs` | active | `boost_losses` | valley −1 A: low-side ZVS turn-on, high side hard turn-off |
 | `topology/boost-dcm-diode-verifier` | active | `boost_losses` | DCM with boost diode: D = √(K·M(M − 1)) = 0.53033 (input `l`) |
@@ -52,12 +54,12 @@ Owner: the `physics-verifier` role.
 | `topology/flyback-dcm-rcd-clamp` | active | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
 | `topology/push-pull-diode` | active | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
 | `topology/push-pull-sync` | active | `push_pull_losses` | synchronous rectifier, negative drain → source current |
-| `topology/bidirectional-cll-fha` | pending | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W |
-| `topology/bidirectional-cll-time-domain` | pending | `periodic_steady_state` | exact ideal CLL at the same point: 1421.5 W, ZVS at −5.72 A |
-| `topology/bidirectional-cll-time-domain-po` | pending | `periodic_steady_state` | exact CLL at 450 V → 48 V, 127 kHz (PO mode, no FHA solution): 1683.0 W |
-| `topology/cllc-fha` | pending | `cllc_losses` (no tool yet) | CLLC template tank, FHA: 2986.4 W |
-| `topology/cllc-fha-n2` | pending | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
-| `topology/cllc-time-domain` | pending | `periodic_steady_state` | exact ideal CLLC: 1721.5 W |
+| `topology/bidirectional-cll-fha` | active | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W (V23-AI-03) |
+| `topology/bidirectional-cll-time-domain` | active | `periodic_steady_state` | exact ideal CLL at the same point: 1421.5 W, ZVS at −5.72 A (`k_snubber` 1e-8, `secondary_leakage_rel` 1e-6, V23-AI-03) |
+| `topology/bidirectional-cll-time-domain-po` | active | `periodic_steady_state` | exact CLL at 450 V → 48 V, 127 kHz (PO mode, no FHA solution): 1683.0 W (`k_snubber` 1e-8, `secondary_leakage_rel` 1e-6) |
+| `topology/cllc-fha` | active | `cllc_losses` | CLLC template tank, FHA: 2986.4 W (V23-AI-03) |
+| `topology/cllc-fha-n2` | active | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
+| `topology/cllc-time-domain` | active | `periodic_steady_state` | exact ideal CLLC: 1721.5 W (`k_snubber` 1e-8) |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | active | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | active | `thermal_step_response` | single RC step response |
@@ -157,9 +159,9 @@ The 2D field cases, their proposed tools and shared conventions are described in
 The magnetics loss cases and the proposed tools `magnetics_losses` and `field2d_rac_sweep` are
 described in [`losses/README.md`](losses/README.md).
 
-Tool names and fields of pending cases are proposals written before the tools exist. The PR that
-adds a tool may rename fields (and then updates `input` and the JSON pointers of the case), but
-never the physical inputs or the expected values; it switches the status to `active`.
+Tool names and fields of a `pending` case are proposals written before its tool exists. The PR
+that adds a tool may rename fields (and then updates `input` and the JSON pointers of the case),
+but never the physical inputs or the expected values; it switches the status to `active`.
 
 ## Oracles
 

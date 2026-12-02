@@ -1,9 +1,9 @@
 # Bidirectional CLL at the nominal point of Hillers/Christen/Biela 2012 (PO mode)
 
-Status **`pending`** until V23-CORE-06 (#238) and V23-AI-01: proposed tool
-`periodic_steady_state` with `"template": "bidirectional_cll"`, `dt_max` = 7 ns,
-`ss_tol` = 1e-9 (as `bidirectional-cll-time-domain`, see there and
-[`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
+Status **`active`** (V23-AI-03): tool `periodic_steady_state` with `"template":
+"bidirectional_cll"`, `dt_max` = 7 ns, `ss_tol` = 1e-9, `k_snubber` = 1e-8,
+`secondary_leakage_rel` = 1e-6 (as `bidirectional-cll-time-domain`, see there for these two
+numerical parameters and [`../README.md`](../README.md)). Oracle: [`tests/oracle/v23_resonant.py`](../../../oracle/v23_resonant.py).
 
 ## Operating point
 
@@ -43,3 +43,14 @@ as in the other case.
 trapezoidal frequency shift (3.2e-6) moves P by 7.3e-4; the end of rectifier conduction is
 a diode event, which the circuit solver locates exactly. 5e-3 is seven times that budget; it is
 still far tighter than any first-harmonic estimate (none exists).
+
+## Numerical parameters of the circuit template
+
+As in `bidirectional-cll-time-domain`: `k_snubber` = 1e-8 and `secondary_leakage_rel` = 1e-6.
+With the template defaults (1e-4 each) the power is 1663 W (−1.2 %, the snubber delays the end
+of rectifier conduction), and with `k_snubber` alone at 1e-8 it is 1696 W (+0.77 %): the
+default secondary leakage moves this point as well, so both parameters are needed. With both the
+power is 1681.64 W (−8.2e-4) and the largest deviation of the checked quantities 8.2e-4 (tolerance
+5e-3). The tool may report "diode events were applied up to one step late" at `dt_max` = 7 ns
+(the end of rectifier conduction is a diode event); halving `dt_max` moves the power by
++4.5e-4 towards the oracle value.
