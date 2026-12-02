@@ -115,10 +115,37 @@
       "issues": []
     },
     {
-      "title": "v2.3.0 – Web-Demo (optional)",
+      "title": "v2.3.0 – Zweisprachigkeit und Wandlervorlagen",
+      "due_on": "2026-12-11",
+      "state": "open",
+      "description": "App zweisprachig Deutsch/Englisch (#224, #226–#230); neue Projektvorlagen Boost, DAB, Vollbrücke, Flyback, Push-Pull, CLLC und bidirektionaler CLL mit hinterlegtem Schaltplan für alle Vorlagen, Transformator im Schaltungslöser, Projektformat v11 und Vorlagen-Register (#225, #231–#242).",
+      "issues": [
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242
+      ]
+    },
+    {
+      "title": "v2.4.0 – Web-Demo (optional)",
       "due_on": null,
       "state": "open",
-      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026); Abnahmekriterien in docs/roadmap/on-hold.md.",
+      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026), am 02.12.2026 von v2.3.0 auf v2.4.0 verschoben; Abnahmekriterien in docs/roadmap/on-hold.md.",
       "issues": [
         208
       ]

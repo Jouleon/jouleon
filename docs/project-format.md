@@ -1,9 +1,11 @@
-# Jouleon project format (`.jouleon`), version 10
+# Jouleon project format (`.jouleon`), version 11
 
-Version 10 is the project format of Jouleon 2.2; version 7 was the format of Jouleon 1.x.
+Version 11 is the project format of Jouleon 2.3; version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
-thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)).
+thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
+version 11 (Jouleon 2.3) seven new converter templates and a stored schematic on every
+template study (see [Version 11 additions](#version-11-additions-jouleon-23)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -11,12 +13,12 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 10 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 11 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 10); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 11); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -273,6 +275,43 @@ Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.m
   (`symbol`, `parameter`, 1 to 200 `values` in the parameter's SI unit) runs the study once per
   value.
 
+## Version 11 additions (Jouleon 2.3)
+
+Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-11-current-jouleon-23).
+The authoritative list of every template's fields (key, SI unit, valid range, default, part
+roles, simulation modes) is the template registry `jouleon_io::registry` (`templates()`); the
+table below is its state at the start of v2.3.0. The topology tasks V23-CORE-02 … 06 may
+refine their entries; they update this table with the registry.
+
+**New study types.** Each has an `operating_point` object (SI numbers, required unless noted)
+and its part roles (placement ids of `parts`; a role with positions is a JSON array in the
+order given). `n` is always the turns ratio N_p/N_s (primary over secondary turns). A full
+bridge lists leg a upper, leg a lower, leg b upper, leg b lower.
+
+| `study.type` | `operating_point` keys (unit) | Part roles (kind) |
+|---|---|---|
+| `boost` | `v_in`, `v_out` (V), `i_out`, `i_ripple` (A), `f_sw` (Hz) | `high_side` (`mosfet` or `diode`), `low_side` (`mosfet`) |
+| `dab` | `v_in`, `v_out` (V), `n` (1), `l_s` (H, referred to the primary), `phase_shift` (rad, −π/2 … π/2, > 0: power from primary to secondary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
+| `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor), `f_sw` (Hz) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) |
+| `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) |
+| `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, per half winding), `i_ripple` (A), `f_sw` (Hz) | `switches`: 2 (`mosfet`), `rectifier`: 2 (`diode` or `mosfet`) |
+| `cllc` | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side), `l_m` (H, referred to the primary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
+| `bidirectional_cll` (C_s–L_s series, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz) | `primary`, `secondary`: 4 each (`mosfet`) |
+
+Until its topology task is done a new study opens, validates and saves, but evaluating it in
+any mode is `IoError::Unsupported` (the registry entry has `implemented: false`). For the
+resonant templates both DC sides are fixed and `f_sw` sets the transferred power.
+
+**Stored schematic.** Every template study (`buck`, `half_bridge`, `b6` and the new ones) may
+hold `study.schematic`: the data of a `*.jsch.json` file without its own version, the
+schematic shown for the template project. It is data only (the study is calculated from its
+operating point by the converter templates); `jouleon_io::schematic::templates` lays it out
+from the study. A symbol `part` in it must name an entry of `parts`, at most once.
+
+**New project parameters** (sweeps, optimizer, load profiles): `phase_shift` (rad),
+`turns_ratio` (1), `series_inductance` (H), `magnetizing_inductance` (H),
+`resonant_capacitance` (F), mapped to the fields named in the registry.
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -289,11 +328,13 @@ when the user saves.
 | 7 → 8 | Only the version (version 8 adds `load_profile`, `optimizer` and `study.inductor.design`) |
 | 8 → 9 | Only the version (version 9 adds the `circuit` study) |
 | 9 → 10 | Only the version (version 10 adds `symbol.part`, `study.junction_temperature` and `study.sweep`); a file of version 1 to 9 that uses one of these keys is an error |
+| 10 → 11 | Only the version (version 11 adds the `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and `bidirectional_cll` studies and `study.schematic` on template studies); a file of version 1 to 10 that uses one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
-part), tested in `crates/jouleon-io/tests/golden.rs`; versions 9 and 10 are covered by
-`crates/jouleon-io/tests/v9.rs` and `v10.rs`. Example with an embedded part:
+part), tested in `crates/jouleon-io/tests/golden.rs`; versions 9, 10 and 11 are covered by
+`crates/jouleon-io/tests/v9.rs`, `v10.rs` and `v11.rs` (stored files
+`tests/data/v11_dab.jouleon`, `tests/data/v11_buck_schematic.jouleon`). Example with an embedded part:
 [`examples/projects/user-component.jouleon`](../examples/projects/user-component.jouleon).
 
 ## Rust API (`jouleon-io`)
@@ -305,6 +346,10 @@ part), tested in `crates/jouleon-io/tests/golden.rs`; versions 9 and 10 are cove
 - `resolve_component(&components, id)`, `ProjectDocument::resolve_component`,
   `ProjectDocument::resolve_parts`: the lookup above, returning the record and its origin
   (`project` or `builtin`).
+- `templates()`, `TemplateTopology`, `template_default_project`, `template_value` /
+  `set_template_value`, `template_parts` / `set_template_parts`, `Study::template_schematic`,
+  `schematic::templates::template_schematic`: the template registry and generic access to
+  template studies (version 11).
 - `evaluate_mission`, `optimize` / `sweep`, `evaluate_magnetics_design` /
   `propose_magnetics_design`, `parse_load_profile_csv`, `set_parameter`: the 2.x studies.
 - `evaluate_document` (and `…_with_waveforms`, `…_with_waveforms_observed`): evaluation with

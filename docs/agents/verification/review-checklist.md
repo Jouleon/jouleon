@@ -9,6 +9,8 @@ Copy the relevant sections into the review comment and tick them.
 - [ ] Changed files are inside the task's owned paths; any exception is explained.
 - [ ] Contract files (see `AGENTS.md`) only changed if the task names them.
 - [ ] No upward crate dependency; no physics in ffi/py/mcp/cli/app.
+- [ ] Every commit ends with an `Implemented-by: Claude <model> (effort: <level>)` trailer
+      ([docs/agents/README.md](../README.md#commit-trailer)).
 
 ## Physics (any change in `jouleon-core`, `jouleon-fem2d`, or library data)
 
