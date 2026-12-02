@@ -142,7 +142,7 @@ winding. Reference formulas re-derived independently by the physics verifier (V2
 | ○ `topology/full-bridge-psfb-no-leakage`, `full-bridge-psfb-duty-loss` | D = nV_out/V_in; exact duty loss with commutation through L_lk (0.022609, first-order 0.025 is 10.6 % high); leading/lagging switch currents, ½L_lk·i² | ideal piecewise-linear model, Sabate et al. 1990 |
 | ○ `topology/flyback-ccm`, `flyback-dcm`, `flyback-dcm-rcd-clamp` | M = D/(n(1 − D)); DCM M = D/√K; RCD clamp P_cl = f·½L_lk·I_pk²·V_cl/(V_cl − nV_out) and its share of the magnetizing energy; rel 1e-9 | Erickson & Maksimović ch. 5, 6 |
 | ○ `topology/push-pull-diode`, `push-pull-sync` | V_out = 2DV_in/n, freewheeling split I/2 per half, rectifier RMS √((I² + ΔI²/12)(D/2 + ¼)); rel 1e-9 | Erickson & Maksimović ch. 6 |
-| ○ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (labelled approximation) | Steigerwald 1988 |
+| ○ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
 | ○ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
 
 ### 2D field cases (phase 5) {#2d-field-cases}

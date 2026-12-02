@@ -40,4 +40,8 @@ The exact ideal circuit at the same point (`cllc-time-domain`) delivers **1721.5
 
 ## Tolerance
 
-`rel_tol` 1e-9 (closed form plus a root bisected to 1e-15).
+`rel_tol` 1e-6 (`f_r_hz` 1e-9). The expected values rest on the root R_ac of |H(R_ac)| = M,
+bisected to 1e-15 in the oracle. The gain is flat in R_ac here (d ln|H|/d ln R_ac = 0.0455), so
+a model whose root finder stops at a residual ε in |H| is off by 22·ε in R_ac and P; 1e-6
+accepts stop criteria down to ε ≈ 4e-8 and still separates FHA from the exact power by a
+factor of 7·10⁵.

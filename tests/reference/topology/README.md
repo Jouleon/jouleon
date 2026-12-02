@@ -87,5 +87,6 @@ and transformer currents). Each case README lists its paths.
 Closed-form cases use `rel_tol` 1e-9 (arithmetic): a mode-1 model that implements the same
 ideal waveforms reproduces them to rounding; anything else is a model difference that the
 report has to explain (the README of each case states which simplifications a model may not
-make). Cases whose expected value comes from a root finder use 1e-6 (`full-bridge-psfb-duty-loss`).
+make). Cases whose expected value comes from a root finder use 1e-6 (`full-bridge-psfb-duty-loss`,
+`cllc-fha`, `cllc-fha-n2`), so that a model's own root finder may stop earlier than the oracle's.
 The mode-3 time-domain cases use 1e-3 or 5e-3 with a sensitivity argument in their README.

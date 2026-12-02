@@ -41,57 +41,57 @@
     {
       "path": "/p_out_w",
       "value": 2986.3785076217,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/i_out_a",
       "value": 7.85889080953079,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/i_in_avg_a",
       "value": 7.46594626905425,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/primary_tank_rms_a",
       "value": 9.252468850637142,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/secondary_tank_rms_a",
       "value": 8.729032972628483,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/magnetizing_rms_a",
       "value": 2.2544286691920807,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/primary/a_upper/i_rms_a",
       "value": 6.542483467002824,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/primary/a_upper/i_on_a",
       "value": -5.803666912720917,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/secondary/a_upper/i_rms_a",
       "value": 6.172358408146566,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/primary/a_upper/conduction_w",
       "value": 2.140204495800265,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     },
     {
       "path": "/secondary/a_upper/conduction_w",
       "value": 1.9049004159308813,
-      "rel_tol": 1e-09
+      "rel_tol": 1e-06
     }
   ],
   "slow": false

@@ -24,4 +24,4 @@ different tank and fails every value. The oracle asserts P(n = 2) = P(cllc-fha) 
 
 ## Tolerance
 
-`rel_tol` 1e-9 (closed form).
+`rel_tol` 1e-6 (`f_r_hz` 1e-9): root of |H(R_ac)| = M as in `cllc-fha` (see there).
