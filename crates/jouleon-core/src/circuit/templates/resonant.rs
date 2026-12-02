@@ -39,6 +39,15 @@ pub const RESONANT_SS_TOL: f64 = 1e-7;
 /// system in reverse power flow).
 pub const RESONANT_SR_R_OFF: f64 = 1e12;
 
+/// Name of the DC source of the receiving bridge, which absorbs the transferred power:
+/// `V_2` forward, `V_1` reverse.
+pub(super) fn receiving_source(direction: PowerDirection) -> &'static str {
+    match direction {
+        PowerDirection::Forward => "V_2",
+        PowerDirection::Reverse => "V_1",
+    }
+}
+
 /// The circuit data both resonant templates share (SI units, secondary tank on the secondary
 /// side).
 pub(super) struct Spec<'a> {

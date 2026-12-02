@@ -49,7 +49,7 @@ Owner: the `physics-verifier` role.
 | `topology/dab-sps-reverse-power` | active | `dab_losses` | φ = −π/4: P = −7500 W, signs flip |
 | `topology/dab-sps-zvs-boundary` | active | `dab_losses` | φ = π/8 = (π/2)(1 − d) at d = 0.75: secondary commutates 0 A, switching loss 0 (V23-VER-02 part 2) |
 | `topology/full-bridge-psfb-no-leakage` | active | `full_bridge_losses` | PSFB, L_lk = 0: D = nV_out/V_in, circulating current, leading/lagging leg currents |
-| `topology/full-bridge-psfb-duty-loss` | pending | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy (mode 1 is first order in L_lk/(n²L_o), V23-VER-02 part 2) |
+| `topology/full-bridge-psfb-duty-loss` | active | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy (exact interval solution since V23-CORE-08; V23-VER-02 part 2) |
 | `topology/full-bridge-psfb-duty-loss-zero-ripple` | active | `full_bridge_losses` | PSFB, L_lk = 5 µH, ΔI = 0: ΔD = 4fL_lkI/(nV_in) = 0.025 exact, commutation ramp in RMS and rectifier overlap (V23-VER-02 part 2) |
 | `topology/flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
 | `topology/flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
