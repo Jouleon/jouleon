@@ -12,6 +12,7 @@ Owner: the `physics-verifier` role.
 | `topology/` | Analytic converter loss cases (simulation mode 1) |
 | `thermal/` | Z_th, Foster/Cauer, thermal networks |
 | `transient/` | Phase 4 circuit simulation |
+| `transformer/` | Multi-winding transformer element (V2.3 wave 0) through `schematic_simulate` (V23-VER-02) |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
 | `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), magnetics designer (V20-VER-01, tool `magnetics_design`, actions evaluate and propose) |
@@ -31,11 +32,36 @@ Owner: the `physics-verifier` role.
 | `topology/buck-forced-ccm-zvs` | active | `buck_losses` | negative valley current: ZVS turn-on, RMS with ΔI > 2I |
 | `topology/buck-shared-heatsink` | active | `buck_thermal` | both switches on one heat sink: T_s = T_a + R_sa·ΣP, T_j per branch; P_out, efficiency |
 | `topology/buck-runaway` | active | `buck_losses` | R·P_c0·α ≥ 1 → error (`expect_error`) |
+| `topology/boost-12v-48v-5a-sync` | active | `evaluate_project` | synchronous boost, CCM: D = 0.75, I_L,rms² = I_L² + ΔI²/12, hard Q at V_out, rectifier ZVS (V23-CORE-02) |
+| `topology/boost-dcm-diode` | active | `evaluate_project` | diode boost in DCM: D from M = (1 + √(1 + 4D²/K))/2, Q turn-off at i_pk, no recovery (V23-CORE-02) |
 | `topology/half-bridge-dcdc-d05` | active | `half_bridge_losses` | DC-DC half bridge, D = 0.5, buck mode: equal RMS currents, HS switches hard |
 | `topology/half-bridge-dcdc-reverse` | active | `half_bridge_losses` | DC-DC half bridge, I < 0 (boost mode): hard switching moves to the LS (mirror of the buck case) |
 | `topology/buck-ripple-from-l` | active | `buck_losses` | ΔI from L: (V_in − V_out)·D/(L·f_sw) = 3 A at L = 15 µH, then mode-1 losses (BETA-CORE-01) |
 | `topology/buck-ripple-from-l-inconsistent` | active | `buck_losses` | L and i_ripple both given and different → error (`expect_error`) |
 | `topology/b6-spwm-igbt` | active | `b6_losses` | IGBT/diode application-note formulas; diode recovery as `reverse_recovery_w` |
+| `topology/b6-shared-heatsink` | active | `b6_thermal` | B6 of `b6-spwm-igbt` with all 12 devices on one heat sink at 40 °C: T_s = T_a + R_sa·P_total, T_j = T_s + (R_jc + R_cs)·P_device |
+| `topology/b6-shared-heatsink-tc` | active | `b6_thermal` | B6, 16 kHz, library IGBT `example-igbt-1200v-100a` on one heat sink at 45 °C, different IGBT and diode paths: every loss at its own T_j (≈ 125 °C), electro-thermal steady state |
+| `topology/boost-ccm-sync` | active | `boost_losses` | synchronous boost CCM: D = 0.75, triangle RMS, signed switching currents (V23-VER-02) |
+| `topology/boost-forced-ccm-zvs` | active | `boost_losses` | valley −1 A: low-side ZVS turn-on, high side hard turn-off |
+| `topology/boost-dcm-diode-verifier` | active | `boost_losses` | DCM with boost diode: D = √(K·M(M − 1)) = 0.53033 (input `l`) |
+| `topology/dab-sps-matched` | active | `dab_losses` | P = nV₁V₂φ(π − \|φ\|)/(2π²fL) = 7407.4 W, both bridges ZVS |
+| `topology/dab-sps-light-load-zvs-loss` | active | `dab_losses` | d = 0.75 at φ = π/12: secondary turns on hard at +5.56 A |
+| `topology/dab-sps-reverse-power` | active | `dab_losses` | φ = −π/4: P = −7500 W, signs flip |
+| `topology/dab-sps-zvs-boundary` | active | `dab_losses` | φ = π/8 = (π/2)(1 − d) at d = 0.75: secondary commutates 0 A, switching loss 0 (V23-VER-02 part 2) |
+| `topology/full-bridge-psfb-no-leakage` | active | `full_bridge_losses` | PSFB, L_lk = 0: D = nV_out/V_in, circulating current, leading/lagging leg currents |
+| `topology/full-bridge-psfb-duty-loss` | active | `full_bridge_losses` | PSFB, L_lk = 5 µH: exact duty loss 0.022609, lagging-leg ZVS energy (exact interval solution since V23-CORE-08; V23-VER-02 part 2) |
+| `topology/full-bridge-psfb-duty-loss-zero-ripple` | active | `full_bridge_losses` | PSFB, L_lk = 5 µH, ΔI = 0: ΔD = 4fL_lkI/(nV_in) = 0.025 exact, commutation ramp in RMS and rectifier overlap (V23-VER-02 part 2) |
+| `topology/flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
+| `topology/flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
+| `topology/flyback-dcm-rcd-clamp` | active | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
+| `topology/push-pull-diode` | active | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
+| `topology/push-pull-sync` | active | `push_pull_losses` | synchronous rectifier, negative drain → source current |
+| `topology/bidirectional-cll-fha` | active | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W (V23-AI-03) |
+| `topology/bidirectional-cll-time-domain` | active | `periodic_steady_state` | exact ideal CLL at the same point: 1421.5 W, ZVS at −5.72 A (`k_snubber` 1e-8, `secondary_leakage_rel` 1e-6, V23-AI-03) |
+| `topology/bidirectional-cll-time-domain-po` | active | `periodic_steady_state` | exact CLL at 450 V → 48 V, 127 kHz (PO mode, no FHA solution): 1683.0 W (`k_snubber` 1e-8, `secondary_leakage_rel` 1e-6) |
+| `topology/cllc-fha` | active | `cllc_losses` | CLLC template tank, FHA: 2986.4 W (V23-AI-03) |
+| `topology/cllc-fha-n2` | active | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
+| `topology/cllc-time-domain` | active | `periodic_steady_state` | exact ideal CLLC: 1721.5 W (`k_snubber` 1e-8) |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | active | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | active | `thermal_step_response` | single RC step response |
@@ -51,6 +77,9 @@ Owner: the `physics-verifier` role.
 | `transient/energy-balance` | active | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses ≤ 1e-6·P_in |
 | `transient/buck-mode1-vs-mode3` | active | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` |
 | `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
+| `transformer/step-resistive-load` | active | `schematic_simulate` | DC step on winding 1, 2.5 Ω on winding 2: eigen solution of L·di/dt = u − R·i, τ = 0.39 µs and 1.03 ms, rel 1e-3 (V23-VER-02) |
+| `transformer/sine-steady-state` | active | `schematic_simulate` | 50 kHz sine, phasor steady state from the winding `i0`, abs 1e-3 of the peak |
+| `transformer/centre-tap-sine` | active | `schematic_simulate` | three windings, grounded centre tap, one load per half: dot convention, ampere-turn balance |
 | `field2d/laplace-manufactured` | active | `field2d_convergence` | P1 Laplace, manufactured solution: L2 order 2, H1 order 1 |
 | `field2d/bar-rdc` | active | `field2d_current_flow` | F1 straight bar R = l/(σ·w·t) (P1-exact) |
 | `field2d/coax-c` | active | `field2d_capacitance` | F4 coax C' = 2πε/ln(b/a) |
@@ -124,14 +153,17 @@ Owner: the `physics-verifier` role.
 
 The transient cases and the proposed tools `transient_simulate` and `periodic_steady_state` are
 described in [`transient/README.md`](transient/README.md).
+The V2.3 topology cases and their proposed tools are described in
+[`topology/README.md`](topology/README.md), the transformer cases in
+[`transformer/README.md`](transformer/README.md).
 The 2D field cases, their proposed tools and shared conventions are described in
 [`field2d/README.md`](field2d/README.md).
 The magnetics loss cases and the proposed tools `magnetics_losses` and `field2d_rac_sweep` are
 described in [`losses/README.md`](losses/README.md).
 
-Tool names and fields of pending cases are proposals written before the tools exist. The PR that
-adds a tool may rename fields (and then updates `input` and the JSON pointers of the case), but
-never the physical inputs or the expected values; it switches the status to `active`.
+Tool names and fields of a `pending` case are proposals written before its tool exists. The PR
+that adds a tool may rename fields (and then updates `input` and the JSON pointers of the case),
+but never the physical inputs or the expected values; it switches the status to `active`.
 
 ## Oracles
 

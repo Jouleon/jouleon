@@ -86,6 +86,11 @@ integrator role, may edit them:
   `agent/P1-CORE-02-half-bridge`. Work in a separate git worktree when several agents run on one
   machine (`git worktree add ../jouleon-<task-id> -b agent/<task-id>-<slug> origin/main`).
 - Small commits with an imperative subject line. Rebase on `origin/main` before opening the PR.
+- Every commit names the model that implemented it and its effort level in a trailer line at the
+  end of the message: `Implemented-by: Claude <model> (effort: <level>)`, e.g.
+  `Implemented-by: Claude Sonnet 5.5 (effort: high)` (levels: low, medium, high, xhigh, max).
+  A human-written commit uses `Implemented-by: <name> (human)`. Details:
+  [docs/agents/README.md](docs/agents/README.md#commit-trailer).
 - Before handoff: `scripts/check.sh` passes, then fill the PR template
   (`.github/pull_request_template.md`), including the verification section.
 - A PR that changes physics needs a review from a verification role before merge

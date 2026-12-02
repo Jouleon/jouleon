@@ -1056,7 +1056,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ai"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-core",
  "jouleon-fem2d",
@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-cli"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "clap",
  "jouleon-ai",
@@ -1081,7 +1081,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-core"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "proptest",
  "serde",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-fem2d"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-core",
  "num-complex",
@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ffi"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "flutter_rust_bridge",
  "jouleon-ai",
@@ -1117,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-io"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-ai",
  "jouleon-core",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-library"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-core",
  "pdf-extract",
@@ -1139,7 +1139,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-llm"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-ai",
  "llama-cpp-2",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-mcp"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -1168,7 +1168,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-py"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "jouleon-ai",
  "pyo3",
@@ -1455,9 +1455,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pom"

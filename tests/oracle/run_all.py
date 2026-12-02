@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-HELPERS = {"oracle_common.py", "run_all.py"}
+HELPERS = {"oracle_common.py", "run_all.py", "v23_common.py", "v23_resonant_lib.py"}
 
 
 def oracles() -> list[Path]:

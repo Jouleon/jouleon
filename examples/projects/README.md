@@ -1,7 +1,13 @@
 # Example projects
 
-`.jouleon` projects for the in-app examples and the beta test (format versions 5, 7 and 8, see
-[`docs/project-format.md`](../../docs/project-format.md)). They use only generic `example-*`
+`.jouleon` projects for the in-app examples and the beta test (written in format version 11, with
+the stored template schematic `study.schematic`; the studies and values are those of the former
+versions 5, 7 and 8, see [`docs/project-format.md`](../../docs/project-format.md)). The stored
+schematic is laid out by `jouleon_io::schematic::templates`; the test
+`example_projects_carry_a_current_schematic` (`crates/jouleon-io/tests/template_schematic.rs`)
+checks it and `app/assets/examples/`, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-io
+--test template_schematic` rewrites both (then copy the files into the `input.project` of
+`tests/reference/examples/*/case.json`). They use only generic `example-*`
 parts and the generic `example-ferrite` core material (illustrative values, no real
 datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).
@@ -120,3 +126,12 @@ surface model. The stored loss balance (mode 1) models the same winding:
 R_dc,20 = ρ20·N·MLT/A_cu = 2.788 mΩ, the designer's Dowell model (2 layers,
 h = (√π/2)·d, η = 5·h/h_w), and R_th = 16.67 K/W = ΔT/P of the design point
 (`crates/jouleon-io/src/magnetics.rs` tests).
+
+## v2.3.0 template examples (format 11)
+
+`boost-converter`, `dab-800v-400v`, `full-bridge-dc-dc`, `flyback-converter`,
+`push-pull-converter`, `cllc-converter` and `bidirectional-cll` are the default
+projects of their templates (values of the template registry, `example-*` parts) with a name;
+the stored schematic is the layout of the study, the flyback result has the RCD clamp as its own
+row. They are not reference cases yet (no independent oracle for them in
+`tests/reference/examples/`; a verification task). 
