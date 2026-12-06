@@ -8,7 +8,8 @@ Julia/ModelingToolkit, all as command-line programs on Linux.
 
 Writes <out>/report.md, <out>/results.json and <out>/<case>.csv (grid, reference, every tool) and
 keeps every generated input (deck, model, script) under <out>/work/. Exit code 1 if the Jouleon
-kernel fails or misses a case tolerance (other tools only produce warnings), 2 if a requested tool
+kernel fails, misses a case tolerance or (with --baseline) is more than 1.5x slower than the baseline
+(other tools only produce warnings), 2 if a requested tool
 is not installed.
 """
 
@@ -28,6 +29,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from xsim import baseline as baseline_mod  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
 from xsim import compare, references, report, report_html  # noqa: E402
 from xsim import tools as tools_pkg  # noqa: E402
@@ -82,9 +84,25 @@ def main() -> int:
                          "as a timeout; any Jouleon failure of a heavy case is a warning, not a gate failure")
     ap.add_argument("--mem-limit-gb", type=float, default=None,
                     help="address-space limit per tool command in GB (a tool that exceeds it fails, the run goes on)")
+    ap.add_argument("--baseline", type=Path, default=None,
+                    help="results.json of an earlier run on the same machine: Jouleon wall times more than "
+                         "--baseline-factor above it are a gate failure (see xsim/baseline.py for the noise rules)")
+    ap.add_argument("--baseline-factor", type=float, default=baseline_mod.DEFAULT_FACTOR,
+                    help="regression threshold on the wall-time ratio (default 1.5)")
+    ap.add_argument("--baseline-floor-ms", type=float, default=baseline_mod.DEFAULT_FLOOR_S * 1e3,
+                    help="cases where both times are below this are not judged (timer noise, default 20 ms)")
+    ap.add_argument("--baseline-slack-ms", type=float, default=baseline_mod.DEFAULT_MIN_DELTA_S * 1e3,
+                    help="a regression must also exceed the baseline by this absolute amount (default 10 ms)")
     ap.add_argument("--out", type=Path, default=HERE / "results")
     args = ap.parse_args()
 
+    base_data = None
+    if args.baseline is not None:
+        try:
+            base_data = baseline_mod.load(args.baseline)
+        except (OSError, ValueError) as exc:
+            print(f"cannot read baseline: {exc}", file=sys.stderr)
+            return 2
     opts = Options(rel_tol=args.rel_tol, abs_tol=args.abs_tol, repeat=args.repeat, timeout=args.timeout)
     wanted = args.tools or [n for n, m in TOOLS.items() if m.available()]
     missing = [n for n in wanted if n not in TOOLS or not TOOLS[n].available()]
@@ -199,6 +217,13 @@ def main() -> int:
     env = report.environment(versions, opts)
     (args.out / "results.json").write_text(json.dumps({"environment": env, "cases": rows}, indent=2))
     md = report.markdown(env, rows, wanted)
+    if base_data is not None:
+        entries = baseline_mod.compare(base_data, rows, args.baseline_factor,
+                                       args.baseline_floor_ms / 1e3, args.baseline_slack_ms / 1e3)
+        tbl = baseline_mod.table(entries, args.baseline_factor)
+        print("\n" + tbl)
+        md += f"\n## Performance vs. baseline (`{args.baseline.name}`)\n\n{tbl}\n"
+        failed += [f"performance regression {m}" for m in baseline_mod.failures(entries, args.baseline_factor)]
     (args.out / "report.md").write_text(md)
     (args.out / "report.html").write_text(report_html.build(env, rows, wanted, curves))
     print(f"\nreport: {args.out / 'report.md'}, {args.out / 'report.html'} (interactive charts)")

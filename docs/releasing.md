@@ -42,6 +42,11 @@ One PR on a branch `agent/<task-id>-release-vX.Y.Z` (or as part of the release t
 Lukas merges the PR. The release notes must be on `main` **before** the tag is created; the
 workflow reads them from the tagged commit.
 
+Before creating the tag, start the workflow **Cross-simulator benchmark** (`xsim.yml`) by hand on `main`
+(Actions → Run workflow, about 25 min). It fails if the kernel is more than 1.5x slower than
+`benchmarks/xsim/baselines/ubuntu-latest.json` or misses an accuracy tolerance; see
+[benchmarks/xsim/README.md](../benchmarks/xsim/README.md) for refreshing the baseline.
+
 ## 3. Tag and release run (Lukas, GitHub web UI)
 
 1. *Releases → Draft a new release*.

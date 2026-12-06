@@ -55,7 +55,10 @@ else
 fi
 
 echo "==> ModelingToolkit + OrdinaryDiffEq (Julia project benchmarks/xsim/julia)"
-"$julia_bin" --project=julia -e 'using Pkg; Pkg.instantiate(); Pkg.precompile(); using ModelingToolkit, OrdinaryDiffEq'
+# Best effort: if the Julia packages do not resolve or precompile, say so and go on; the julia-mtk
+# cases then fail in the report instead of failing the whole setup.
+"$julia_bin" --project=julia -e 'using Pkg; Pkg.instantiate(); Pkg.precompile(); using ModelingToolkit, OrdinaryDiffEq' \
+  || echo "WARNING: ModelingToolkit setup failed, julia-mtk cases will report errors"
 
 echo "==> done"
 ngspice -v | head -2 || true
