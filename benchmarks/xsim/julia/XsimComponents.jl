@@ -38,9 +38,11 @@ end
         p = Pin()
         n = Pin()
     end
+    # Start guesses for the algebraic unknowns of a DAE (e.g. a switch current); the
+    # initialization of the solver makes them consistent.
     @variables begin
-        v(t)
-        i(t)
+        v(t) = 0.0
+        i(t) = 0.0
     end
     @equations begin
         v ~ p.v - n.v
@@ -64,8 +66,14 @@ end
     @parameters begin
         C
     end
+    # The capacitor voltage is kept as the state (irreducible), so its initial value is the
+    # element's v0 whatever state selection the simplification would otherwise make.
+    @variables begin
+        vc(t), [irreducible = true]
+    end
     @equations begin
-        D(v) ~ i / C
+        vc ~ v
+        D(vc) ~ i / C
     end
 end
 
@@ -74,8 +82,13 @@ end
     @parameters begin
         L
     end
+    # Inductor current as irreducible state, see Capacitor.
+    @variables begin
+        il(t), [irreducible = true]
+    end
     @equations begin
-        D(i) ~ v / L
+        il ~ i
+        D(il) ~ v / L
     end
 end
 

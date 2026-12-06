@@ -87,10 +87,10 @@ def script(case, opts: Options, out_csv: str) -> str:
             comps.append(f"@named {v} = Resistor(R = {_f(e['r'])})")
         elif k == "capacitor":
             comps.append(f"@named {v} = Capacitor(C = {_f(e['c'])})")
-            u0.append(f"{v}.v => {_f(e.get('v0', 0.0))}")
+            u0.append(f"{v}.vc => {_f(e.get('v0', 0.0))}")
         elif k == "inductor":
             comps.append(f"@named {v} = Inductor(L = {_f(e['l'])})")
-            u0.append(f"{v}.i => {_f(e.get('i0', 0.0))}")
+            u0.append(f"{v}.il => {_f(e.get('i0', 0.0))}")
         elif k == "voltage_source":
             comps.append(f"@named {v} = VSource({_fn(e.get('waveform'), e.get('v'))})")
         elif k == "current_source":
@@ -142,16 +142,18 @@ t_build = @elapsed begin
     eqs = [
         {(','+nl+'        ').join(eqs)}
     ]
-    @named model = SysT(eqs, t; systems = [{', '.join(comp_names)}])
+    # Initial element states as defaults of the unsimplified model, so they survive alias
+    # elimination (an inductor current can stop being a state after simplification).
+    u0 = [{', '.join(u0)}]
+    @named model = SysT(eqs, t; systems = [{', '.join(comp_names)}], defaults = Dict(u0))
     sys = simplify_sys(model)
 end
 n_states = length(isdefined(ModelingToolkit, :unknowns) ? ModelingToolkit.unknowns(sys) : ModelingToolkit.states(sys))
-u0 = [{', '.join(u0)}]
 grid = [{grid}]
 edges = Float64[{', '.join(_f(x) for x in edges)}]
-t_setup = @elapsed prob = ODEProblem(sys, u0, (0.0, {_f(case.t_stop)}); jac = true, sparse = n_states > 50)
+t_setup = @elapsed prob = ODEProblem(sys, [], (0.0, {_f(case.t_stop)}); jac = true, sparse = n_states > 50)
 solve_case() = solve(prob, Rodas5P(); reltol = {_f(opts.rel_tol)}, abstol = {_f(opts.abs_tol)},
-    dtmax = {_f(case.dt_max)}, saveat = grid, tstops = edges, d_discontinuities = edges)
+    dtmax = {_f(case.dt_max)}, saveat = grid, tstops = edges, d_discontinuities = edges, maxiters = 10^6)
 t_first = @elapsed sol = solve_case()
 string(sol.retcode) == "Success" || error("solve failed: $(sol.retcode)")
 warm = [@elapsed(solve_case()) for _ in 1:{max(1, opts.repeat)}]

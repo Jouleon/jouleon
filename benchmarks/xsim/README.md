@@ -109,6 +109,17 @@ hand (Run workflow, optional case list and repeat count) or by the PR label `ci:
 runs on push or on normal PR events, so it costs nothing unless started. The report lands in the
 job summary and as artifact `xsim-results`.
 
+## Known limits
+
+- Translators cover R, C, L, V/I sources (dc, step, pulse, sine) and PWM switches without phase
+  or dead time and with `r_on > 0`. Diodes, IGBTs, transformers and `pwl` sources stop with a clear
+  message.
+- Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
+  ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
+  t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the
+  model build within 30 min. The GitHub workflow installs the current Julia/MTK 10; check there
+  before drawing conclusions about MTK.
+
 ## Next steps (not in this version)
 
 1. **Diode and IGBT** (`v_f0`, `v_ce0`, piecewise linear): ngspice B-source or `D` with a PWL

@@ -41,10 +41,11 @@ def main() -> int:
     ap.add_argument("--repeat", type=int, default=3, help="timed repetitions per run, median reported")
     ap.add_argument("--rel-tol", type=float, default=1e-6, help="relative tolerance for every solver")
     ap.add_argument("--abs-tol", type=float, default=1e-9, help="absolute tolerance for every solver (V or A)")
+    ap.add_argument("--timeout", type=float, default=1800.0, help="limit per tool command in s")
     ap.add_argument("--out", type=Path, default=HERE / "results")
     args = ap.parse_args()
 
-    opts = Options(rel_tol=args.rel_tol, abs_tol=args.abs_tol, repeat=args.repeat)
+    opts = Options(rel_tol=args.rel_tol, abs_tol=args.abs_tol, repeat=args.repeat, timeout=args.timeout)
     wanted = args.tools or [n for n, m in TOOLS.items() if m.available()]
     missing = [n for n in wanted if n not in TOOLS or not TOOLS[n].available()]
     if missing:

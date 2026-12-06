@@ -21,7 +21,11 @@ def consensus(results: dict, probe: str, exclude: str | None):
     rows = [np.asarray(r.samples[probe], dtype=float) for name, r in results.items() if name != exclude and r.error is None]
     if not rows:
         return None
-    return np.nanmedian(np.vstack(rows), axis=0)
+    stack = np.vstack(rows)
+    out = np.full(stack.shape[1], np.nan)
+    ok = np.isfinite(stack).any(axis=0)
+    out[ok] = np.nanmedian(stack[:, ok], axis=0)
+    return out
 
 
 def evaluate(case, results: dict, analytic: dict | None) -> dict:
