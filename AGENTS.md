@@ -52,7 +52,9 @@ cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --
    reason in the test, or `#[ignore]` without a linked task id.
 8. **No new dependency without a reason** in the PR: licence must be MIT/Apache-2.0/BSD/Zlib or
    similar permissive; no GPL/LGPL/AGPL code linked into the product (Gmsh only as an external
-   program). Pure-Rust crates preferred so mobile and WASM builds keep working.
+   program). Jouleon itself is AGPL-3.0-or-later plus a commercial licence
+   ([LICENSING.md](LICENSING.md)); only permissive dependencies keep the commercial licence
+   possible. Pure-Rust crates preferred so mobile and WASM builds keep working.
 9. **Library data:** never invent datasheet values for real part numbers. Generic example parts are
    named as such (`example-*`). Every real value carries its source (datasheet name, revision, page).
 
@@ -63,6 +65,8 @@ integrator role, may edit them:
 
 - `Cargo.toml` (workspace), `Cargo.lock` (regenerate, never hand-merge), `.github/workflows/*`
 - `docs/strategy.md`, `AGENTS.md`, `docs/agents/**`
+- `LICENSE`, `LICENSING.md`, `CLA.md`, `TRADEMARKS.md`, `CONTRIBUTING.md` (only Lukas decides on
+  licence terms)
 - public API of `jouleon-core` (`pub` items re-exported from `lib.rs`): additive changes are fine
   inside a task; renames, removals and signature changes need an API-change task
 - `crates/jouleon-ai/src/tools.rs` tool names and input schemas (they are the MCP contract)

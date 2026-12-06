@@ -52,7 +52,9 @@ release `jouleon check` step, see
 **Licence allow-list** (`deny.toml`): MIT, Apache-2.0 (also WITH LLVM-exception), BSD-2/3-Clause,
 ISC, Zlib, Unicode-3.0. Anything else fails, in particular GPL, LGPL, AGPL and MPL. An SPDX
 `OR` expression passes when one option is allowed (e.g. `MIT OR Apache-2.0 OR LGPL-2.1-or-later`).
-Extending the list is a contract change with a reason in the PR.
+Extending the list is a contract change with a reason in the PR. Jouleon's own crates are
+AGPL-3.0-or-later (dual licence, see `LICENSING.md`); `deny.toml` allows that licence only for
+them through per-crate `exceptions`, never for dependencies.
 
 ## Planned gates (integrator adds them when the matching phase starts)
 
