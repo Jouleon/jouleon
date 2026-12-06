@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from xsim import cases as case_mod  # noqa: E402
-from xsim import compare, references, report  # noqa: E402
+from xsim import compare, references, report, report_html  # noqa: E402
 from xsim.tools import Options, ToolResult, jouleon, julia_mtk, ngspice, openmodelica  # noqa: E402
 
 TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk)}
@@ -97,6 +97,7 @@ def main() -> int:
 
     versions = {}
     rows, failed = [], []
+    curves = {}
     for case in cases:
         print(f"\n== {case.id} ({case.size} elements)")
         results: dict[str, ToolResult] = {}
@@ -138,6 +139,7 @@ def main() -> int:
         # compared and not only the error: t = 25 %, 50 %, 100 % of t_stop and, per probe, the
         # grid point where the Jouleon error is largest.
         row["checkpoints"] = checkpoints(case, results, analytic)
+        curves[case.id] = report_html.curves_for(case, results, analytic, compare.consensus)
         # Explicit expected values from the case file (closed forms written next to the case).
         row["checks"] = []
         for chk in case.checks:
@@ -175,7 +177,8 @@ def main() -> int:
     (args.out / "results.json").write_text(json.dumps({"environment": env, "cases": rows}, indent=2))
     md = report.markdown(env, rows, wanted)
     (args.out / "report.md").write_text(md)
-    print(f"\nreport: {args.out / 'report.md'}")
+    (args.out / "report.html").write_text(report_html.build(env, rows, wanted, curves))
+    print(f"\nreport: {args.out / 'report.md'}, {args.out / 'report.html'} (interactive charts)")
     if failed:
         print("FAILED:\n  " + "\n  ".join(failed), file=sys.stderr)
         return 1

@@ -106,7 +106,10 @@ python3 benchmarks/xsim/run.py                                   # all cases, ev
 python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice --repeat 5
 ```
 
-Output in `benchmarks/xsim/results/` (git-ignored): `report.md`, `results.json`, one CSV per case
+Output in `benchmarks/xsim/results/` (git-ignored): `report.html` (interactive: every probe as a
+time signal with the expected curve and all simulators, a deviation chart below it, simulators
+can be shown or hidden, drag to zoom the time axis, tooltips with all values; self-contained, opens
+offline), `report.md`, `results.json`, one CSV per case
 with the reference and every tool on the grid, and under `work/` every generated deck, model and
 script with the tool logs (to re-run a single tool by hand).
 

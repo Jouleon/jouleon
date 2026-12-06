@@ -76,7 +76,7 @@
   "initial_state": "element_ic",
   "t_stop": 0.002,
   "dt_max": 1e-07,
-  "grid_points": 2001,
+  "grid_points": 8001,
   "probes": [
     {
       "name": "v_out",
@@ -113,9 +113,9 @@
       "kind": "peak_to_peak",
       "t_from": 0.0015,
       "t_to": 0.002,
-      "expected": 1.6453,
+      "expected": 2.0566,
       "tol_abs": 0.05,
-      "source": "dI_L = (V_in - V_out) D T / L = (48 - 11.803) * 0.25 * 5e-6 / 22e-6 = 2.057 A. The 1 us grid samples each 5 us period at t = kT + 0, 1, 2, 3, 4 us: the valley at kT and, 1 us later, 0.8 of the rise (the rise lasts D T = 1.25 us), the falling samples are lower. So the sampled peak-to-peak is 0.8 * dI_L = 1.645 A; tol covers the on-resistance slopes and round-off of the sample times."
+      "source": "dI_L = (V_in - V_out) D T / L = (48 - 11.803) * 0.25 * 5e-6 / 22e-6 = 2.0566 A. The 0.25 us grid hits the valley (t = kT) and the peak (t = kT + D T = kT + 1.25 us) of every period, so the sampled peak-to-peak equals dI_L; tol covers the on-resistance drop in the slopes (about 0.5 %)."
     }
   ]
 }
