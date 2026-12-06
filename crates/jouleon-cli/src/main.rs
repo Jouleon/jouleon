@@ -495,7 +495,7 @@ enum Command {
     /// Default: print the SPICE netlist of the schematic. `--from-spice`: read a SPICE
     /// netlist and print the automatically placed schematic. `--simulate OPTIONS`: simulate
     /// the schematic with the `transient_simulate` options of the JSON file (t_stop, dt_max,
-    /// sample_times, probes, max_points; SI units) and print the JSON result. Exit code 0 ok,
+    /// sample_times or sample_grid, probes, max_points; SI units) and print the JSON result. Exit code 0 ok,
     /// 2 for an unreadable file or invalid input.
     Schematic {
         /// Schematic file (or SPICE netlist with `--from-spice`), `-` for stdin.

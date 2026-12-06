@@ -42,7 +42,8 @@ def tool_input(case, opts: Options) -> dict:
         "rel_tol": opts.rel_tol,
         "abs_tol": opts.abs_tol,
         "probes": case.probes,
-        "sample_times": [float(x) for x in case.grid],
+        # The case grid is uniform (np.linspace): forward it as a grid, not as a long list.
+        "sample_grid": {"t_start": float(case.grid[0]), "t_stop": float(case.grid[-1]), "n": len(case.grid)},
     }
 
 
