@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Install the command-line simulators for the cross-simulator comparison on Ubuntu 24.04
+# (GitHub runner ubuntu-24.04 or a developer machine). Needs sudo and internet access.
+#
+#   benchmarks/xsim/setup-linux.sh            ngspice + OpenModelica (apt) + Julia (juliaup) + MTK
+#   benchmarks/xsim/setup-linux.sh --conda P  ngspice (apt), OpenModelica and Julia from conda-forge
+#                                             into prefix P, MSL 4.0.0 from GitHub (for networks
+#                                             where build.openmodelica.org / julialang.org are blocked)
+#
+# Afterwards build the kernel CLI: cargo build --release -p jouleon-cli
+set -euo pipefail
+cd "$(dirname "$0")"
+
+conda_prefix=""
+if [[ "${1:-}" == "--conda" ]]; then
+  conda_prefix="${2:?--conda needs a prefix}"
+fi
+
+echo "==> ngspice and NumPy (apt)"
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ngspice python3-numpy curl gnupg lsb-release unzip
+
+if [[ -z "$conda_prefix" ]]; then
+  echo "==> OpenModelica (official apt repository) with the MSL 4.0.0"
+  curl -fsSL https://build.openmodelica.org/apt/openmodelica.asc \
+    | sudo gpg --dearmor --yes -o /usr/share/keyrings/openmodelica-keyring.gpg
+  echo "deb [arch=amd64 signed-by=/usr/share/keyrings/openmodelica-keyring.gpg] https://build.openmodelica.org/apt $(lsb_release -cs) stable" \
+    | sudo tee /etc/apt/sources.list.d/openmodelica.list >/dev/null
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends omc omlib-modelica-4.0.0
+
+  echo "==> Julia (juliaup, release channel)"
+  if ! command -v julia >/dev/null; then
+    curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel release
+    export PATH="$HOME/.juliaup/bin:$PATH"
+  fi
+  julia_bin="julia"
+else
+  echo "==> OpenModelica and Julia from conda-forge into $conda_prefix"
+  mm="$conda_prefix/.micromamba"
+  mkdir -p "$mm"
+  curl -fsSL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.9.0-0.tar.bz2 | tar -xj -C "$mm" bin/micromamba
+  MAMBA_ROOT_PREFIX="$mm/root" "$mm/bin/micromamba" create -y -q -p "$conda_prefix/env" -c conda-forge openmodelica-omc julia
+  echo "==> Modelica Standard Library 4.0.0 (GitHub release)"
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/msl.zip" https://github.com/modelica/ModelicaStandardLibrary/releases/download/v4.0.0/ModelicaStandardLibrary_v4.0.0.zip
+  mkdir -p "$conda_prefix/msl"
+  unzip -q -o "$tmp/msl.zip" -d "$conda_prefix/msl"
+  rm -rf "$tmp"
+  julia_bin="$conda_prefix/env/bin/julia"
+  echo "export PATH=$conda_prefix/env/bin:\$PATH XSIM_MSL_DIR=$conda_prefix/msl JULIA_PKG_SERVER=" > "$conda_prefix/env.sh"
+  echo "    source $conda_prefix/env.sh before running benchmarks/xsim/run.py"
+  # Without the Julia package server, Pkg clones the registry and packages from GitHub.
+  export JULIA_PKG_SERVER=""
+fi
+
+echo "==> ModelingToolkit + OrdinaryDiffEq (Julia project benchmarks/xsim/julia)"
+"$julia_bin" --project=julia -e 'using Pkg; Pkg.instantiate(); Pkg.precompile(); using ModelingToolkit, OrdinaryDiffEq'
+
+echo "==> done"
+ngspice -v | head -2 || true

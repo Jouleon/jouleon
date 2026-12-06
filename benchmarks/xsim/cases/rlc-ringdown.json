@@ -1,0 +1,22 @@
+{
+  "id": "rlc-ringdown",
+  "description": "Series RLC ring-down: C = 1 uF precharged to 10 V discharges through R = 2 Ohm and L = 100 uH. alpha = R/(2L) = 1e4 1/s, omega_d = sqrt(1/(LC) - alpha^2) = 99498.744 rad/s. Closed form v_c = V0 exp(-alpha t)(cos(omega_d t) + alpha/omega_d sin(omega_d t)), i_l = V0/(L omega_d) exp(-alpha t) sin(omega_d t).",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {"kind": "capacitor", "name": "C1", "nodes": ["n1", "0"], "c": 1e-6, "v0": 10.0},
+      {"kind": "resistor", "name": "R1", "nodes": ["n1", "n2"], "r": 2.0},
+      {"kind": "inductor", "name": "L1", "nodes": ["n2", "0"], "l": 1e-4, "i0": 0.0}
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 3e-4,
+  "dt_max": 1e-7,
+  "grid_points": 601,
+  "probes": [
+    {"name": "v_c", "kind": "voltage", "nodes": ["n1", "0"]},
+    {"name": "i_l", "kind": "current", "element": "L1"}
+  ],
+  "reference": {"kind": "analytic", "model": "rlc_ringdown", "params": {"v0": 10.0, "r": 2.0, "l": 1e-4, "c": 1e-6}},
+  "tolerance": 1e-3
+}
