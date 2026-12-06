@@ -51,4 +51,8 @@ Early development. More to follow.
 
 ## License
 
-[MIT](LICENSE)
+Jouleon is dual-licensed: [GNU AGPL v3 or later](LICENSE) (with an additional permission for
+Google's ML Kit on Android) or a commercial licence for closed-source use. Details in
+[LICENSING.md](LICENSING.md). The name and logo are not covered by these licences, see
+[TRADEMARKS.md](TRADEMARKS.md). Contributions need the [CLA](CLA.md), see
+[CONTRIBUTING.md](CONTRIBUTING.md).

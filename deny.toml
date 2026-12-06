@@ -27,6 +27,20 @@ allow = [
     "Unicode-3.0",
 ]
 confidence-threshold = 0.9
+# Jouleon's own crates are AGPL-3.0-or-later (dual licence, LICENSING.md). The licence is allowed
+# only for them, so a copyleft dependency still fails the check.
+exceptions = [
+    { crate = "jouleon-ai", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-cli", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-core", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-fem2d", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-ffi", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-io", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-library", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-llm", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-mcp", allow = ["AGPL-3.0-or-later"] },
+    { crate = "jouleon-py", allow = ["AGPL-3.0-or-later"] },
+]
 
 [advisories]
 version = 2
