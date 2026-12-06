@@ -1,0 +1,184 @@
+{
+  "id": "transformer-4w",
+  "description": "Four-winding transformer driven by a 20 V, 20 kHz cosine (sine with phase 90 deg, so the magnetizing flux starts without offset) on winding 1 (N1 = 20 turns, L_m = 200 uH referred to winding 1, leakage 2 uH, R = 50 mOhm) with three loaded secondaries (N = 40, 10, 5 turns, leakage n^2 * 2 uH, R = 200, 20, 10 mOhm; loads 100, 5, 1 Ohm to ground). Linear, so the steady state has a closed form (phasors); all states zero at t = 0. Covers 2 to 4 windings with winding resistance in the translators; the waveforms are compared by consensus.",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {
+        "kind": "voltage_source",
+        "name": "VIN",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "waveform": {
+          "kind": "sine",
+          "offset": 0.0,
+          "amplitude": 20.0,
+          "f": 20000.0,
+          "phase": 1.5707963267948966
+        }
+      },
+      {
+        "kind": "transformer",
+        "name": "T1",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "turns": 20,
+        "l_m": 0.0002,
+        "r": 0.05,
+        "l_leak": 2e-06,
+        "i0": 0.0
+      },
+      {
+        "kind": "winding",
+        "name": "T1B",
+        "transformer": "T1",
+        "nodes": [
+          "s2",
+          "0"
+        ],
+        "turns": 40,
+        "r": 0.2,
+        "l_leak": 8e-06,
+        "i0": 0.0
+      },
+      {
+        "kind": "winding",
+        "name": "T1C",
+        "transformer": "T1",
+        "nodes": [
+          "s3",
+          "0"
+        ],
+        "turns": 10,
+        "r": 0.02,
+        "l_leak": 5e-07,
+        "i0": 0.0
+      },
+      {
+        "kind": "winding",
+        "name": "T1D",
+        "transformer": "T1",
+        "nodes": [
+          "s4",
+          "0"
+        ],
+        "turns": 5,
+        "r": 0.01,
+        "l_leak": 1.25e-07,
+        "i0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "R2",
+        "nodes": [
+          "s2",
+          "0"
+        ],
+        "r": 100.0
+      },
+      {
+        "kind": "resistor",
+        "name": "R3",
+        "nodes": [
+          "s3",
+          "0"
+        ],
+        "r": 5.0
+      },
+      {
+        "kind": "resistor",
+        "name": "R4",
+        "nodes": [
+          "s4",
+          "0"
+        ],
+        "r": 1.0
+      }
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 0.0004,
+  "dt_max": 5e-07,
+  "grid_points": 801,
+  "probes": [
+    {
+      "name": "v_s2",
+      "kind": "voltage",
+      "nodes": [
+        "s2",
+        "0"
+      ]
+    },
+    {
+      "name": "v_s3",
+      "kind": "voltage",
+      "nodes": [
+        "s3",
+        "0"
+      ]
+    },
+    {
+      "name": "v_s4",
+      "kind": "voltage",
+      "nodes": [
+        "s4",
+        "0"
+      ]
+    },
+    {
+      "name": "i_p",
+      "kind": "current",
+      "element": "T1"
+    }
+  ],
+  "reference": {
+    "kind": "consensus"
+  },
+  "tolerance": 0.01,
+  "checks": [
+    {
+      "name": "Winding 2 voltage amplitude",
+      "probe": "v_s2",
+      "kind": "max",
+      "t_from": 0.0003,
+      "t_to": 0.0004,
+      "expected": 39.1848,
+      "tol_abs": 0.03,
+      "source": "Linear steady state by phasors (independent of every simulator): with the inductance matrix L = L_m n n^T + diag(L_sigma) of the kernel's T model, n = N_k/N_1 = (1, 2, 0.5, 0.25), L_m = 200 uH, L_sigma = (2, 8, 0.5, 0.125) uH, winding resistances (0.05, 0.2, 0.02, 0.01) Ohm and loads (-, 100, 5, 1) Ohm (v_k = -R_Lk i_k), the winding currents solve (diag(R_w + R_L) + j w L) I = V e_1 at w = 2 pi 20 kHz, V = 20 V; the drive is a cosine, so the magnetizing current has no DC offset (a sine start would leave a decay with L_m/R_1 = 4 ms); the start-up of the loaded windings (tau about 30 us) has decayed by 300 us. |V_2| = |R_L2 I_2| = 39.185 V (turns ratio 2 would give 40 V; the winding and leakage drops take 2 %). The sampled maximum on the 0.5 us grid (100 points per period) is at most 0.05 % low."
+    },
+    {
+      "name": "Winding 3 voltage amplitude",
+      "probe": "v_s3",
+      "kind": "max",
+      "t_from": 0.0003,
+      "t_to": 0.0004,
+      "expected": 9.7764,
+      "tol_abs": 0.01,
+      "source": "Linear steady state by phasors (independent of every simulator): with the inductance matrix L = L_m n n^T + diag(L_sigma) of the kernel's T model, n = N_k/N_1 = (1, 2, 0.5, 0.25), L_m = 200 uH, L_sigma = (2, 8, 0.5, 0.125) uH, winding resistances (0.05, 0.2, 0.02, 0.01) Ohm and loads (-, 100, 5, 1) Ohm (v_k = -R_Lk i_k), the winding currents solve (diag(R_w + R_L) + j w L) I = V e_1 at w = 2 pi 20 kHz, V = 20 V; the drive is a cosine, so the magnetizing current has no DC offset (a sine start would leave a decay with L_m/R_1 = 4 ms); the start-up of the loaded windings (tau about 30 us) has decayed by 300 us. |V_3| = |R_L3 I_3| = 9.776 V (turns ratio 0.5 would give 10 V)."
+    },
+    {
+      "name": "Winding 4 voltage amplitude",
+      "probe": "v_s4",
+      "kind": "max",
+      "t_from": 0.0003,
+      "t_to": 0.0004,
+      "expected": 4.859,
+      "tol_abs": 0.005,
+      "source": "Linear steady state by phasors (independent of every simulator): with the inductance matrix L = L_m n n^T + diag(L_sigma) of the kernel's T model, n = N_k/N_1 = (1, 2, 0.5, 0.25), L_m = 200 uH, L_sigma = (2, 8, 0.5, 0.125) uH, winding resistances (0.05, 0.2, 0.02, 0.01) Ohm and loads (-, 100, 5, 1) Ohm (v_k = -R_Lk i_k), the winding currents solve (diag(R_w + R_L) + j w L) I = V e_1 at w = 2 pi 20 kHz, V = 20 V; the drive is a cosine, so the magnetizing current has no DC offset (a sine start would leave a decay with L_m/R_1 = 4 ms); the start-up of the loaded windings (tau about 30 us) has decayed by 300 us. |V_4| = |R_L4 I_4| = 4.859 V (turns ratio 0.25 would give 5 V)."
+    },
+    {
+      "name": "Primary current amplitude",
+      "probe": "i_p",
+      "kind": "max",
+      "t_from": 0.0003,
+      "t_to": 0.0004,
+      "expected": 3.0868,
+      "tol_abs": 0.005,
+      "source": "Linear steady state by phasors (independent of every simulator): with the inductance matrix L = L_m n n^T + diag(L_sigma) of the kernel's T model, n = N_k/N_1 = (1, 2, 0.5, 0.25), L_m = 200 uH, L_sigma = (2, 8, 0.5, 0.125) uH, winding resistances (0.05, 0.2, 0.02, 0.01) Ohm and loads (-, 100, 5, 1) Ohm (v_k = -R_Lk i_k), the winding currents solve (diag(R_w + R_L) + j w L) I = V e_1 at w = 2 pi 20 kHz, V = 20 V; the drive is a cosine, so the magnetizing current has no DC offset (a sine start would leave a decay with L_m/R_1 = 4 ms); the start-up of the loaded windings (tau about 30 us) has decayed by 300 us. |I_1| = 3.0868 A."
+    }
+  ]
+}

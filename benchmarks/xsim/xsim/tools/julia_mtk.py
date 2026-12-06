@@ -4,7 +4,10 @@ The adapter writes one Julia script per case that builds the circuit from the co
 `julia/XsimComponents.jl` (Pin/OnePort/Resistor/... written with the MTK DSL), simplifies it
 (`mtkcompile` / `structural_simplify`), and solves it with Rodas5P (stiff, L-stable Rosenbrock)
 at reltol = rel_tol, abstol = abs_tol, dtmax = dt_max, output on the case grid and `tstops` at
-every switching edge. Circuits with more than 50 states use a sparse Jacobian, as an MTK user
+every switching edge. Diode and IGBT are the piecewise linear `ifelse` characteristics of the kernel,
+a transformer is a group of `Winding` components whose mutual voltages are tied by equations
+(inductance matrix of the kernel's T model). The diode, IGBT and transformer translations were written
+without a Julia installation and are UNTESTED. Circuits with more than 50 states use a sparse Jacobian, as an MTK user
 would for a large network.
 
 The script reports its own timings: package load, model build + simplify, problem setup (code
@@ -23,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..cases import gate_window
 from . import Options, ToolResult, run_cmd
 
 NAME = "julia-mtk"
@@ -76,7 +80,7 @@ def _fn(w: dict | None, dc) -> str:
 
 
 def script(case, opts: Options, out_csv: str) -> str:
-    comps, eqs, u0 = [], [], []
+    comps, eqs, u0, extra_eqs = [], [], [], []
     pins: dict[str, list[str]] = {}
     comps.append("@named gnd = Ground()")
     pins.setdefault("0", []).append("gnd.g")
@@ -96,21 +100,37 @@ def script(case, opts: Options, out_csv: str) -> str:
         elif k == "current_source":
             comps.append(f"@named {v} = ISource({_fn(e.get('waveform'), e.get('i'))})")
         elif k == "switch":
-            g = e["gate"]
-            period = 1.0 / g["f_sw"]
-            if g.get("complementary", False):
-                start, width = g["duty"] * period, (1.0 - g["duty"]) * period
-            else:
-                start, width = 0.0, g["duty"] * period
+            start, width, period = gate_window(e["gate"])
             comps.append(
                 f"@named {v} = PwmSwitch({_f(start)}, {_f(period)}, {_f(width)}, {_f(e['r_on'])}, {_f(e.get('r_off', 1e9))})"
             )
+        elif k == "diode":
+            comps.append(f"@named {v} = Diode({_f(e['v_f0'])}, {_f(e['r_on'])}, {_f(e.get('r_off', 1e9))})")
+        elif k == "igbt":
+            start, width, period = gate_window(e["gate"])
+            comps.append(
+                f"@named {v} = Igbt({_f(start)}, {_f(period)}, {_f(width)}, {_f(e['v_ce0'])}, {_f(e['r_on'])}, {_f(e.get('r_off', 1e9))})"
+            )
+        elif k == "transformer":
+            ws = [e] + [w for w in case.elements() if w["kind"] == "winding" and w["transformer"] == e["name"]]
+            ratio = [w["turns"] / e["turns"] for w in ws]
+            diag = [e["l_m"] * ratio[j] ** 2 + w["l_leak"] for j, w in enumerate(ws)]
+            for j, w in enumerate(ws):
+                comps.append(f"@named c_{w['name']} = Winding(L = {_f(diag[j])}, R = {_f(w.get('r', 0.0))})")
+                u0.append(f"c_{w['name']}.il => {_f(w.get('i0', 0.0))}")
+                mutual = " + ".join(
+                    f"{_f(e['l_m'] * ratio[j] * ratio[m])} * D(c_{ws[m]['name']}.il)" for m in range(len(ws)) if m != j
+                )
+                extra_eqs.append(f"c_{w['name']}.vm ~ {mutual}")
+        elif k == "winding":
+            pass  # created with its transformer
         else:
             raise ValueError(k)
         pins.setdefault(e["nodes"][0], []).append(f"{v}.p")
         pins.setdefault(e["nodes"][1], []).append(f"{v}.n")
     for plist in pins.values():
         eqs.append(f"connect({', '.join(plist)})")
+    eqs.extend(extra_eqs)
 
     def pot(node):
         return "0.0" if node == "0" else f"{pins[node][0]}.v"

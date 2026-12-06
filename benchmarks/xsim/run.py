@@ -15,6 +15,7 @@ is not installed.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import math
 import shutil
@@ -29,7 +30,8 @@ sys.path.insert(0, str(HERE))
 
 from xsim import cases as case_mod  # noqa: E402
 from xsim import compare, references, report, report_html  # noqa: E402
-from xsim.tools import Options, ToolResult, jouleon, julia_mtk, ngspice, openmodelica  # noqa: E402
+from xsim import tools as tools_pkg  # noqa: E402
+from xsim.tools import Options, ToolResult, jouleon, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
 
 TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk)}
 
@@ -73,6 +75,13 @@ def main() -> int:
     ap.add_argument("--rel-tol", type=float, default=1e-6, help="relative tolerance for every solver")
     ap.add_argument("--abs-tol", type=float, default=1e-9, help="absolute tolerance for every solver (V or A)")
     ap.add_argument("--timeout", type=float, default=1800.0, help="limit per tool command in s")
+    ap.add_argument("--heavy", action="store_true",
+                    help="also run the heavy cases (rc-ladder-10000); they run when named in --cases anyway")
+    ap.add_argument("--heavy-timeout", type=float, default=900.0,
+                    help="limit per tool command in s for heavy cases; a tool that exceeds it is reported "
+                         "as a timeout; any Jouleon failure of a heavy case is a warning, not a gate failure")
+    ap.add_argument("--mem-limit-gb", type=float, default=None,
+                    help="address-space limit per tool command in GB (a tool that exceeds it fails, the run goes on)")
     ap.add_argument("--out", type=Path, default=HERE / "results")
     args = ap.parse_args()
 
@@ -86,7 +95,9 @@ def main() -> int:
         print("warning: jouleon not selected, nothing is judged", file=sys.stderr)
     print("tools:", ", ".join(wanted))
 
-    cases = case_mod.load_all(HERE / "cases", args.cases)
+    if args.mem_limit_gb:
+        tools_pkg.LIMITS["mem_bytes"] = int(args.mem_limit_gb * 2**30)
+    cases = case_mod.load_all(HERE / "cases", args.cases, include_heavy=args.heavy)
     if not cases:
         print("no case selected", file=sys.stderr)
         return 2
@@ -99,13 +110,17 @@ def main() -> int:
     rows, failed = [], []
     curves = {}
     for case in cases:
-        print(f"\n== {case.id} ({case.size} elements)")
+        print(f"\n== {case.id} ({case.size} elements{', heavy' if case.heavy else ''})")
         results: dict[str, ToolResult] = {}
+        case_opts = dataclasses.replace(opts, timeout=args.heavy_timeout, repeat=1) if case.heavy else opts
         for name in wanted:
             wd = work / case.id / name
             wd.mkdir(parents=True, exist_ok=True)
+            mod = TOOLS[name]
+            if name == "jouleon" and jouleon_spice.handles(case):
+                mod = jouleon_spice  # elements the transient_simulate schema does not take (transformer)
             try:
-                r = TOOLS[name].run(case, wd, opts)
+                r = mod.run(case, wd, case_opts)
                 versions.setdefault(name, r.version)
             except Exception as exc:  # noqa: BLE001 - a broken tool must not stop the others
                 r = ToolResult(name, error=f"{exc}")
@@ -143,6 +158,10 @@ def main() -> int:
         # Explicit expected values from the case file (closed forms written next to the case).
         row["checks"] = []
         for chk in case.checks:
+            if chk["expected"] == "reference":
+                if analytic is None:
+                    raise ValueError(f"{case.id}: check '{chk['name']}' wants the analytic reference, the case has none")
+                chk = {**chk, "expected": compare.measure(case, analytic, chk)}
             got = {t: compare.measure(case, r.samples, chk) for t, r in results.items() if r.error is None}
             row["checks"].append({**chk, "values": got})
             v = got.get("jouleon")
@@ -167,7 +186,11 @@ def main() -> int:
         # Gate: the Jouleon kernel must run and stay inside the tolerance.
         jr = row["tools"].get("jouleon")
         if jr is not None:
-            if jr["error"]:
+            if jr["error"] and case.heavy:
+                # Heavy cases track what the kernel cannot do yet (time, memory, input limits):
+                # reported, not a gate failure; an accuracy miss of a finished run still is one.
+                print(f"  warning: jouleon did not finish {case.id}: {jr['error'].splitlines()[-1][:150]} (not a gate failure)")
+            elif jr["error"]:
                 failed.append(f"{case.id}: jouleon error")
             for probe, e in jr["errors"].items():
                 if not math.isnan(e) and e > case.tolerance:

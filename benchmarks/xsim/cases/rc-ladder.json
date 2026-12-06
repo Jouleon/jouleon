@@ -1,12 +1,53 @@
 {
   "id": "rc-ladder",
-  "description": "Scaling benchmark: RC ladder with N sections (R = 10 Ohm, C = 1 uF each) driven by a 1 V step; 2N + 1 elements, N + 1 nodes. Same 1000 steps (t_stop = 1 ms, dt_max = 1 us) for every N, so the run time shows how the solver scales with the circuit size. Reference: consensus.",
+  "description": "Scaling benchmark: RC ladder with N sections (R = 10 Ohm, C = 1 uF each) driven by a 1 V step; 2N + 1 elements, N + 1 nodes. Same 1000 steps (t_stop = 1 ms, dt_max = 1 us) for every N, so the run time shows how the solver scales with the circuit size; N = 10 000 (20 001 elements) is a heavy case, run only when named (--cases rc-ladder-10000) or with --heavy. Reference: exact eigen-decomposition of the ladder (the step reaches only about 10 sections in 1 ms, so a ladder cut at 240 sections is the same to 1e-15).",
   "purpose": "performance",
-  "family": {"kind": "rc_ladder", "sizes": [10, 100, 1000], "r": 10.0, "c": 1e-6, "v": 1.0},
+  "family": {
+    "kind": "rc_ladder",
+    "sizes": [
+      10,
+      100,
+      1000
+    ],
+    "r": 10.0,
+    "c": 1e-06,
+    "v": 1.0,
+    "heavy_sizes": [
+      10000
+    ]
+  },
   "initial_state": "element_ic",
-  "t_stop": 1e-3,
-  "dt_max": 1e-6,
+  "t_stop": 0.001,
+  "dt_max": 1e-06,
   "grid_points": 201,
-  "reference": {"kind": "consensus"},
-  "tolerance": 1e-3
+  "reference": {
+    "kind": "analytic",
+    "model": "rc_ladder",
+    "params": {
+      "v": 1.0,
+      "r": 10.0,
+      "c": 1e-06
+    }
+  },
+  "tolerance": 0.001,
+  "checks": [
+    {
+      "name": "v_5 at 0.5 ms",
+      "probe": "v_5",
+      "kind": "value",
+      "t": 0.0005,
+      "expected": "reference",
+      "tol_abs": 0.001,
+      "source": "Exact solution of C dv/dt = -T v/R + e_1 V/R (T = tridiag(-1, 2, -1), open end) by eigen-decomposition, v(t) = V (1 - exp(-T t/RC) 1) (references.rc_ladder; independent of every simulator). The step has diffused sqrt(t/RC) = 7 sections by 0.5 ms; for N >= 100 the far end is not reached, so the value is the same for every N from 100 up (N = 10 reflects at its open end). Tolerance 1e-3 V = the case tolerance on a 1 V step."
+    },
+    {
+      "name": "v_1 at t_stop",
+      "probe": "v_1",
+      "kind": "value",
+      "t": 0.001,
+      "expected": "reference",
+      "tol_abs": 0.001,
+      "source": "As above for the first node (v_1 = 0.9436 V at 1 ms for N >= 100): the source resistor R1 charges C1 and the rest of the ladder in parallel."
+    }
+  ]
 }

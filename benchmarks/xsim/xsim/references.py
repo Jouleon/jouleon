@@ -52,7 +52,34 @@ def cauer_ladder(t, p, t_amb, r, c):
     return {"t_j": t_amb + theta[0], "t_case": t_amb + theta[n - 1]}
 
 
-MODELS = {"rc_step": rc_step, "rlc_ringdown": rlc_ringdown, "cauer_ladder": cauer_ladder}
+def rc_ladder(t, n, v, r, c, depth_sigma=24.0):
+    """Node voltages v_1 ... of an open-ended RC ladder with n sections (series R, shunt C to
+    ground) driven at node 0 by a step of v volts at t = 0, all capacitors empty.
+
+    C dv/dt = -(R^-1) T v + (R^-1) v e_1 with T = tridiag(-1, 2, -1) and the last diagonal entry 1
+    (open end), so v(t) = v (1 - exp(-T t / RC) 1) by eigen-decomposition (T symmetric).
+
+    A long ladder is truncated: the step diffuses a depth of about sqrt(t / RC) sections and the
+    profile falls like erfc(k / (2 sqrt(t / RC))), so a ladder cut at k = `depth_sigma` *
+    sqrt(t_max / RC) sections differs from the infinite one by less than erfc(depth_sigma / 2)
+    (< 1e-60 for 24); for n = 10 000 and t = 1 ms, RC = 10 us that is a 240-section ladder.
+    """
+    t = np.asarray(t, dtype=float)
+    depth = np.sqrt(max(float(t.max()), 0.0) / (r * c))
+    n_eff = int(min(n, max(40, np.ceil(depth_sigma * depth))))
+    tri = 2.0 * np.eye(n_eff) - np.eye(n_eff, k=1) - np.eye(n_eff, k=-1)
+    tri[-1, -1] = 1.0
+    lam, vecs = np.linalg.eigh(tri)
+    # v(t) = v (1 - V exp(-lam t / RC) V^T 1): the initial deviation from the final state is -v 1.
+    w = vecs.T @ np.ones(n_eff)
+    out = {}
+    for k in (1, 5, 10):
+        if k <= n:
+            out[f"v_{k}"] = v * (1.0 - (vecs[k - 1, :, None] * w[:, None] * np.exp(-np.outer(lam, t) / (r * c))).sum(axis=0))
+    return out
+
+
+MODELS = {"rc_step": rc_step, "rlc_ringdown": rlc_ringdown, "cauer_ladder": cauer_ladder, "rc_ladder": rc_ladder}
 
 
 def analytic(case) -> dict | None:

@@ -26,12 +26,30 @@ source of truth). Adapters in [`xsim/tools/`](xsim/tools) translate it mechanica
 | `capacitor` + `v0` | `C … IC=v0` | `Basic.Capacitor(v(start=v0, fixed=true))` | `Capacitor`, `u0: C.v => v0` |
 | `inductor` + `i0` | `L … IC=i0` | `Basic.Inductor(i(start=i0, fixed=true))` | `Inductor`, `u0: L.i => i0` |
 | `voltage_source` / `current_source` (dc, step, pulse, sine) | `V`/`I` with `DC`, `PULSE`, `SIN` | `Sources.Constant/Step/Pulse/Sine…` | `VSource`/`ISource` with `ifelse` expressions |
-| `switch` with PWM `gate` | `S` + `SW` model (ron, roff, vt = 0.5) + `PULSE` gate | `Ideal.IdealClosingSwitch` + `BooleanPulse` | `PwmSwitch` (registered `gate_r(t)`), `tstops` at every edge |
+| `switch` with PWM `gate` (`f_sw`, `duty`, `phase`, `t_dead`, `complementary`) | `S` + `SW` model (ron, roff, vt = 0.5) + `PULSE` gate | `Ideal.IdealClosingSwitch` + `BooleanPulse` | `PwmSwitch` (registered `gate_r(t)`), `tstops` at every edge |
+| `diode` (`v_f0`, `r_on`, `r_off`, piecewise linear) | `B` current source, i = v/r_off + max(v − v_f0, 0)/r_on | `Ideal.IdealDiode` (Ron, Goff = 1/r_off, Vknee = v_f0) | `Diode`: same `ifelse` characteristic (**untested**) |
+| `igbt` (`v_ce0`, `r_on`, `r_off`, gate as the switch) | `B` source, conducts only while the gate source is above 0.5 V | `IdealDiode` (Vknee = v_ce0) in series with an `IdealClosingSwitch` on the gate pulse | `Igbt` (**untested**) |
+| `transformer` (winding 1, `turns`, `l_m`, `r`, `l_leak`, `i0`) + `winding` (windings 2 … 4, `transformer` names winding 1) | one `L` per winding with the inductance matrix of the kernel's T model, L_kj = L_m n_k n_j + δ_kj L_σk, and a `K` card per pair (k_kj = L_kj/√(L_kk L_jj)); series `R` for r | `Basic.M_Transformer` (N windings, packed inductance matrix), series `Basic.Resistor` | `Winding` components with mutual voltages tied by equations (**untested**) |
 | `initial_state: element_ic` | `.tran … uic` | fixed start values | `u0` |
 | current probe | 0 V sense source in series | element `i` | element `i` |
 
 Translating from one file rules out "different circuit" errors and makes new cases cheap: write
 one JSON file, every tool gets it. Families (e.g. `rc-ladder`) generate circuits of growing size.
+
+**PWM gates.** `xsim.cases.gate_window` is the one definition of the kernel's gate (`Pwm::is_on`): the
+period starts at `phase`·T, the gate is on in [`phase`·T + `t_dead`, `phase`·T + `duty`·T) (complementary:
+[`phase`·T + `duty`·T + `t_dead`, `phase`·T + T)) and the signal is periodic, also for t < `phase`·T.
+ngspice (PULSE), Modelica (BooleanPulse) and Julia get start time, width and period of that window;
+a window that wraps around the period start (e.g. a complementary gate with phase > 0) is translated
+as the inverse of the pulse of its off-window (ngspice `PULSE(1 0 …)`, Modelica `IdealOpeningSwitch`).
+
+**Transformer in Jouleon.** The tool `transient_simulate` (and so the `jouleon transient` command used for
+every other case) takes only two-terminal elements, although the kernel has `Transformer` / `Winding`
+elements. For a case with a transformer the Jouleon adapter ([`xsim/tools/jouleon_spice.py`](xsim/tools/jouleon_spice.py))
+writes the circuit as a SPICE netlist (`K` coupling, importer mapping documented in
+`crates/jouleon-io/src/spice.rs`), places it with `jouleon schematic --from-spice` and simulates it with
+`jouleon schematic --simulate`, which is the same `Circuit::switching_transient` call with the same options.
+Only the simulate command is timed. A switch gate without dead time is the only gate the import takes.
 
 ### 2. Independent references
 
@@ -75,13 +93,21 @@ simulated values** at check points (25 %, 50 %, 100 % of `t_stop` and the point 
 Jouleon deviation), with the allowed deviation and ✓/✗ for every tool. Cases can also carry
 explicit closed-form `checks` (e.g. the buck's average output voltage
 V_out = D·V_in·R/(R + R_on) and the sampled inductor ripple), each with its derivation in
-`source`; they are evaluated for every tool. The full curves (expected and every tool) are in
+`source`; they are evaluated for every tool. `"expected": "reference"` takes the value from the
+case's analytic reference instead of a constant (rc-ladder). The full curves (expected and every tool) are in
 `<case>.csv`.
 
 ### 6. Gate
 
 `run.py` exits with 1 if the Jouleon kernel errors, misses a case tolerance (analytic cases
-1e-3, buck consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
+1e-3, converter consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
+
+Heavy cases (`rc-ladder-10000`) run only when named (`--cases rc-ladder-10000`) or with `--heavy`, with
+`--heavy-timeout` (default 900 s) per tool command and one repetition. The process group of a tool that
+exceeds the limit is killed and the tool is reported as `timeout after … s`; a Jouleon failure of a heavy case
+(timeout, memory, input limit) is printed as a warning and does not fail the gate (it tracks what the kernel
+cannot do yet), an accuracy miss of a finished run does. `--mem-limit-gb` sets an address-space limit per
+tool command.
 
 ## Cases
 
@@ -91,7 +117,17 @@ V_out = D·V_in·R/(R + R_on) and the sampled inductor ripple), each with its de
 | `rlc-ringdown` | under-damped oscillation (phase and amplitude error of the integrator) | closed form | 1e-3 |
 | `cauer-thermal` | stiff 4-stage thermal Cauer ladder (τ = 0.5 ms … 5 s) as electrical analogue | exact eigen solution | 1e-3 |
 | `sync-buck` | synchronous buck start-up, 800 switching events, ideal-ish switches | consensus | 1e-2 |
-| `rc-ladder-{10,100,1000}` | scaling of run time with circuit size | consensus | 1e-3 |
+| `diode-buck` | asynchronous buck start-up: PWM switch + piecewise linear freewheeling diode (V_F0 = 0.5 V), 400 diode turn-on/off pairs; checks: V_out, inductor ripple | consensus + closed-form checks | 1e-2 |
+| `igbt-half-bridge` | two IGBT/diode half-bridge legs with R-L loads, 2 µs dead time, phase 0.1 / 0.25, wrapping gate windows; leg A carries positive current (S1 + D2), leg B negative (S2 + D1); checks: mean current (dead-time effect on D_eff) and ripple of both legs | consensus + closed-form checks | 1e-2 |
+| `flyback` | two-winding transformer (L_m, leakage, N2/N1 = 0.5), switch, diode, RC snubber; start-up to 15.3 V; checks: V_out, output ripple | consensus + closed-form checks | 1e-2 |
+| `transformer-4w` | four-winding transformer with winding resistance, three loaded secondaries, 20 kHz drive; checks: steady-state amplitudes from phasors | consensus + closed-form checks | 1e-2 |
+| `rc-ladder-{10,100,1000}` | scaling of run time with circuit size | exact eigen-decomposition (`references.rc_ladder`) | 1e-3 |
+| `rc-ladder-10000` (heavy) | 20 001 elements, 10 002 unknowns, same 1000 steps | as above (ladder cut at 240 sections, equal to 1e-15) | 1e-3 |
+
+Waveform probes are voltages and the continuous currents of inductors and windings. Currents of
+switches, diodes and IGBTs and switch-node voltages jump at the switching events, and a grid point that
+falls exactly on an event takes the value before the event in one tool and after it in another, so they
+are not used as probes (the diode and IGBT currents enter through the inductor currents and the checks).
 
 ## Running it
 
@@ -104,6 +140,8 @@ benchmarks/xsim/setup-linux.sh --conda /opt/xsim && source /opt/xsim/env.sh
 cargo build --release -p jouleon-cli
 python3 benchmarks/xsim/run.py                                   # all cases, every installed tool
 python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice --repeat 5
+python3 benchmarks/xsim/run.py --cases rc-ladder-10000 --heavy-timeout 600   # heavy case, opt-in
+python3 -m unittest discover -s benchmarks/xsim/tests                       # translators and references, no simulator
 ```
 
 Output in `benchmarks/xsim/results/` (git-ignored): `report.html` (interactive: every probe as a
@@ -124,9 +162,23 @@ job summary and as artifact `xsim-results`.
 
 ## Known limits
 
-- Translators cover R, C, L, V/I sources (dc, step, pulse, sine) and PWM switches without phase
-  or dead time and with `r_on > 0`. Diodes, IGBTs, transformers and `pwl` sources stop with a clear
-  message.
+- Translators cover R, C, L, V/I sources (dc, step, pulse, sine), PWM switches, diodes, IGBTs (with
+  `phase`/`t_dead`) and transformers with 2 to 4 windings. Switches, diodes and IGBTs need `r_on > 0`
+  (ngspice B source, Modelica); `pwl` sources stop with a clear message.
+- **Kernel input limit.** `transient_simulate` accepts at most `MAX_ELEMENTS` = 10 000 elements
+  (`crates/jouleon-ai/src/tools/circuit.rs`, also `maxItems` of the schema). `rc-ladder-10000` has 20 001, so
+  Jouleon reports `circuit.elements: needs 1 to 10000 elements, got 20001` and the case currently runs
+  with ngspice and OpenModelica only. Raising the limit (and replacing the dense LU, K1) is needed
+  before the kernel can be measured at N = 10 000; the dense LU would need 10 002² · 8 B = 800 MB for the
+  matrix alone and, extrapolated from N = 100 (0.15 s) and N = 1000 (13.7 s), hours for 1000 steps.
+- The transformer reaches the kernel through the SPICE import (see above): timings of `flyback` and
+  `transformer-4w` include nothing but the simulate command, but the netlist the kernel sees is the
+  importer's reading of the K-coupled inductors (k = 1 form with explicit leakage).
+- The Julia/MTK translators for diode, IGBT, transformer and the phase/dead-time gates were written
+  **without a Julia installation and are untested** (the generated scripts were only checked to be
+  well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
+  detection, and the transformer relies on structural simplification solving the linear system for the
+  winding current derivatives; expect to adjust them on the first run with MTK 10 (task K5).
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the
@@ -135,13 +187,9 @@ job summary and as artifact `xsim-results`.
 
 ## Next steps (not in this version)
 
-1. **Diode and IGBT** (`v_f0`, `v_ce0`, piecewise linear): ngspice B-source or `D` with a PWL
-   model, Modelica `Ideal.IdealDiode`, MTK piecewise expression; then the diode buck and the
-   templates of `periodic_steady_state` (mode 3) against ngspice `.pss`-free long runs.
-2. **Transformer / coupled inductors** (`K` in ngspice, `Basic.Transformer`, MTK mutual
-   inductance).
-3. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
-4. **Larger scaling** (N = 10 000) once the kernel has a sparse LU; track the run time per release
-   in `results.json` to catch performance regressions.
-5. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
+1. Templates of `periodic_steady_state` (mode 3) against ngspice long runs.
+2. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
+3. **Larger scaling** (N = 10 000) once the kernel has a sparse LU and takes 20 001 elements; track the run
+   time per release in `results.json` to catch performance regressions (K5).
+4. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
    a separate family.
