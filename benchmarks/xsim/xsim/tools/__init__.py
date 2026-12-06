@@ -3,7 +3,9 @@ and returns the probe samples on the case grid plus timings."""
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -29,15 +31,38 @@ class ToolResult:
     error: str | None = None
 
 
+# Limits applied to every tool command: "mem_bytes" = address-space limit (None = none).
+LIMITS: dict = {"mem_bytes": None}
+
+
+class CommandTimeout(RuntimeError):
+    """A tool command exceeded its time limit and was killed together with its child processes."""
+
+
+def _limit_memory():
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_AS, (LIMITS["mem_bytes"], LIMITS["mem_bytes"]))
+
+
 def run_cmd(cmd, cwd, timeout, env=None):
+    """Run a command, capture its output; kills the whole process group after `timeout` s (omc,
+    ngspice and the compiled models start child processes)."""
     t0 = time.perf_counter()
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
+    p = subprocess.Popen(
+        cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, start_new_session=True,
+        preexec_fn=_limit_memory if LIMITS["mem_bytes"] else None,
+    )
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        raise CommandTimeout(f"timeout after {timeout:.0f} s: {' '.join(map(str, cmd))}") from None
     dt = time.perf_counter() - t0
     if p.returncode != 0:
-        raise RuntimeError(
-            f"{' '.join(map(str, cmd))} exited {p.returncode}\n{p.stdout[-3000:]}\n{p.stderr[-3000:]}"
-        )
-    return p, dt
+        raise RuntimeError(f"{' '.join(map(str, cmd))} exited {p.returncode}\n{out[-3000:]}\n{err[-3000:]}")
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err), dt
 
 
 def timed_repeat(fn, repeat):

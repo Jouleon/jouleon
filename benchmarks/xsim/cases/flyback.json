@@ -1,0 +1,147 @@
+{
+  "id": "flyback",
+  "description": "Flyback converter with a two-winding transformer start-up, 48 V to about 15.4 V: winding 1 (N1 = 20, magnetizing inductance L_m = 100 uH, leakage 100 nH) from the input to the switch node, winding 2 (N2 = 10, leakage 25 nH = n^2 * 100 nH) with its dotted terminal at ground and its other end through a diode (V_F0 = 0.5 V, r_on = 20 mOhm) to C = 47 uF and R_load = 4 Ohm; PWM switch to ground (100 kHz, D = 0.4, R_on = 20 mOhm, R_off = 1 MOhm); RC snubber 20 Ohm + 1 nF across the switch for the leakage energy. Transformer in the kernel's T model; all states zero at t = 0. No closed form for the start-up: reference is the median of the other simulators (consensus); the steady state is checked against closed forms. The Jouleon kernel takes the transformer through the SPICE import (K coupling), see README.",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {
+        "kind": "voltage_source",
+        "name": "VIN",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "v": 48.0
+      },
+      {
+        "kind": "transformer",
+        "name": "T1",
+        "nodes": [
+          "in",
+          "d"
+        ],
+        "turns": 20,
+        "l_m": 0.0001,
+        "r": 0.0,
+        "l_leak": 1e-07,
+        "i0": 0.0
+      },
+      {
+        "kind": "winding",
+        "name": "T1S",
+        "transformer": "T1",
+        "nodes": [
+          "0",
+          "sec"
+        ],
+        "turns": 10,
+        "r": 0.0,
+        "l_leak": 2.5e-08,
+        "i0": 0.0
+      },
+      {
+        "kind": "switch",
+        "name": "SW",
+        "nodes": [
+          "d",
+          "0"
+        ],
+        "r_on": 0.02,
+        "r_off": 1000000.0,
+        "gate": {
+          "f_sw": 100000.0,
+          "duty": 0.4
+        }
+      },
+      {
+        "kind": "resistor",
+        "name": "RSN",
+        "nodes": [
+          "d",
+          "snb"
+        ],
+        "r": 20.0
+      },
+      {
+        "kind": "capacitor",
+        "name": "CSN",
+        "nodes": [
+          "snb",
+          "0"
+        ],
+        "c": 1e-09,
+        "v0": 0.0
+      },
+      {
+        "kind": "diode",
+        "name": "D1",
+        "nodes": [
+          "sec",
+          "out"
+        ],
+        "v_f0": 0.5,
+        "r_on": 0.02,
+        "r_off": 1000000.0
+      },
+      {
+        "kind": "capacitor",
+        "name": "C1",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "c": 4.7e-05,
+        "v0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "RL",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "r": 4.0
+      }
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 0.003,
+  "dt_max": 2e-07,
+  "grid_points": 6001,
+  "probes": [
+    {
+      "name": "v_out",
+      "kind": "voltage",
+      "nodes": [
+        "out",
+        "0"
+      ]
+    }
+  ],
+  "reference": {
+    "kind": "consensus"
+  },
+  "tolerance": 0.01,
+  "checks": [
+    {
+      "name": "V_out average in steady state",
+      "probe": "v_out",
+      "kind": "mean",
+      "t_from": 0.0025,
+      "t_to": 0.003,
+      "expected": 15.3508,
+      "tol_abs": 0.1,
+      "source": "CCM flyback, n = N2/N1 = 0.5. Switch on: v_m = V_in - r_sw I_m (I_m = magnetizing current referred to winding 1); off: the secondary conducts I_m/n and v_m = -(V_out + V_F0 + r_d I_m/n)/n. Volt-second balance D (V_in - r_sw I_m) = (1 - D)(V_out + V_F0 + r_d I_m/n)/n; charge balance V_out/R = (1 - D) I_m/n -> I_m = n V_out / (R (1 - D)) = 3.20 A (ripple 1.92 pk-pk, so CCM). Solve: V_out = (D V_in - (1 - D) V_F0/n) / ((1 - D)/n + D r_sw n/(R (1 - D)) + r_d/(n R)) = 18.6 / 1.211667 = 15.351 V (ideal: n D/(1 - D) V_in = 16 V). The formula leaves out the commutation of the current from the primary to the secondary leakage inductance and second-order ripple terms. All three simulators give 15.2815 V, 0.07 V (0.45 %) below it; with the leakage inductances reduced to a tenth ngspice gives 15.329 V (the snubber changes it by less than 1 mV), so about 0.05 V of the gap is the leakage commutation. tol 0.1 V = 0.65 %. Start-up transient decays with alpha = 1/(2 R C) = 2660 1/s (e^-6.6 after 2.5 ms)."
+    },
+    {
+      "name": "Peak-to-peak output ripple in steady state",
+      "probe": "v_out",
+      "kind": "peak_to_peak",
+      "t_from": 0.0025,
+      "t_to": 0.003,
+      "expected": 0.3266,
+      "tol_abs": 0.03,
+      "source": "The output capacitor is discharged by I_out = V_out/R = 3.838 A while the switch is on (D T = 4 us) and recharged by the diode current (6.7 A mean over the off-time > I_out, so the capacitor current never changes sign inside the off-time): dV = I_out D T / C = 3.838 A * 4 us / 47 uF = 0.3266 V. The 0.5 us grid hits the minimum (switch turn-off, kT + 4 us) and the maximum (kT) of every period; tol 0.03 V covers the start-up residue, the commutation interval and the sampled edge."
+    }
+  ]
+}

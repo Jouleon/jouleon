@@ -1,0 +1,241 @@
+{
+  "id": "igbt-half-bridge",
+  "description": "Two IGBT half-bridge legs from a 48 V bus with a 24 V mid-point (ideal sources), each with its own R-L load (2 Ohm, 500 uH) to the mid-point; every leg has two IGBTs (piecewise linear: V_CE0 = 1 V, r_on = 30 mOhm, forward conduction only, R_off = 1 MOhm) with antiparallel diodes (V_F0 = 0.8 V, r_on = 20 mOhm), 20 kHz, dead time 2 us at every turn-on, complementary low side. Leg A: D = 0.75, phase 0.1 (load current positive: high-side IGBT and low-side diode conduct, the low-side gate window wraps around the period start); leg B: D = 0.3, phase 0.25 (current negative: low-side IGBT and high-side diode conduct). Exercises IGBT gating, diode freewheeling, dead time and phase; all states zero at t = 0. Reference: consensus of the simulators for the waveforms, closed forms for the steady state.",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {
+        "kind": "voltage_source",
+        "name": "VIN",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "v": 48.0
+      },
+      {
+        "kind": "voltage_source",
+        "name": "VMID",
+        "nodes": [
+          "mid",
+          "0"
+        ],
+        "v": 24.0
+      },
+      {
+        "kind": "igbt",
+        "name": "S1A",
+        "nodes": [
+          "in",
+          "swA"
+        ],
+        "r_on": 0.03,
+        "r_off": 1000000.0,
+        "v_ce0": 1.0,
+        "gate": {
+          "f_sw": 20000.0,
+          "duty": 0.75,
+          "phase": 0.1,
+          "t_dead": 2e-06
+        }
+      },
+      {
+        "kind": "diode",
+        "name": "D1A",
+        "nodes": [
+          "swA",
+          "in"
+        ],
+        "r_on": 0.02,
+        "r_off": 1000000.0,
+        "v_f0": 0.8
+      },
+      {
+        "kind": "igbt",
+        "name": "S2A",
+        "nodes": [
+          "swA",
+          "0"
+        ],
+        "r_on": 0.03,
+        "r_off": 1000000.0,
+        "v_ce0": 1.0,
+        "gate": {
+          "f_sw": 20000.0,
+          "duty": 0.75,
+          "phase": 0.1,
+          "t_dead": 2e-06,
+          "complementary": true
+        }
+      },
+      {
+        "kind": "diode",
+        "name": "D2A",
+        "nodes": [
+          "0",
+          "swA"
+        ],
+        "r_on": 0.02,
+        "r_off": 1000000.0,
+        "v_f0": 0.8
+      },
+      {
+        "kind": "inductor",
+        "name": "LA",
+        "nodes": [
+          "swA",
+          "ldA"
+        ],
+        "l": 0.0005,
+        "i0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "RA",
+        "nodes": [
+          "ldA",
+          "mid"
+        ],
+        "r": 2.0
+      },
+      {
+        "kind": "igbt",
+        "name": "S1B",
+        "nodes": [
+          "in",
+          "swB"
+        ],
+        "r_on": 0.03,
+        "r_off": 1000000.0,
+        "v_ce0": 1.0,
+        "gate": {
+          "f_sw": 20000.0,
+          "duty": 0.3,
+          "phase": 0.25,
+          "t_dead": 2e-06
+        }
+      },
+      {
+        "kind": "diode",
+        "name": "D1B",
+        "nodes": [
+          "swB",
+          "in"
+        ],
+        "r_on": 0.02,
+        "r_off": 1000000.0,
+        "v_f0": 0.8
+      },
+      {
+        "kind": "igbt",
+        "name": "S2B",
+        "nodes": [
+          "swB",
+          "0"
+        ],
+        "r_on": 0.03,
+        "r_off": 1000000.0,
+        "v_ce0": 1.0,
+        "gate": {
+          "f_sw": 20000.0,
+          "duty": 0.3,
+          "phase": 0.25,
+          "t_dead": 2e-06,
+          "complementary": true
+        }
+      },
+      {
+        "kind": "diode",
+        "name": "D2B",
+        "nodes": [
+          "0",
+          "swB"
+        ],
+        "r_on": 0.02,
+        "r_off": 1000000.0,
+        "v_f0": 0.8
+      },
+      {
+        "kind": "inductor",
+        "name": "LB",
+        "nodes": [
+          "swB",
+          "ldB"
+        ],
+        "l": 0.0005,
+        "i0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "RB",
+        "nodes": [
+          "ldB",
+          "mid"
+        ],
+        "r": 2.0
+      }
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 0.002,
+  "dt_max": 5e-07,
+  "grid_points": 4001,
+  "probes": [
+    {
+      "name": "i_a",
+      "kind": "current",
+      "element": "LA"
+    },
+    {
+      "name": "i_b",
+      "kind": "current",
+      "element": "LB"
+    }
+  ],
+  "reference": {
+    "kind": "consensus"
+  },
+  "tolerance": 0.01,
+  "checks": [
+    {
+      "name": "Leg A mean load current",
+      "probe": "i_a",
+      "kind": "mean",
+      "t_from": 0.0016,
+      "t_to": 0.002,
+      "expected": 4.5079,
+      "tol_abs": 0.02,
+      "source": "With i_L > 0 always (ripple 0.98 A pk-pk vs mean 4.5 A) only S1 and D2 conduct. S1 (gate on in [phase T + t_dead, phase T + D T)) conducts D_eff = (D T - t_dead)/T = (37.5 - 2)/50 = 0.71 of the period, D2 carries the current the rest, dead times included. Mean node voltage relative to the mid-point equals R I (L averages out): D_eff (24 - V_CE0 - r_ce I) + (1 - D_eff)(-24 - V_F0 - r_d I) = R I -> I = [0.71 * 23 - 0.29 * 24.8] / (2 + 0.71 * 0.03 + 0.29 * 0.02) = 4.5079 A. Without the dead time (D_eff = 0.75) it would be 4.97 A. The R-L start-up (tau = 250 us) has decayed to e^-6.4 at 1.6 ms (mean error 4 mA)."
+    },
+    {
+      "name": "Leg A peak-to-peak ripple",
+      "probe": "i_a",
+      "kind": "peak_to_peak",
+      "t_from": 0.0016,
+      "t_to": 0.002,
+      "expected": 0.9833,
+      "tol_abs": 0.03,
+      "source": "The current rises while S1 conducts: dI = (24 - V_CE0 - r_ce I - R I) D_eff T / L = (23 - 0.135 - 9.016) V * 35.5 us / 500 uH = 0.983 A, and falls by the same amount in the remaining 14.5 us ((24 + V_F0 + r_d I + R I) = 33.9 V). The 0.5 us grid hits valley (S1 turn-on, 7 us + kT) and peak (S1 turn-off, 42.5 us + kT)."
+    },
+    {
+      "name": "Leg B mean load current",
+      "probe": "i_b",
+      "kind": "mean",
+      "t_from": 0.0016,
+      "t_to": 0.002,
+      "expected": -3.3297,
+      "tol_abs": 0.02,
+      "source": "Mirror image: with i_L < 0 only S2 and D1 conduct. S2 (complementary, gate on in [phase T + D T + t_dead, phase T + T), a window that wraps around the period start) conducts D_eff = (T - D T - t_dead)/T = (50 - 15 - 2)/50 = 0.66, D1 the rest. With I = -i_L: D_eff (V_CE0 + r_ce I - 24) + (1 - D_eff)(24 + V_F0 + r_d I) = -R I -> I = [0.66 * 23 - 0.34 * 24.8] / (2 + 0.66 * 0.03 + 0.34 * 0.02) = 3.3297 A. The start-up has decayed as for leg A."
+    },
+    {
+      "name": "Leg B peak-to-peak ripple",
+      "probe": "i_b",
+      "kind": "peak_to_peak",
+      "t_from": 0.0016,
+      "t_to": 0.002,
+      "expected": 1.0719,
+      "tol_abs": 0.03,
+      "source": "|i| rises while S2 conducts: dI = (24 - V_CE0 - r_ce I - R I) D_eff T / L = (23 - 0.1 - 6.66) V * 33 us / 500 uH = 1.072 A, and falls by the same amount through D1 in the remaining 17 us ((24 + V_F0 + r_d I + R I) = 31.5 V). Valley and peak at the S2 edges (29.5 us and 12.5 us + kT) lie on the 0.5 us grid."
+    }
+  ]
+}

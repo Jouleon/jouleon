@@ -15,7 +15,7 @@ else
     const D = Differential(t)
 end
 
-export Pin, Ground, Resistor, Capacitor, Inductor, VSource, ISource, PwmSwitch, gate_r, t, D
+export Pin, Ground, Resistor, Capacitor, Inductor, Winding, VSource, ISource, PwmSwitch, Diode, Igbt, gate_r, t, D
 
 const _System = isdefined(ModelingToolkit, :System) ? ModelingToolkit.System : ModelingToolkit.ODESystem
 
@@ -106,16 +106,53 @@ function ISource(f; name)
     extend(_System([i ~ f(t)], t, [], []; name = name), oneport)
 end
 
-"""Switch resistance in Ω: r_on while the PWM gate is on, i.e. t >= start and
-mod(t - start, period) < width, else r_off."""
+"""Switch resistance in Ω: r_on while the PWM gate is on, i.e. mod(t - start, period) < width
+(periodic, also for t < start: a window that wraps around the period start is on at t = 0), else
+r_off. start, width and period in s from `gate_window` (benchmarks/xsim/xsim/cases.py)."""
 gate_r(tt, start, period, width, r_on, r_off) =
-    (tt >= start && mod(tt - start, period) < width) ? r_on : r_off
+    (mod(tt - start, period) < width) ? r_on : r_off
 @register_symbolic gate_r(tt, start, period, width, r_on, r_off)
 
 function PwmSwitch(start, period, width, r_on, r_off; name)
     @named oneport = OnePort()
     @unpack v, i = oneport
     extend(_System([v ~ i * gate_r(t, start, period, width, r_on, r_off)], t, [], []; name = name), oneport)
+end
+
+
+"""Piecewise linear diode (kernel `Diode`): i = v/r_off + max(v - v_f0, 0)/r_on, anode p, cathode n
+(v = p.v - n.v). UNTESTED: Julia is not installed where this was written."""
+function Diode(v_f0, r_on, r_off; name)
+    @named oneport = OnePort()
+    @unpack v, i = oneport
+    extend(_System([i ~ v / r_off + ifelse(v > v_f0, (v - v_f0) / r_on, 0.0)], t, [], []; name = name), oneport)
+end
+
+"""IGBT (kernel `Igbt`): the diode characteristic with threshold v_ce0, only while the PWM gate (window
+as for `PwmSwitch`) is on. UNTESTED."""
+function Igbt(start, period, width, v_ce0, r_on, r_off; name)
+    @named oneport = OnePort()
+    @unpack v, i = oneport
+    extend(_System([i ~ v / r_off + gate_r(t, start, period, width, 1.0, 0.0) * ifelse(v > v_ce0, (v - v_ce0) / r_on, 0.0)],
+                   t, [], []; name = name), oneport)
+end
+
+# One winding of a coupled-inductor group: v = R i + L_kk di/dt + vm, where the mutual voltage
+# vm = sum_j M_kj di_j/dt is tied to the other windings by an equation in the generated script.
+@mtkmodel Winding begin
+    @extend v, i = oneport = OnePort()
+    @parameters begin
+        L
+        R = 0.0
+    end
+    @variables begin
+        il(t), [irreducible = true]
+        vm(t) = 0.0
+    end
+    @equations begin
+        il ~ i
+        v ~ R * i + L * D(il) + vm
+    end
 end
 
 end

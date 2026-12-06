@@ -4,7 +4,17 @@ Translation of the Jouleon netlist:
 - R, C (IC = v0), L (IC = i0), V/I sources (DC, step and pulse as PULSE, sine as SIN) map 1:1;
   `.tran ... uic` starts from the element initial conditions like `initial_state: element_ic`.
 - A PWM switch becomes a voltage-controlled switch `S` (model SW, ron/roff, vt = 0.5 V, no
-  hysteresis) driven by its own PULSE gate source with EDGE_S rise and fall times.
+  hysteresis) driven by its own PULSE gate source with EDGE_S rise and fall times. Phase and dead
+  time are in the PULSE delay and width (`gate_window`); a window that wraps around the period
+  start (complementary gate with phase > 0) is the inverse of a pulse of its off-window.
+- A diode and the IGBT (gate and forward conduction only) become a behavioural current source `B`
+  with the same piecewise linear characteristic as the kernel: i = v/r_off + max(v - v_f0, 0)/r_on
+  (the IGBT: only while its gate source is above 0.5 V). The kernel's on-branch has no r_off
+  term; the difference v/r_off is below 1e-6 of the on-current.
+- A transformer (winding 1 + windings 2 ... 4) becomes one inductor per winding with the inductance
+  matrix of the kernel's T model, L_kj = L_m n_k n_j + delta_kj L_sigma_k, as `K` couplings
+  k_kj = L_kj / sqrt(L_kk L_jj) between all pairs (dot at the first node of every inductor); a
+  winding resistance is a series resistor.
 - Every current probe gets a 0 V sense source in series (same sign as the Jouleon element current
   n_plus -> n_minus).
 ngspice does not store the t = 0 point under `uic`, so grid points before its first time point are
@@ -19,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..cases import gate_window
 from . import Options, ToolResult, run_cmd, timed_repeat, which
 
 NAME = "ngspice"
@@ -53,10 +64,40 @@ def _src(w: dict | None, dc: float | None) -> str:
     raise ValueError(k)
 
 
+def _gate_source(name: str, g: dict) -> str:
+    """Gate voltage source (0 V off, 1 V on) of one PWM gate, periodic also for t < first edge."""
+    start, width, period = gate_window(g)
+    if start + width <= period * (1.0 + 1e-9):
+        pulse = f"PULSE(0 1 {start!r} {EDGE_S} {EDGE_S} {width - EDGE_S!r} {period!r})"
+    else:  # on-window wraps around t = k T: the gate is high except in its off-window
+        off_start, off_width = (start + width) % period, period - width
+        pulse = f"PULSE(1 0 {off_start!r} {EDGE_S} {EDGE_S} {off_width - EDGE_S!r} {period!r})"
+    return f"VG_{name} g_{name} 0 {pulse}"
+
+
+def _inductances(case) -> dict:
+    """{winding element name: (L_kk, [(other winding name, k_kj)])} of every transformer in H."""
+    out = {}
+    for tr, wd in case.transformers():
+        ws = [tr] + wd
+        n1 = tr["turns"]
+        ratio = [1.0] + [w["turns"] / n1 for w in wd]
+        lm = tr["l_m"]
+        diag = [lm * ratio[k] ** 2 + w["l_leak"] for k, w in enumerate(ws)]
+        for k, w in enumerate(ws):
+            out[w["name"]] = (diag[k], [])
+        for k in range(len(ws)):
+            for j in range(k + 1, len(ws)):
+                m = lm * ratio[k] * ratio[j]
+                out[ws[k]["name"]][1].append((ws[j]["name"], m / math.sqrt(diag[k] * diag[j])))
+    return out
+
+
 def deck(case, opts: Options, data_file: str) -> str:
     sensed = {p["element"] for p in case.probes if p["kind"] == "current"}
     lines = [f"* jouleon xsim case {case.id}"]
     models = []
+    coupled = _inductances(case)
     for e in case.elements():
         name = e["name"]
         a, b = e["nodes"]
@@ -71,24 +112,35 @@ def deck(case, opts: Options, data_file: str) -> str:
             lines.append(f"C_{name} {a} {b} {e['c']!r} IC={e.get('v0', 0.0)!r}")
         elif k == "inductor":
             lines.append(f"L_{name} {a} {b} {e['l']!r} IC={e.get('i0', 0.0)!r}")
+        elif k in ("transformer", "winding"):
+            if e.get("r", 0.0) > 0.0:
+                lines.append(f"R_{name} {a} xr_{name} {e['r']!r}")
+                a = f"xr_{name}"
+            lines.append(f"L_{name} {a} {b} {coupled[name][0]!r} IC={e.get('i0', 0.0)!r}")
         elif k == "voltage_source":
             lines.append(f"V_{name} {a} {b} {_src(e.get('waveform'), e.get('v'))}")
         elif k == "current_source":
             lines.append(f"I_{name} {a} {b} {_src(e.get('waveform'), e.get('i'))}")
         elif k == "switch":
-            g = e["gate"]
-            period = 1.0 / g["f_sw"]
-            if g.get("complementary", False):
-                delay, width = g["duty"] * period, (1.0 - g["duty"]) * period
-            else:
-                delay, width = 0.0, g["duty"] * period
-            lines.append(f"VG_{name} g_{name} 0 PULSE(0 1 {delay!r} {EDGE_S} {EDGE_S} {width - EDGE_S!r} {period!r})")
+            lines.append(_gate_source(name, e["gate"]))
             lines.append(f"S_{name} {a} {b} g_{name} 0 SW_{name}")
             models.append(
                 f".model SW_{name} SW(vt=0.5 vh=0 ron={e.get('r_on', 0.0)!r} roff={e.get('r_off', 1e9)!r})"
             )
+        elif k in ("diode", "igbt"):
+            v = f"v({a},{b})"
+            vth = e["v_f0"] if k == "diode" else e["v_ce0"]
+            cond = f"{v} > {vth!r}" if k == "diode" else f"v(g_{name}) > 0.5 && {v} > {vth!r}"
+            if k == "igbt":
+                lines.append(_gate_source(name, e["gate"]))
+            lines.append(
+                f"B_{name} {a} {b} I = {v}/{e.get('r_off', 1e9)!r} + ({cond} ? ({v} - {vth!r})/{e['r_on']!r} : 0)"
+            )
         else:
             raise ValueError(k)
+    for tname, (_, partners) in coupled.items():
+        for other, kk in partners:
+            lines.append(f"K_{tname}_{other} L_{tname} L_{other} {kk!r}")
     lines += models
     vecs = []
     for p in case.probes:
