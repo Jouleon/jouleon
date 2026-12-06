@@ -1,6 +1,6 @@
 # Jouleon – Zeitplan und Meilensteine
 
-Stand: 02.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
+Stand: 06.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
 [strategy.md §11](strategy.md#11-roadmap). Die Meilensteine gibt es zusätzlich als
 [GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) mit Fälligkeitsdatum; sie
 werden aus [roadmap/milestones.json](roadmap/milestones.json) erzeugt
@@ -47,6 +47,8 @@ gantt
     v2.2.0 Bauteile und Thermik             :milestone, done, m22, 2026-12-01, 0d
     Zweisprachigkeit + Wandlervorlagen      :v23, 2026-12-02, 2026-12-11
     v2.3.0 Zweisprachigkeit und Vorlagen    :milestone, m23, 2026-12-11, 0d
+    Kernel-Performance (K1–K6)              :v24, 2026-12-14, 2026-12-20
+    v2.4.0 Kernel-Performance               :milestone, m24, 2026-12-20, 0d
 ```
 
 **On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
@@ -73,7 +75,8 @@ nach v2.0.0.
 | **v2.1.0 – Schaltplan im Projekt** | ✅ 01.12.2026 (Rückmeldung Lukas zum Schaltplan-Editor; Release Notes `docs/releases/v2.1.0.md`) | Projekttyp „Eigene Schaltung“ mit eingebettetem Schaltplan (Projektformat v9), neues Projekt aus dem Schaltplan-Editor oder aus Schaltplan-/SPICE-Datei, Editor direkt mit dem Projekt verknüpft, Zoom/Pan im Ergebnis-Plot per Touchpad und Knöpfen | Schaltungsprojekt anlegen, speichern, öffnen und berechnen; RC-Prüffall gegen geschlossene Lösung |
 | **v2.2.0 – Bauteile und Thermik für eigene Schaltungen** | ✅ 01.12.2026 (Release Notes `docs/releases/v2.2.0.md`) | Bibliotheksbauteile an Schaltplansymbolen (Projektformat v10), elektrothermische Kopplung mit Sperrschichttemperaturen (Fixpunkt über die Schaltungssimulation), Parameter-Sweep und PDF-Bericht für eigene Schaltungen; Schaltplan-Editor mit Touch-Bedienung auf Android; vorbereitete On-hold-Meilensteine (`docs/roadmap/on-hold.md`, #208–#210) | MOSFET-, IGBT- und Dioden-Prüffälle gegen geschlossene Fixpunkt-Lösungen, Physik-Review bestanden |
 | **v2.3.0 – Zweisprachigkeit und Wandlervorlagen** | 11.12.2026 (Umsetzung ✅ 02.12.2026, Release offen; Issues #224–#242, Plan in #225; Release Notes `docs/releases/v2.3.0.md`) | App zweisprachig Deutsch/Englisch (gen-l10n, Sprachwahl, alle Texte, KI-Antwortsprache; #224, #226–#230); neue Projektvorlagen Boost, DAB, Vollbrücke (isolierter Phase-Shift-Wandler), Flyback, Push-Pull, CLLC und bidirektionaler CLL (nach Hillers/Christen/Biela 2012) mit Modus 1 (wo geschlossene Formeln existieren, resonant als FHA-Näherung) und Modus 2/3; Transformator als Schaltungselement; für **jede** Vorlage (auch Buck, Halbbrücke, B6) ein hinterlegter Schaltplan; Projektformat v11 und Vorlagen-Register in Rust, aus dem die App ihre Formulare baut (#225, #231–#242); Schaltungslöser: steife Aus-Schleifen mit Rückwärts-Euler, Ereignisauflösung, Periodenneustart | Jede Vorlage lässt sich in beiden Sprachen anlegen, rechnen, speichern und laden; unabhängige Referenzfälle je Topologie aktiv, Physik-Review bestanden |
-| *v2.4.0 – Web-Demo (optional)* | kein Termin, Start nur auf Wunsch von Lukas (#208) | `jouleon-core` als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse); aus v2.0.0 abgetrennt (01.12.2026), Versionsnummer dreimal verschoben (v2.1.0 Schaltplan im Projekt, v2.2.0 Bauteile und Thermik, v2.3.0 Zweisprachigkeit und Wandlervorlagen); Abnahmekriterien in `docs/roadmap/on-hold.md` | Demo läuft im Browser |
+| **v2.4.0 – Kernel-Performance und Kreuzvalidierung** | 20.12.2026 (Vorschlag 06.12.2026 aus dem Kreuzvergleich `benchmarks/xsim`; Arbeitsanweisung `docs/roadmap/v2.4.0-kernel-performance.md`, Issues #248–#254) | Dünnbesetzte LU für MNA und thermisches Netzwerk (K1), weniger Neufaktorisierungen im adaptiven Löser (K2), Löser-Statistik im Ergebnis (K3), Kreuzvergleich mit ngspice/OpenModelica/Julia-MTK um Diode, IGBT, Transformator und N = 10 000 erweitert (K4), Performance-Basislinie mit Rückschritt-Erkennung (K5), Genauigkeit bei engen Toleranzen untersucht (K6), Abtastgrenze von 10 000 Zeitpunkten aufgehoben (K7) | RC-Kette mit 2001 Elementen ≤ 0,5 s (vorher 12,65 s), 20 001 Elemente ≤ 10 s, kleine Fälle nicht langsamer, alle Referenz- und xsim-Fälle grün, Physik-Review bestanden |
+| *v2.5.0 – Web-Demo (optional)* | kein Termin, Start nur auf Wunsch von Lukas (#208) | `jouleon-core` als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse); aus v2.0.0 abgetrennt (01.12.2026), Versionsnummer viermal verschoben (v2.1.0 Schaltplan im Projekt, v2.2.0 Bauteile und Thermik, v2.3.0 Zweisprachigkeit und Wandlervorlagen, v2.4.0 Kernel-Performance); Abnahmekriterien in `docs/roadmap/on-hold.md` | Demo läuft im Browser |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026; vorbereitet: #210, `docs/roadmap/on-hold.md`) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung

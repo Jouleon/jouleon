@@ -1,0 +1,121 @@
+{
+  "id": "sync-buck",
+  "description": "Synchronous buck start-up, 48 V to about 12 V: two PWM switches (200 kHz, D = 0.25, complementary low side, R_on = 10 mOhm, R_off = 1 MOhm, no dead time), L = 22 uH, C = 100 uF, R_load = 0.6 Ohm, all states zero at t = 0. No closed form for the start-up: reference is the median of the other simulators (consensus).",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {
+        "kind": "voltage_source",
+        "name": "VIN",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "v": 48.0
+      },
+      {
+        "kind": "switch",
+        "name": "SHS",
+        "nodes": [
+          "in",
+          "sw"
+        ],
+        "r_on": 0.01,
+        "r_off": 1000000.0,
+        "gate": {
+          "f_sw": 200000.0,
+          "duty": 0.25
+        }
+      },
+      {
+        "kind": "switch",
+        "name": "SLS",
+        "nodes": [
+          "sw",
+          "0"
+        ],
+        "r_on": 0.01,
+        "r_off": 1000000.0,
+        "gate": {
+          "f_sw": 200000.0,
+          "duty": 0.25,
+          "complementary": true
+        }
+      },
+      {
+        "kind": "inductor",
+        "name": "L1",
+        "nodes": [
+          "sw",
+          "out"
+        ],
+        "l": 2.2e-05,
+        "i0": 0.0
+      },
+      {
+        "kind": "capacitor",
+        "name": "C1",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "c": 0.0001,
+        "v0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "RL",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "r": 0.6
+      }
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 0.002,
+  "dt_max": 1e-07,
+  "grid_points": 8001,
+  "probes": [
+    {
+      "name": "v_out",
+      "kind": "voltage",
+      "nodes": [
+        "out",
+        "0"
+      ]
+    },
+    {
+      "name": "i_l",
+      "kind": "current",
+      "element": "L1"
+    }
+  ],
+  "reference": {
+    "kind": "consensus"
+  },
+  "tolerance": 0.01,
+  "checks": [
+    {
+      "name": "V_out average in steady state",
+      "probe": "v_out",
+      "kind": "mean",
+      "t_from": 0.0015,
+      "t_to": 0.002,
+      "expected": 11.80327868852459,
+      "tol_abs": 0.02,
+      "source": "Averaged switch node: V_sw = D*V_in - I_L*R_on (each switch carries I_L while on), V_out = V_sw (ideal L), I_L = V_out/R_load -> V_out = D*V_in*R_load/(R_load + R_on) = 0.25*48*0.6/0.61 V. Start-up transient decays with alpha = 1/(2 R_load C) = 8333 1/s (e^-12 after 1.5 ms); tol covers the sampled output ripple dV = dI/(8 f C) = 13 mV."
+    },
+    {
+      "name": "Peak-to-peak inductor ripple in steady state",
+      "probe": "i_l",
+      "kind": "peak_to_peak",
+      "t_from": 0.0015,
+      "t_to": 0.002,
+      "expected": 2.0566,
+      "tol_abs": 0.05,
+      "source": "dI_L = (V_in - V_out) D T / L = (48 - 11.803) * 0.25 * 5e-6 / 22e-6 = 2.0566 A. The 0.25 us grid hits the valley (t = kT) and the peak (t = kT + D T = kT + 1.25 us) of every period, so the sampled peak-to-peak equals dI_L; tol covers the on-resistance drop in the slopes (about 0.5 %)."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "rc-step",
+  "description": "RC charging: 10 V DC source switched on at t = 0 into R = 1 kOhm and C = 1 uF (tau = 1 ms). Closed form v_c = V (1 - exp(-t/tau)), i_r = V/R exp(-t/tau).",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {"kind": "voltage_source", "name": "V1", "nodes": ["in", "0"], "v": 10.0},
+      {"kind": "resistor", "name": "R1", "nodes": ["in", "out"], "r": 1000.0},
+      {"kind": "capacitor", "name": "C1", "nodes": ["out", "0"], "c": 1e-6, "v0": 0.0}
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 5e-3,
+  "dt_max": 1e-5,
+  "grid_points": 501,
+  "probes": [
+    {"name": "v_c", "kind": "voltage", "nodes": ["out", "0"]},
+    {"name": "i_r", "kind": "current", "element": "R1"}
+  ],
+  "reference": {"kind": "analytic", "model": "rc_step", "params": {"v": 10.0, "r": 1000.0, "c": 1e-6}},
+  "tolerance": 1e-3
+}

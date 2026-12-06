@@ -1,0 +1,58 @@
+name: Cross-simulator benchmark
+
+# Jouleon kernel vs. ngspice, OpenModelica and Julia/ModelingToolkit (benchmarks/xsim).
+# Linux only and never automatic (CI budget, Lukas 2026-11-28): start it by hand under
+# Actions -> "Cross-simulator benchmark" -> Run workflow, or label a PR `ci:xsim`.
+# Cost: about 25 min of ubuntu-latest (most of it Julia package install and precompile).
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Case ids, space separated (empty = all)"
+        required: false
+        default: ""
+      repeat:
+        description: "Timed repetitions per run"
+        required: false
+        default: "5"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  xsim:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ci:xsim'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Build the kernel CLI (release)
+        run: cargo build --release -p jouleon-cli
+      - name: Install ngspice, OpenModelica, Julia + ModelingToolkit
+        run: |
+          benchmarks/xsim/setup-linux.sh
+          echo "$HOME/.juliaup/bin" >> "$GITHUB_PATH"
+      - name: Run the comparison
+        env:
+          CASES: ${{ github.event.inputs.cases }}
+          REPEAT: ${{ github.event.inputs.repeat || '5' }}
+        run: |
+          export PATH="$HOME/.juliaup/bin:$PATH"
+          # shellcheck disable=SC2086 # CASES is a space-separated list on purpose
+          python3 benchmarks/xsim/run.py --tools jouleon ngspice openmodelica julia-mtk \
+            --repeat "$REPEAT" --out xsim-results ${CASES:+--cases $CASES}
+      - name: Report in the job summary
+        if: always()
+        run: cat xsim-results/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: xsim-results
+          path: xsim-results
+          retention-days: 30

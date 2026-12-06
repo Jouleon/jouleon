@@ -1,0 +1,29 @@
+{
+  "id": "cauer-thermal",
+  "description": "Thermal Cauer ladder as its electrical analogue (V = degC, A = W, Ohm = K/W, F = J/K): a 50 W power step into the junction node, four RC stages (tau from 0.5 ms to 5 s, stiff) to a 40 degC ambient. Reference: exact solution of the linear ODE C dT/dt = -G T + b by eigen-decomposition (NumPy), written from the ladder equations, not from any simulator.",
+  "purpose": "accuracy",
+  "circuit": {
+    "elements": [
+      {"kind": "current_source", "name": "P1", "nodes": ["0", "j"], "i": 50.0},
+      {"kind": "capacitor", "name": "C1", "nodes": ["j", "0"], "c": 0.01, "v0": 40.0},
+      {"kind": "resistor", "name": "R1", "nodes": ["j", "n1"], "r": 0.05},
+      {"kind": "capacitor", "name": "C2", "nodes": ["n1", "0"], "c": 0.1, "v0": 40.0},
+      {"kind": "resistor", "name": "R2", "nodes": ["n1", "n2"], "r": 0.15},
+      {"kind": "capacitor", "name": "C3", "nodes": ["n2", "0"], "c": 1.0, "v0": 40.0},
+      {"kind": "resistor", "name": "R3", "nodes": ["n2", "n3"], "r": 0.3},
+      {"kind": "capacitor", "name": "C4", "nodes": ["n3", "0"], "c": 10.0, "v0": 40.0},
+      {"kind": "resistor", "name": "R4", "nodes": ["n3", "amb"], "r": 0.5},
+      {"kind": "voltage_source", "name": "TA", "nodes": ["amb", "0"], "v": 40.0}
+    ]
+  },
+  "initial_state": "element_ic",
+  "t_stop": 10.0,
+  "dt_max": 1e-3,
+  "grid_points": 1001,
+  "probes": [
+    {"name": "t_j", "kind": "voltage", "nodes": ["j", "0"]},
+    {"name": "t_case", "kind": "voltage", "nodes": ["n3", "0"]}
+  ],
+  "reference": {"kind": "analytic", "model": "cauer_ladder", "params": {"p": 50.0, "t_amb": 40.0, "r": [0.05, 0.15, 0.3, 0.5], "c": [0.01, 0.1, 1.0, 10.0]}},
+  "tolerance": 1e-3
+}

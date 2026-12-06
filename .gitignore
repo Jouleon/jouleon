@@ -10,3 +10,6 @@ app/pubspec.lock
 *.pyd
 __pycache__/
 .venv/
+
+# Cross-simulator benchmark output
+benchmarks/xsim/results/

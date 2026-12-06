@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Run the cross-simulator comparison: Jouleon kernel vs. ngspice, OpenModelica and
+Julia/ModelingToolkit, all as command-line programs on Linux.
+
+    python3 benchmarks/xsim/run.py                       # every case, every installed tool
+    python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice
+    python3 benchmarks/xsim/run.py --repeat 5 --out /tmp/xsim
+
+Writes <out>/report.md, <out>/results.json and <out>/<case>.csv (grid, reference, every tool) and
+keeps every generated input (deck, model, script) under <out>/work/. Exit code 1 if the Jouleon
+kernel fails or misses a case tolerance (other tools only produce warnings), 2 if a requested tool
+is not installed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import shutil
+import sys
+import traceback
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from xsim import cases as case_mod  # noqa: E402
+from xsim import compare, references, report, report_html  # noqa: E402
+from xsim.tools import Options, ToolResult, jouleon, julia_mtk, ngspice, openmodelica  # noqa: E402
+
+TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk)}
+
+
+def checkpoints(case, results, analytic) -> list:
+    pts = []
+    n = len(case.grid)
+    for p in case.probes:
+        name = p["name"]
+        ref = np.asarray(analytic[name]) if analytic is not None else compare.consensus(results, name, exclude=None)
+        if ref is None:
+            continue
+        idx = [round(0.25 * (n - 1)), round(0.5 * (n - 1)), n - 1]
+        jr = results.get("jouleon")
+        if jr is not None and jr.error is None:
+            dev = np.abs(np.asarray(jr.samples[name], dtype=float) - ref)
+            if np.isfinite(dev).any():
+                idx.append(int(np.nanargmax(dev)))
+        scale = float(np.nanmax(np.abs(ref))) if np.isfinite(ref).any() else 0.0
+        for k in sorted(set(idx)):
+            vals = {}
+            for tool, r in results.items():
+                if r.error is None:
+                    v = float(r.samples[name][k])
+                    vals[tool] = None if not math.isfinite(v) else v
+            pts.append({
+                "probe": name,
+                "t_s": float(case.grid[k]),
+                "reference": float(ref[k]),
+                "allowed_abs": case.tolerance * scale,
+                "values": vals,
+            })
+    return pts
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cases", nargs="*", help="case ids (a family id such as rc-ladder selects all sizes)")
+    ap.add_argument("--tools", nargs="*", help=f"subset of {', '.join(TOOLS)} (default: every installed tool)")
+    ap.add_argument("--repeat", type=int, default=3, help="timed repetitions per run, median reported")
+    ap.add_argument("--rel-tol", type=float, default=1e-6, help="relative tolerance for every solver")
+    ap.add_argument("--abs-tol", type=float, default=1e-9, help="absolute tolerance for every solver (V or A)")
+    ap.add_argument("--timeout", type=float, default=1800.0, help="limit per tool command in s")
+    ap.add_argument("--out", type=Path, default=HERE / "results")
+    args = ap.parse_args()
+
+    opts = Options(rel_tol=args.rel_tol, abs_tol=args.abs_tol, repeat=args.repeat, timeout=args.timeout)
+    wanted = args.tools or [n for n, m in TOOLS.items() if m.available()]
+    missing = [n for n in wanted if n not in TOOLS or not TOOLS[n].available()]
+    if missing:
+        print(f"not installed or unknown: {', '.join(missing)} (see benchmarks/xsim/setup-linux.sh)", file=sys.stderr)
+        return 2
+    if "jouleon" not in wanted:
+        print("warning: jouleon not selected, nothing is judged", file=sys.stderr)
+    print("tools:", ", ".join(wanted))
+
+    cases = case_mod.load_all(HERE / "cases", args.cases)
+    if not cases:
+        print("no case selected", file=sys.stderr)
+        return 2
+    args.out.mkdir(parents=True, exist_ok=True)
+    work = args.out / "work"
+    if work.exists():
+        shutil.rmtree(work)
+
+    versions = {}
+    rows, failed = [], []
+    curves = {}
+    for case in cases:
+        print(f"\n== {case.id} ({case.size} elements)")
+        results: dict[str, ToolResult] = {}
+        for name in wanted:
+            wd = work / case.id / name
+            wd.mkdir(parents=True, exist_ok=True)
+            try:
+                r = TOOLS[name].run(case, wd, opts)
+                versions.setdefault(name, r.version)
+            except Exception as exc:  # noqa: BLE001 - a broken tool must not stop the others
+                r = ToolResult(name, error=f"{exc}")
+                (wd / "error.txt").write_text(traceback.format_exc())
+            results[name] = r
+            t = r.timings.get("total_wall_s")
+            print(f"  {name:13s} {'ERROR ' + r.error.splitlines()[0][:120] if r.error else f'{t:.3f} s'}")
+        analytic = references.analytic(case)
+        errors = compare.evaluate(case, results, analytic)
+        row = {
+            "id": case.id,
+            "description": case.description,
+            "purpose": case.purpose,
+            "size": case.size,
+            "reference": "analytic" if analytic is not None else "consensus",
+            "tolerance": case.tolerance,
+            "probes": [p["name"] for p in case.probes],
+            "tools": {},
+        }
+        for name, r in results.items():
+            row["tools"][name] = {
+                "version": r.version,
+                "error": r.error,
+                "errors": errors.get(name, {}),
+                "timings": r.timings,
+                "stats": r.stats,
+            }
+            for probe, e in errors.get(name, {}).items():
+                print(f"  {name:13s} {probe:8s} max rel error {e:.2e}")
+        # Expected vs. simulated values at a few check points, so the report shows what was
+        # compared and not only the error: t = 25 %, 50 %, 100 % of t_stop and, per probe, the
+        # grid point where the Jouleon error is largest.
+        row["checkpoints"] = checkpoints(case, results, analytic)
+        curves[case.id] = report_html.curves_for(case, results, analytic, compare.consensus)
+        # Explicit expected values from the case file (closed forms written next to the case).
+        row["checks"] = []
+        for chk in case.checks:
+            got = {t: compare.measure(case, r.samples, chk) for t, r in results.items() if r.error is None}
+            row["checks"].append({**chk, "values": got})
+            v = got.get("jouleon")
+            if v is not None:
+                ok = math.isfinite(v) and abs(v - chk["expected"]) <= chk["tol_abs"]
+                print(f"  check {chk['name']}: expected {chk['expected']:.6g}, jouleon {v:.6g} {'ok' if ok else 'FAIL'}")
+                if not ok:
+                    failed.append(f"{case.id}: check '{chk['name']}' jouleon {v:.6g} != {chk['expected']:.6g} ± {chk['tol_abs']}")
+        rows.append(row)
+        # Per-case CSV with the reference and every tool on the grid.
+        cols, head = [case.grid], ["t_s"]
+        for p in case.probes:
+            n = p["name"]
+            if analytic is not None:
+                cols.append(np.asarray(analytic[n]))
+                head.append(f"{n}_reference")
+            for name, r in results.items():
+                if r.error is None:
+                    cols.append(np.asarray(r.samples[n], dtype=float))
+                    head.append(f"{n}_{name}")
+        np.savetxt(args.out / f"{case.id}.csv", np.column_stack(cols), delimiter=",", header=",".join(head), comments="")
+        # Gate: the Jouleon kernel must run and stay inside the tolerance.
+        jr = row["tools"].get("jouleon")
+        if jr is not None:
+            if jr["error"]:
+                failed.append(f"{case.id}: jouleon error")
+            for probe, e in jr["errors"].items():
+                if not math.isnan(e) and e > case.tolerance:
+                    failed.append(f"{case.id}/{probe}: jouleon error {e:.2e} > {case.tolerance:.0e}")
+
+    env = report.environment(versions, opts)
+    (args.out / "results.json").write_text(json.dumps({"environment": env, "cases": rows}, indent=2))
+    md = report.markdown(env, rows, wanted)
+    (args.out / "report.md").write_text(md)
+    (args.out / "report.html").write_text(report_html.build(env, rows, wanted, curves))
+    print(f"\nreport: {args.out / 'report.md'}, {args.out / 'report.html'} (interactive charts)")
+    if failed:
+        print("FAILED:\n  " + "\n  ".join(failed), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

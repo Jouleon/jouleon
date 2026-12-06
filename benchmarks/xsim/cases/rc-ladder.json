@@ -1,0 +1,12 @@
+{
+  "id": "rc-ladder",
+  "description": "Scaling benchmark: RC ladder with N sections (R = 10 Ohm, C = 1 uF each) driven by a 1 V step; 2N + 1 elements, N + 1 nodes. Same 1000 steps (t_stop = 1 ms, dt_max = 1 us) for every N, so the run time shows how the solver scales with the circuit size. Reference: consensus.",
+  "purpose": "performance",
+  "family": {"kind": "rc_ladder", "sizes": [10, 100, 1000], "r": 10.0, "c": 1e-6, "v": 1.0},
+  "initial_state": "element_ic",
+  "t_stop": 1e-3,
+  "dt_max": 1e-6,
+  "grid_points": 201,
+  "reference": {"kind": "consensus"},
+  "tolerance": 1e-3
+}
