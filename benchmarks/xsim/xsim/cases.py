@@ -32,6 +32,7 @@ class Case:
     reference: dict
     tolerance: float
     size: int = field(default=0)  # number of elements, for the scaling tables
+    checks: list = field(default_factory=list)  # explicit expected values (closed form), see README
 
     def elements(self) -> list:
         return self.circuit["elements"]
@@ -131,6 +132,7 @@ def load(path: Path) -> list[Case]:
             reference=raw["reference"],
             tolerance=float(raw["tolerance"]),
             size=len(circ["elements"]),
+            checks=raw.get("checks", []),
         )
         _validate(case)
         out.append(case)

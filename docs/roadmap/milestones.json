@@ -142,10 +142,24 @@
       ]
     },
     {
-      "title": "v2.4.0 – Web-Demo (optional)",
+      "title": "v2.4.0 – Kernel-Performance und Kreuzvalidierung",
+      "due_on": "2026-12-20",
+      "state": "open",
+      "description": "Aus dem Kreuzvergleich mit ngspice, OpenModelica und Julia/MTK (benchmarks/xsim, 06.12.2026): dünnbesetzte LU, weniger Neufaktorisierungen, Löser-Statistik, xsim um Diode/IGBT/Transformator und Performance-Basislinie erweitert. Arbeitsanweisung: docs/roadmap/v2.4.0-kernel-performance.md.",
+      "issues": [
+        248,
+        249,
+        250,
+        251,
+        252,
+        253
+      ]
+    },
+    {
+      "title": "v2.5.0 – Web-Demo (optional)",
       "due_on": null,
       "state": "open",
-      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026), am 02.12.2026 von v2.3.0 auf v2.4.0 verschoben; Abnahmekriterien in docs/roadmap/on-hold.md.",
+      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026), am 02.12.2026 von v2.3.0 auf v2.4.0 und am 06.12.2026 auf v2.5.0 verschoben; Abnahmekriterien in docs/roadmap/on-hold.md.",
       "issues": [
         208
       ]

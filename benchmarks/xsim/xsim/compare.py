@@ -41,3 +41,17 @@ def evaluate(case, results: dict, analytic: dict | None) -> dict:
             errs[n] = float("nan") if ref is None else max_rel_error(r.samples[n], ref)
         out[name] = errs
     return out
+
+
+def measure(case, samples, check) -> float:
+    """Value of one explicit check from a tool's samples on the case grid: `value` at `t`, or
+    `mean` / `peak_to_peak` / `max` / `min` over the grid points in [t_from, t_to]."""
+    y = np.asarray(samples[check["probe"]], dtype=float)
+    g = case.grid
+    if check["kind"] == "value":
+        return float(np.interp(check["t"], g, y))
+    sel = (g >= check["t_from"] - 1e-15) & (g <= check["t_to"] + 1e-15) & np.isfinite(y)
+    w = y[sel]
+    if w.size == 0:
+        return float("nan")
+    return float({"mean": np.mean, "max": np.max, "min": np.min, "peak_to_peak": np.ptp}[check["kind"]](w))

@@ -34,6 +34,37 @@ from xsim.tools import Options, ToolResult, jouleon, julia_mtk, ngspice, openmod
 TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk)}
 
 
+def checkpoints(case, results, analytic) -> list:
+    pts = []
+    n = len(case.grid)
+    for p in case.probes:
+        name = p["name"]
+        ref = np.asarray(analytic[name]) if analytic is not None else compare.consensus(results, name, exclude=None)
+        if ref is None:
+            continue
+        idx = [round(0.25 * (n - 1)), round(0.5 * (n - 1)), n - 1]
+        jr = results.get("jouleon")
+        if jr is not None and jr.error is None:
+            dev = np.abs(np.asarray(jr.samples[name], dtype=float) - ref)
+            if np.isfinite(dev).any():
+                idx.append(int(np.nanargmax(dev)))
+        scale = float(np.nanmax(np.abs(ref))) if np.isfinite(ref).any() else 0.0
+        for k in sorted(set(idx)):
+            vals = {}
+            for tool, r in results.items():
+                if r.error is None:
+                    v = float(r.samples[name][k])
+                    vals[tool] = None if not math.isfinite(v) else v
+            pts.append({
+                "probe": name,
+                "t_s": float(case.grid[k]),
+                "reference": float(ref[k]),
+                "allowed_abs": case.tolerance * scale,
+                "values": vals,
+            })
+    return pts
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cases", nargs="*", help="case ids (a family id such as rc-ladder selects all sizes)")
@@ -103,6 +134,21 @@ def main() -> int:
             }
             for probe, e in errors.get(name, {}).items():
                 print(f"  {name:13s} {probe:8s} max rel error {e:.2e}")
+        # Expected vs. simulated values at a few check points, so the report shows what was
+        # compared and not only the error: t = 25 %, 50 %, 100 % of t_stop and, per probe, the
+        # grid point where the Jouleon error is largest.
+        row["checkpoints"] = checkpoints(case, results, analytic)
+        # Explicit expected values from the case file (closed forms written next to the case).
+        row["checks"] = []
+        for chk in case.checks:
+            got = {t: compare.measure(case, r.samples, chk) for t, r in results.items() if r.error is None}
+            row["checks"].append({**chk, "values": got})
+            v = got.get("jouleon")
+            if v is not None:
+                ok = math.isfinite(v) and abs(v - chk["expected"]) <= chk["tol_abs"]
+                print(f"  check {chk['name']}: expected {chk['expected']:.6g}, jouleon {v:.6g} {'ok' if ok else 'FAIL'}")
+                if not ok:
+                    failed.append(f"{case.id}: check '{chk['name']}' jouleon {v:.6g} != {chk['expected']:.6g} ± {chk['tol_abs']}")
         rows.append(row)
         # Per-case CSV with the reference and every tool on the grid.
         cols, head = [case.grid], ["t_s"]

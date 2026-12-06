@@ -68,10 +68,20 @@ Fairness notes: OpenModelica and Julia pay a fixed compile cost (seconds to minu
 off for long runs and parameter sweeps; the report therefore shows build/JIT and solve separately.
 Timings depend on the machine: compare tools within one report, not across machines.
 
-### 5. Gate
+### 5. Expected values in the report
 
-`run.py` exits with 1 if the Jouleon kernel errors or misses a case tolerance (analytic cases
-1e-3, buck consensus 1e-2). Failures of the other tools are reported but do not fail the run.
+The report lists, per case, the input (circuit description) and a table of **expected vs.
+simulated values** at check points (25 %, 50 %, 100 % of `t_stop` and the point of the largest
+Jouleon deviation), with the allowed deviation and ✓/✗ for every tool. Cases can also carry
+explicit closed-form `checks` (e.g. the buck's average output voltage
+V_out = D·V_in·R/(R + R_on) and the sampled inductor ripple), each with its derivation in
+`source`; they are evaluated for every tool. The full curves (expected and every tool) are in
+`<case>.csv`.
+
+### 6. Gate
+
+`run.py` exits with 1 if the Jouleon kernel errors, misses a case tolerance (analytic cases
+1e-3, buck consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
 
 ## Cases
 

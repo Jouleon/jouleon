@@ -73,6 +73,53 @@ def markdown(env: dict, rows: list, tools: list) -> str:
                     cells.append(_e(e) + mark)
             out.append(f"| {r['id']} | {probe} | {r['reference']} | {r['tolerance']:.0e} | " + " | ".join(cells) + " |")
     out.append("")
+    out.append("## Expected vs. simulated values")
+    out.append("")
+    out.append("What each case computes and what it is checked against. Expected = closed form (analytic) "
+               "or the point-wise median of all tools (consensus); allowed = tolerance × largest expected "
+               "value of the probe. Check points: 25 %, 50 % and 100 % of t_stop and the point of the "
+               "largest Jouleon deviation. Every grid point is compared, the full curves are in "
+               "`<case>.csv`.")
+    checks = [(r["id"], c) for r in rows for c in r.get("checks", [])]
+    if checks:
+        out.append("")
+        out.append("Explicit expected values written in the case files (closed forms, derivation in `source`):")
+        out.append("")
+        out.append("| Case | Check | Expected | Allowed ± | " + " | ".join(tools) + " |")
+        out.append("|---|---|---|---|" + "---|" * len(tools))
+        for cid, c in checks:
+            cells = []
+            for t in tools:
+                v = c["values"].get(t)
+                if v is None or not math.isfinite(v):
+                    cells.append("–")
+                else:
+                    cells.append(f"{v:.6g}{' ✓' if abs(v - c['expected']) <= c['tol_abs'] else ' ✗'}")
+            out.append(f"| {cid} | {c['name']} | {c['expected']:.6g} | {c['tol_abs']:.2g} | " + " | ".join(cells) + " |")
+        for cid, c in checks:
+            out.append(f"\n- *{cid} – {c['name']}:* {c['source']}")
+    for r in rows:
+        out.append("")
+        out.append(f"### {r['id']}")
+        out.append("")
+        out.append(f"Input: {r['description']} Netlist: `benchmarks/xsim/cases/` ({r['size']} elements).")
+        out.append("")
+        unit = {"v": "V", "t": "°C", "i": "A"}
+        out.append("| Probe | t | Expected | Allowed ± | " + " | ".join(tools) + " |")
+        out.append("|---|---|---|---|" + "---|" * len(tools))
+        for c in r.get("checkpoints", []):
+            u = unit.get(c["probe"][0], "")
+            cells = []
+            for t in tools:
+                v = c["values"].get(t)
+                if v is None:
+                    cells.append("–")
+                else:
+                    ok = abs(v - c["reference"]) <= c["allowed_abs"]
+                    cells.append(f"{v:.6g}{' ✓' if ok else ' ✗'}")
+            out.append(f"| {c['probe']} | {_t(c['t_s']).replace(' s', ' s')} | {c['reference']:.6g} {u} | "
+                       f"{c['allowed_abs']:.2g} | " + " | ".join(cells) + " |")
+    out.append("")
     out.append("## Run time")
     out.append("")
     out.append("Wall time of the whole command-line run (process start, parsing, solve, output). In brackets: "

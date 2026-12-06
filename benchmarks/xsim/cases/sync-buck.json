@@ -4,22 +4,118 @@
   "purpose": "accuracy",
   "circuit": {
     "elements": [
-      {"kind": "voltage_source", "name": "VIN", "nodes": ["in", "0"], "v": 48.0},
-      {"kind": "switch", "name": "SHS", "nodes": ["in", "sw"], "r_on": 0.01, "r_off": 1e6, "gate": {"f_sw": 2e5, "duty": 0.25}},
-      {"kind": "switch", "name": "SLS", "nodes": ["sw", "0"], "r_on": 0.01, "r_off": 1e6, "gate": {"f_sw": 2e5, "duty": 0.25, "complementary": true}},
-      {"kind": "inductor", "name": "L1", "nodes": ["sw", "out"], "l": 22e-6, "i0": 0.0},
-      {"kind": "capacitor", "name": "C1", "nodes": ["out", "0"], "c": 100e-6, "v0": 0.0},
-      {"kind": "resistor", "name": "RL", "nodes": ["out", "0"], "r": 0.6}
+      {
+        "kind": "voltage_source",
+        "name": "VIN",
+        "nodes": [
+          "in",
+          "0"
+        ],
+        "v": 48.0
+      },
+      {
+        "kind": "switch",
+        "name": "SHS",
+        "nodes": [
+          "in",
+          "sw"
+        ],
+        "r_on": 0.01,
+        "r_off": 1000000.0,
+        "gate": {
+          "f_sw": 200000.0,
+          "duty": 0.25
+        }
+      },
+      {
+        "kind": "switch",
+        "name": "SLS",
+        "nodes": [
+          "sw",
+          "0"
+        ],
+        "r_on": 0.01,
+        "r_off": 1000000.0,
+        "gate": {
+          "f_sw": 200000.0,
+          "duty": 0.25,
+          "complementary": true
+        }
+      },
+      {
+        "kind": "inductor",
+        "name": "L1",
+        "nodes": [
+          "sw",
+          "out"
+        ],
+        "l": 2.2e-05,
+        "i0": 0.0
+      },
+      {
+        "kind": "capacitor",
+        "name": "C1",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "c": 0.0001,
+        "v0": 0.0
+      },
+      {
+        "kind": "resistor",
+        "name": "RL",
+        "nodes": [
+          "out",
+          "0"
+        ],
+        "r": 0.6
+      }
     ]
   },
   "initial_state": "element_ic",
-  "t_stop": 2e-3,
-  "dt_max": 1e-7,
+  "t_stop": 0.002,
+  "dt_max": 1e-07,
   "grid_points": 2001,
   "probes": [
-    {"name": "v_out", "kind": "voltage", "nodes": ["out", "0"]},
-    {"name": "i_l", "kind": "current", "element": "L1"}
+    {
+      "name": "v_out",
+      "kind": "voltage",
+      "nodes": [
+        "out",
+        "0"
+      ]
+    },
+    {
+      "name": "i_l",
+      "kind": "current",
+      "element": "L1"
+    }
   ],
-  "reference": {"kind": "consensus"},
-  "tolerance": 1e-2
+  "reference": {
+    "kind": "consensus"
+  },
+  "tolerance": 0.01,
+  "checks": [
+    {
+      "name": "V_out average in steady state",
+      "probe": "v_out",
+      "kind": "mean",
+      "t_from": 0.0015,
+      "t_to": 0.002,
+      "expected": 11.80327868852459,
+      "tol_abs": 0.02,
+      "source": "Averaged switch node: V_sw = D*V_in - I_L*R_on (each switch carries I_L while on), V_out = V_sw (ideal L), I_L = V_out/R_load -> V_out = D*V_in*R_load/(R_load + R_on) = 0.25*48*0.6/0.61 V. Start-up transient decays with alpha = 1/(2 R_load C) = 8333 1/s (e^-12 after 1.5 ms); tol covers the sampled output ripple dV = dI/(8 f C) = 13 mV."
+    },
+    {
+      "name": "Peak-to-peak inductor ripple in steady state",
+      "probe": "i_l",
+      "kind": "peak_to_peak",
+      "t_from": 0.0015,
+      "t_to": 0.002,
+      "expected": 1.6453,
+      "tol_abs": 0.05,
+      "source": "dI_L = (V_in - V_out) D T / L = (48 - 11.803) * 0.25 * 5e-6 / 22e-6 = 2.057 A. The 1 us grid samples each 5 us period at t = kT + 0, 1, 2, 3, 4 us: the valley at kT and, 1 us later, 0.8 of the rise (the rise lasts D T = 1.25 us), the falling samples are lower. So the sampled peak-to-peak is 0.8 * dI_L = 1.645 A; tol covers the on-resistance slopes and round-off of the sample times."
+    }
+  ]
 }
