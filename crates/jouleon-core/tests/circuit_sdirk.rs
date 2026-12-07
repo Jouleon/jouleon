@@ -71,9 +71,10 @@ fn step_source_is_not_smoothed_over() {
 /// for R = 1 kΩ. Pulse edges are not breakpoints and must keep the trapezoidal rule (with SDIRK4
 /// steps P_R was 3.2 % low and v_max 8e-3 low, independent review of #262). Tolerance 1e-3
 /// relative: the trapezoidal points are accurate (v_max measured 5.2e-5 low), but P_R comes
-/// from the quadrature of R·i² with i linear between the points, whose chords lie above the
-/// convex exponential charging and discharging currents, and an edge falls inside a step;
-/// measured 4.8e-4 low at rel_tol 1e-6 (the same on main before #262: no SDIRK4 step here).
+/// from the quadrature of R·i² with i linear between the points, and the step that contains a
+/// pulse edge (about 1e-3·τ long) takes the 1 mA jump of i_R as a linear ramp; measured 4.8e-4
+/// low at rel_tol 1e-6 (the edge steps −5.7e-4, the chords over the exponentials +5e-5; the
+/// same on main before #262: no SDIRK4 step here).
 #[test]
 fn pulse_driven_rc_reaches_its_closed_form_steady_state() {
     let tau = 1e-3;
@@ -111,7 +112,8 @@ fn pulse_driven_rc_reaches_its_closed_form_steady_state() {
 /// uses the cubic output and Gauss quadrature. With the linear quadrature P_R was 1.4 % low
 /// (≈ (ωh)²/6, independent review of #262). Tolerance on P_R 10 × rel_tol: the accepted points
 /// are within 0.05 × rel_tol of the closed form, and the error of P_R comes from the cubic
-/// interpolation between them (error ≈ (ωh)⁴/43 with 17 steps per period, ωh = 0.37); measured
+/// interpolation between them (for equal steps about (ωh)⁴/33 = 5.6e-4 of P_R with 17 steps per
+/// period, ωh = 0.37; the cubic through the exact point values gives 3.9e-4); measured
 /// 3.9 × rel_tol low (6.5 × at rel_tol 1e-6, 10.1 × at 1e-8). The power-balance
 /// residual checks how well the interpolated waveforms satisfy L·di/dt = v − R·i between the
 /// points, i.e. the derivative of the cubic, one order lower than its values: measured

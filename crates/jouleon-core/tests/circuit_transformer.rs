@@ -662,3 +662,63 @@ fn sine_driven_core_loss_matches_closed_form() {
         );
     }
 }
+
+/// Core loss of a drifting flux in a run with SDIRK4 steps: the circuit of
+/// `sine_driven_core_loss_matches_closed_form` with R_1 = 0.5 Ω and i(0) = 0, window
+/// (T, 2T). The current is the steady sine of amplitude Î = V̂/|R_1 + jω(L_m + L_σ1)| plus a
+/// decaying offset Î·sin φ·e^(−t/τ) (sin φ = 1 − 3e-5, τ = (L_m + L_σ1)/R_1 = 2.02 ms), which
+/// drifts by 4.6 % of Î over the window. The iGSE is defined for a closed period: the drift is
+/// removed as a linear ramp, so the flux is the sine plus the curvature of the offset against
+/// its chord, at most Î·(T/τ)²/8 = 3.1e-4·Î; P = k·f^α·B̂^β·V_e then holds to
+/// β·((T/τ)²/8 + 5·rel_tol) (the second term as in the drift-free test). Closing the drift by
+/// the segment over the last sub-interval instead gave P 4 % to 27 % high (second review of
+/// #262); measured now at most 4e-4.
+#[test]
+fn drifting_flux_core_loss_over_sdirk_steps() {
+    let (v_hat, f, l_m, l_s1, n1, a_e, v_e, r1) = (10.0, 10e3, 1e-3, 10e-6, 10.0, 50e-6, 5e-6, 0.5);
+    let st = SteinmetzParams {
+        k: 3.0,
+        alpha: 1.5,
+        beta: 2.5,
+    };
+    let w = TAU * f;
+    let l11 = l_m + l_s1;
+    let i_hat = v_hat / (r1 * r1 + (w * l11).powi(2)).sqrt();
+    let b_hat = l_m * i_hat / (n1 * a_e);
+    let p_expected = st.k * f.powf(st.alpha) * b_hat.powf(st.beta) * v_e;
+    let t = 1.0 / f;
+    let tau = l11 / r1;
+    let mut c = Circuit::new();
+    let (p, sa, sb) = (c.add_node("p"), c.add_node("sa"), c.add_node("sb"));
+    c.voltage_source(
+        "V1",
+        p,
+        G,
+        Waveform::Sine {
+            offset: 0.0,
+            amplitude: v_hat,
+            f,
+            phase: 0.0,
+        },
+    )
+    .transformer(
+        "T1",
+        l_m,
+        &[winding(p, G, n1, r1, l_s1), winding(sa, sb, 5.0, 0.1, 1e-6)],
+        Some(TransformerCore {
+            steinmetz: st,
+            a_e,
+            v_e,
+        }),
+    )
+    .resistor("Rbig", sa, sb, 1e12);
+    for rel_tol in [1e-5, 1e-7] {
+        let mut opts = SwitchingOptions::new(2.0 * t, t / 3.3);
+        opts.rel_tol = rel_tol;
+        let res = c.switching_transient(&opts, None).unwrap();
+        assert!(res.steps_sdirk > 0 && res.smooth_sources);
+        let tl = transformer_losses(&c, &res, (t, 2.0 * t)).unwrap();
+        let bound = st.beta * ((t / tau).powi(2) / 8.0 + 5.0 * rel_tol);
+        assert_close(tl[0].p_core.unwrap(), p_expected, bound, 0.0);
+    }
+}

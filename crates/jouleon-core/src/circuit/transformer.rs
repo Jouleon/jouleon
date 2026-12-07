@@ -517,7 +517,9 @@ impl TransformerLosses {
 /// periodic flux (the iGSE of [`SteinmetzParams::core_loss_piecewise_linear`] on the
 /// accepted time points, exact for the piecewise-linear current between them; in a run with
 /// SDIRK4 steps on [`CORE_LOSS_SUBSAMPLES`] sub-intervals per step from the local cubic; a
-/// flux that does not return to its start value is closed by a linear segment).
+/// flux that does not return to its start value is closed by a linear segment, in a run with
+/// SDIRK4 steps by removing the drift as a linear ramp over the window instead, because the
+/// closing segment would span only one sub-interval). `b_peak` keeps the drift.
 ///
 /// Errors: [`Error::InvalidParameter`] for a window outside the recorded range, a result of
 /// another circuit, or invalid core data; [`Error::NonFinite`] on overflow.
@@ -580,10 +582,24 @@ pub fn transformer_losses(
                 let scale = g.l_m / (g.turns_1 * core.a_e);
                 let b: Vec<f64> = im.iter().map(|i| scale * i).collect();
                 let n = t.len() - 1; // drop the closing point at t_b
-                let p = core
-                    .steinmetz
-                    .core_loss_piecewise_linear(period, &t[..n], &b[..n], core.v_e)?
-                    .p;
+                let p = if res.cubic_between_points() {
+                    // Sub-sampled flux: a drift b(t_b) − b(t_a) closed over the last
+                    // sub-interval would weigh |ΔB/Δt|^α·Δt by CORE_LOSS_SUBSAMPLES^(α−1)
+                    // more than over the last step; remove it as a linear ramp instead.
+                    let d = (b[n] - b[0]) / period;
+                    let b_closed: Vec<f64> = t
+                        .iter()
+                        .zip(&b)
+                        .map(|(tk, bk)| bk - d * (tk - t_a))
+                        .collect();
+                    core.steinmetz
+                        .core_loss_piecewise_linear(period, &t[..n], &b_closed[..n], core.v_e)?
+                        .p
+                } else {
+                    core.steinmetz
+                        .core_loss_piecewise_linear(period, &t[..n], &b[..n], core.v_e)?
+                        .p
+                };
                 let b_max = b.iter().copied().fold(f64::NEG_INFINITY, f64::max);
                 let b_min = b.iter().copied().fold(f64::INFINITY, f64::min);
                 (Some(p), Some(0.5 * (b_max - b_min)))
@@ -621,7 +637,8 @@ pub fn transformer_losses(
 /// h). With M sub-intervals the chord error is (ωh/M)²/8. Measured in
 /// `tests/circuit_transformer.rs`, `sine_driven_core_loss_matches_closed_form` (error of P
 /// against the closed form, in units of rel_tol, rel_tol 1e-3 … 1e-8): M = 32 gives 4.3, 3.5,
-/// 3.0, 7.9, 8.1, 22 (the cubic dominates down to 1e-7, the chords at 1e-8); M = 8 gave 5.2,
+/// 3.0, 7.9, 8.1, 22 (the cubic dominates down to 1e-6; at 1e-7 the chords are about half of
+/// the error, at 1e-8 most of it); M = 8 gave 5.2,
 /// 5.2, 7.3, 22, 40, 173; M = 1 gave 26, 97, 335, 1257, 3549, 10750; the trapezoidal steps
 /// before #262 gave 17, 28, 159, 232, 644, 3696. Cost: M interpolations per step in the window.
 pub const CORE_LOSS_SUBSAMPLES: usize = 32;

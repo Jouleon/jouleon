@@ -306,7 +306,10 @@ most cases anyway (see the step counts above).
   `CORE_LOSS_SUBSAMPLES` = 32 sub-intervals of the cubic. Sine-driven transformer against
   P = k·f^α·B̂^β·V_e (`tests/circuit_transformer.rs`, `sine_driven_core_loss_matches_closed_form`),
   error of P in units of rel_tol at 1e-3 … 1e-8: 4.3, 3.5, 3.0, 7.9, 8.1, 22 (trapezoidal steps
-  before #262: 17, 28, 159, 232, 644, 3696; without sub-sampling: 26 … 10 750).
+  before #262: 17, 28, 159, 232, 644, 3696; without sub-sampling: 26 … 10 750). A flux that drifts
+  over the window (start-up offset) was closed by a segment over the last sub-interval, which weighed
+  the drift 32^(α−1) times more (P 4 % to 27 % high); runs with SDIRK4 steps now remove the drift as
+  a linear ramp (`drifting_flux_core_loss_over_sdirk_steps`, within 4e-4 of the sine closed form).
 
 **Not chosen:** variable-order BDF (DASSL): multistep, needs a restart at every event and orders
 3–5 are not A-stable (they damp a lightly damped LC); Radau IIA: three coupled stages, a system
