@@ -1,0 +1,119 @@
+{
+  "environment": {
+    "runner": "ubuntu-24.04 (GitHub-hosted, ubuntu-latest)",
+    "source": "workflow run 47731337742 of PR #263 (head 591965d), Jouleon total_wall_s median of 5 as printed by run.py",
+    "date": "2026-12-07"
+  },
+  "cases": [
+    {
+      "id": "cauer-thermal",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.008
+          }
+        }
+      }
+    },
+    {
+      "id": "diode-buck",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.02
+          }
+        }
+      }
+    },
+    {
+      "id": "flyback",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.129
+          }
+        }
+      }
+    },
+    {
+      "id": "igbt-half-bridge",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.01
+          }
+        }
+      }
+    },
+    {
+      "id": "rc-ladder-10",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.003
+          }
+        }
+      }
+    },
+    {
+      "id": "rc-ladder-100",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.014
+          }
+        }
+      }
+    },
+    {
+      "id": "rc-ladder-1000",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.127
+          }
+        }
+      }
+    },
+    {
+      "id": "rc-step",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.002
+          }
+        }
+      }
+    },
+    {
+      "id": "rlc-ringdown",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.003
+          }
+        }
+      }
+    },
+    {
+      "id": "sync-buck",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.026
+          }
+        }
+      }
+    },
+    {
+      "id": "transformer-4w",
+      "tools": {
+        "jouleon": {
+          "timings": {
+            "total_wall_s": 0.007
+          }
+        }
+      }
+    }
+  ]
+}

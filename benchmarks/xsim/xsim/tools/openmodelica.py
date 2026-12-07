@@ -5,7 +5,17 @@ Translation of the Jouleon netlist into one flat model `Case` built from MSL com
   values are the element initial conditions (`initial_state: element_ic`).
 - Sources: Constant/Step/Pulse/Sine Voltage and Current from Modelica.Electrical.Analog.Sources.
 - PWM switch: Ideal.IdealClosingSwitch (Ron = r_on, Goff = 1/r_off) driven by a
-  Blocks.Sources.BooleanPulse (ideal edges, handled as time events).
+  Blocks.Sources.BooleanPulse (ideal edges, handled as time events). Phase and dead time are the
+  pulse start time and width (`gate_window`); a window that wraps around the period start
+  (complementary gate with phase > 0) is an Ideal.IdealOpeningSwitch (closed while its control
+  is false) driven by the pulse of the off-window.
+- Diode: Ideal.IdealDiode (Ron = r_on, Goff = 1/r_off, Vknee = v_f0), the same piecewise linear
+  characteristic as the kernel.
+- IGBT: IdealDiode (Ron = r_on, Vknee = v_ce0) in series with an IdealClosingSwitch (Ron = 1 uOhm)
+  on the gate pulse: conducts forward only and only with the gate on. Both blocking conductances
+  are 2/r_off so that the series off-state conductance is 1/r_off like the kernel's.
+- Transformer: Basic.M_Transformer (N windings) with the inductance matrix of the kernel's T model,
+  L_kj = L_m n_k n_j + delta_kj L_sigma_k; a winding resistance is a series Basic.Resistor.
 - Every node becomes a chain of `connect` statements; probes are plain Real variables
   (pin potential differences or the element current `i`, which is p -> n like Jouleon).
 `buildModel` (translate + C compile) and the simulation executable are timed separately; the
@@ -20,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..cases import gate_window
 from . import Options, ToolResult, run_cmd, timed_repeat, which
 
 NAME = "openmodelica"
@@ -65,6 +76,19 @@ def _source(kind: str, e: dict) -> tuple[str, str]:
     raise ValueError(k)
 
 
+def _gate(name: str, g: dict, mods: str):
+    """((switch type, modifiers), BooleanPulse declaration) for a PWM gate. A window inside the
+    period closes an IdealClosingSwitch on a pulse of the window; a window that wraps around the
+    period start opens an IdealOpeningSwitch on a pulse of the off-window."""
+    start, width, period = gate_window(g)
+    if start + width <= period * (1.0 + 1e-9):
+        sw, (t0, w) = "IdealClosingSwitch", (start, width)
+    else:
+        sw, (t0, w) = "IdealOpeningSwitch", ((start + width) % period, period - width)
+    pulse = f"  Modelica.Blocks.Sources.BooleanPulse G_{name}(width={_f(100.0 * w / period)}, period={_f(period)}, startTime={_f(t0)});"
+    return (sw, mods), pulse
+
+
 def model(case) -> str:
     decl, eqs = [], []
     pins: dict[str, list[str]] = {}
@@ -94,24 +118,57 @@ def model(case) -> str:
             typ, mods = _source("Current", e)
             decl.append(f"  {typ} {inst}({mods});")
         elif k == "switch":
-            g = e["gate"]
-            period = 1.0 / g["f_sw"]
-            if g.get("complementary", False):
-                start, width = g["duty"] * period, 1.0 - g["duty"]
-            else:
-                start, width = 0.0, g["duty"]
-            decl.append(
-                f"  Modelica.Electrical.Analog.Ideal.IdealClosingSwitch {inst}(Ron={_f(e['r_on'])}, Goff={_f(1.0 / e.get('r_off', 1e9))});"
-            )
-            decl.append(
-                f"  Modelica.Blocks.Sources.BooleanPulse G_{name}(width={_f(100.0 * width)}, period={_f(period)}, startTime={_f(start)});"
-            )
+            sw, gate = _gate(name, e["gate"], f"Ron={_f(e['r_on'])}, Goff={_f(1.0 / e.get('r_off', 1e9))}")
+            decl.append(f"  Modelica.Electrical.Analog.Ideal.{sw[0]} {inst}({sw[1]});")
+            decl.append(gate)
             eqs.append(f"  connect(G_{name}.y, {inst}.control);")
+        elif k == "diode":
+            decl.append(
+                f"  Modelica.Electrical.Analog.Ideal.IdealDiode {inst}(Ron={_f(e['r_on'])}, "
+                f"Goff={_f(1.0 / e.get('r_off', 1e9))}, Vknee={_f(e['v_f0'])});"
+            )
+        elif k == "igbt":
+            goff = _f(2.0 / e.get("r_off", 1e9))
+            decl.append(
+                f"  Modelica.Electrical.Analog.Ideal.IdealDiode {inst}(Ron={_f(e['r_on'])}, Goff={goff}, Vknee={_f(e['v_ce0'])});"
+            )
+            sw, gate = _gate(name, e["gate"], f"Ron=1e-6, Goff={goff}")
+            decl.append(f"  Modelica.Electrical.Analog.Ideal.{sw[0]} S_{name}({sw[1]});")
+            decl.append(gate)
+            eqs.append(f"  connect(G_{name}.y, S_{name}.control);")
+            eqs.append(f"  connect({inst}.n, S_{name}.p);")
+        elif k == "transformer":
+            ws = [e] + [w for w in case.elements() if w["kind"] == "winding" and w["transformer"] == name]
+            ratio = [w["turns"] / e["turns"] for w in ws]
+            diag = [e["l_m"] * ratio[j] ** 2 + w["l_leak"] for j, w in enumerate(ws)]
+            packed = [
+                diag[r_] if r_ == c_ else e["l_m"] * ratio[r_] * ratio[c_]
+                for r_ in range(len(ws)) for c_ in range(r_, len(ws))
+            ]
+            i0 = [w.get("i0", 0.0) for w in ws]
+            start = f", i(start={{{', '.join(_f(x) for x in i0)}}})" if any(i0) else ""
+            decl.append(
+                f"  Modelica.Electrical.Analog.Basic.M_Transformer {inst}(N={len(ws)}, "
+                f"L={{{', '.join(_f(x) for x in packed)}}}{start});"
+            )
+            for j, w in enumerate(ws):
+                w["_inst"], w["_ipath"] = inst, f"{inst}.i[{j + 1}]"
+                pa, pb = f"{inst}.p[{j + 1}]", f"{inst}.n[{j + 1}]"
+                if w.get("r", 0.0) > 0.0:
+                    decl.append(f"  Modelica.Electrical.Analog.Basic.Resistor R_{w['name']}(R={_f(w['r'])});")
+                    attach(w["nodes"][0], f"R_{w['name']}.p")
+                    eqs.append(f"  connect(R_{w['name']}.n, {pa});")
+                else:
+                    attach(w["nodes"][0], pa)
+                attach(w["nodes"][1], pb)
+            continue
+        elif k == "winding":
+            continue  # created with its transformer element
         else:
             raise ValueError(k)
         e["_inst"] = inst
         attach(e["nodes"][0], f"{inst}.p")
-        attach(e["nodes"][1], f"{inst}.n")
+        attach(e["nodes"][1], f"{inst}.n" if k != "igbt" else f"S_{name}.n")
     for node, plist in pins.items():
         for a, b in zip(plist, plist[1:]):
             eqs.append(f"  connect({a}, {b});")
@@ -124,9 +181,11 @@ def model(case) -> str:
             a, b = p["nodes"]
             decl.append(f"  Real {p['name']} = {pot(a)} - {pot(b)};")
         else:
-            decl.append(f"  Real {p['name']} = {case.element(p['element'])['_inst']}.i;")
+            el = case.element(p["element"])
+            decl.append(f"  Real {p['name']} = {el.get('_ipath', el['_inst'] + '.i')};")
     for e in case.elements():
         e.pop("_inst", None)
+        e.pop("_ipath", None)
     return "model Case\n" + "\n".join(decl) + "\nequation\n" + "\n".join(eqs) + "\nend Case;\n"
 
 

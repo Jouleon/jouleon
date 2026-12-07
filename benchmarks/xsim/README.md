@@ -5,7 +5,7 @@ tool `transient_simulate`) with established command-line simulators on Linux:
 
 | Tool | Version tested | How it runs | Solver used |
 |---|---|---|---|
-| Jouleon | workspace build | `jouleon transient input.json` | MNA, trapezoidal/BDF2, LTE step control, dense LU |
+| Jouleon | workspace build | `jouleon transient input.json` | MNA, trapezoidal/BDF2, LTE step control, sparse LU (KLU-style) |
 | ngspice | 42 | `ngspice -b deck.cir` | SPICE MNA, trapezoidal, Newton, KLU sparse LU |
 | OpenModelica | 1.27 + MSL 4.0.0 | `omc build.mos` then `./Case` | Modelica DAE → C code, DASSL (BDF, variable order) |
 | Julia + ModelingToolkit | Julia ≥ 1.9, MTK 9/10 | `julia case.jl` | acausal model → `mtkcompile`/`structural_simplify`, Rodas5P |
@@ -26,12 +26,30 @@ source of truth). Adapters in [`xsim/tools/`](xsim/tools) translate it mechanica
 | `capacitor` + `v0` | `C … IC=v0` | `Basic.Capacitor(v(start=v0, fixed=true))` | `Capacitor`, `u0: C.v => v0` |
 | `inductor` + `i0` | `L … IC=i0` | `Basic.Inductor(i(start=i0, fixed=true))` | `Inductor`, `u0: L.i => i0` |
 | `voltage_source` / `current_source` (dc, step, pulse, sine) | `V`/`I` with `DC`, `PULSE`, `SIN` | `Sources.Constant/Step/Pulse/Sine…` | `VSource`/`ISource` with `ifelse` expressions |
-| `switch` with PWM `gate` | `S` + `SW` model (ron, roff, vt = 0.5) + `PULSE` gate | `Ideal.IdealClosingSwitch` + `BooleanPulse` | `PwmSwitch` (registered `gate_r(t)`), `tstops` at every edge |
+| `switch` with PWM `gate` (`f_sw`, `duty`, `phase`, `t_dead`, `complementary`) | `S` + `SW` model (ron, roff, vt = 0.5) + `PULSE` gate | `Ideal.IdealClosingSwitch` + `BooleanPulse` | `PwmSwitch` (registered `gate_r(t)`), `tstops` at every edge |
+| `diode` (`v_f0`, `r_on`, `r_off`, piecewise linear) | `B` current source, i = v/r_off + max(v − v_f0, 0)/r_on | `Ideal.IdealDiode` (Ron, Goff = 1/r_off, Vknee = v_f0) | `Diode`: same `ifelse` characteristic (**untested**) |
+| `igbt` (`v_ce0`, `r_on`, `r_off`, gate as the switch) | `B` source, conducts only while the gate source is above 0.5 V | `IdealDiode` (Vknee = v_ce0) in series with an `IdealClosingSwitch` on the gate pulse | `Igbt` (**untested**) |
+| `transformer` (winding 1, `turns`, `l_m`, `r`, `l_leak`, `i0`) + `winding` (windings 2 … 4, `transformer` names winding 1) | one `L` per winding with the inductance matrix of the kernel's T model, L_kj = L_m n_k n_j + δ_kj L_σk, and a `K` card per pair (k_kj = L_kj/√(L_kk L_jj)); series `R` for r | `Basic.M_Transformer` (N windings, packed inductance matrix), series `Basic.Resistor` | `Winding` components with mutual voltages tied by equations (**untested**) |
 | `initial_state: element_ic` | `.tran … uic` | fixed start values | `u0` |
 | current probe | 0 V sense source in series | element `i` | element `i` |
 
 Translating from one file rules out "different circuit" errors and makes new cases cheap: write
 one JSON file, every tool gets it. Families (e.g. `rc-ladder`) generate circuits of growing size.
+
+**PWM gates.** `xsim.cases.gate_window` is the one definition of the kernel's gate (`Pwm::is_on`): the
+period starts at `phase`·T, the gate is on in [`phase`·T + `t_dead`, `phase`·T + `duty`·T) (complementary:
+[`phase`·T + `duty`·T + `t_dead`, `phase`·T + T)) and the signal is periodic, also for t < `phase`·T.
+ngspice (PULSE), Modelica (BooleanPulse) and Julia get start time, width and period of that window;
+a window that wraps around the period start (e.g. a complementary gate with phase > 0) is translated
+as the inverse of the pulse of its off-window (ngspice `PULSE(1 0 …)`, Modelica `IdealOpeningSwitch`).
+
+**Transformer in Jouleon.** The tool `transient_simulate` (and so the `jouleon transient` command used for
+every other case) takes only two-terminal elements, although the kernel has `Transformer` / `Winding`
+elements. For a case with a transformer the Jouleon adapter ([`xsim/tools/jouleon_spice.py`](xsim/tools/jouleon_spice.py))
+writes the circuit as a SPICE netlist (`K` coupling, importer mapping documented in
+`crates/jouleon-io/src/spice.rs`), places it with `jouleon schematic --from-spice` and simulates it with
+`jouleon schematic --simulate`, which is the same `Circuit::switching_transient` call with the same options.
+Only the simulate command is timed. A switch gate without dead time is the only gate the import takes.
 
 ### 2. Independent references
 
@@ -75,13 +93,48 @@ simulated values** at check points (25 %, 50 %, 100 % of `t_stop` and the point 
 Jouleon deviation), with the allowed deviation and ✓/✗ for every tool. Cases can also carry
 explicit closed-form `checks` (e.g. the buck's average output voltage
 V_out = D·V_in·R/(R + R_on) and the sampled inductor ripple), each with its derivation in
-`source`; they are evaluated for every tool. The full curves (expected and every tool) are in
+`source`; they are evaluated for every tool. `"expected": "reference"` takes the value from the
+case's analytic reference instead of a constant (rc-ladder). The full curves (expected and every tool) are in
 `<case>.csv`.
 
 ### 6. Gate
 
 `run.py` exits with 1 if the Jouleon kernel errors, misses a case tolerance (analytic cases
-1e-3, buck consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
+1e-3, converter consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
+
+### 7. Performance baseline (regression gate)
+
+`run.py --baseline <results.json>` compares the Jouleon wall time (`total_wall_s`) of every case with a
+stored `results.json` and fails the run (exit 1, table in the console and in `report.md`) when a case is
+more than `--baseline-factor` (default 1.5) slower. Improvements, new cases and cases that errored on either
+side are only listed. Wall times of short runs are dominated by process start and timer noise, so a case is a
+regression only if it is above the factor **and** more than `--baseline-slack-ms` (default 10 ms) slower, and
+cases where both times are below `--baseline-floor-ms` (default 20 ms) are not judged (status `noise`). Only
+meaningful for results from the same machine class: the committed baseline is for the GitHub runner,
+`baselines/ubuntu-latest.json`, so locally compare against a baseline you recorded yourself:
+
+```bash
+python3 benchmarks/xsim/run.py --tools jouleon --repeat 5 --out /tmp/before     # on the old code
+python3 benchmarks/xsim/run.py --tools jouleon --repeat 5 --baseline /tmp/before/results.json
+```
+
+The detection is unit-tested with synthetic results (`tests/test_xsim.py`, `BaselineTests`); no delay hook
+exists in the product code. The workflow passes the baseline automatically if the file is committed and
+skips the gate otherwise.
+
+**Refreshing `baselines/ubuntu-latest.json`.** Only on purpose, never to silence a regression: start the
+workflow (Run workflow or label `ci:xsim`), download artifact `xsim-results`, copy its `results.json` to
+`benchmarks/xsim/baselines/ubuntu-latest.json` and commit it on its own with the reason in the message
+(for example "kernel got faster in K1" or "runner image changed"). Keep only the Jouleon rows if the file is
+large (the gate reads `cases[].tools.jouleon` only). The file must come from a GitHub run, not from a
+developer machine.
+
+Heavy cases (`rc-ladder-10000`) run only when named (`--cases rc-ladder-10000`) or with `--heavy`, with
+`--heavy-timeout` (default 900 s) per tool command and one repetition. The process group of a tool that
+exceeds the limit is killed and the tool is reported as `timeout after … s`; a Jouleon failure of a heavy case
+(timeout, memory, input limit) is printed as a warning and does not fail the gate (it tracks what the kernel
+cannot do yet), an accuracy miss of a finished run does. `--mem-limit-gb` sets an address-space limit per
+tool command.
 
 ## Cases
 
@@ -91,7 +144,97 @@ V_out = D·V_in·R/(R + R_on) and the sampled inductor ripple), each with its de
 | `rlc-ringdown` | under-damped oscillation (phase and amplitude error of the integrator) | closed form | 1e-3 |
 | `cauer-thermal` | stiff 4-stage thermal Cauer ladder (τ = 0.5 ms … 5 s) as electrical analogue | exact eigen solution | 1e-3 |
 | `sync-buck` | synchronous buck start-up, 800 switching events, ideal-ish switches | consensus | 1e-2 |
-| `rc-ladder-{10,100,1000}` | scaling of run time with circuit size | consensus | 1e-3 |
+| `diode-buck` | asynchronous buck start-up: PWM switch + piecewise linear freewheeling diode (V_F0 = 0.5 V), 400 diode turn-on/off pairs; checks: V_out, inductor ripple | consensus + closed-form checks | 1e-2 |
+| `igbt-half-bridge` | two IGBT/diode half-bridge legs with R-L loads, 2 µs dead time, phase 0.1 / 0.25, wrapping gate windows; leg A carries positive current (S1 + D2), leg B negative (S2 + D1); checks: mean current (dead-time effect on D_eff) and ripple of both legs | consensus + closed-form checks | 1e-2 |
+| `flyback` | two-winding transformer (L_m, leakage, N2/N1 = 0.5), switch, diode, RC snubber; start-up to 15.3 V; checks: V_out, output ripple | consensus + closed-form checks | 1e-2 |
+| `transformer-4w` | four-winding transformer with winding resistance, three loaded secondaries, 20 kHz drive; checks: steady-state amplitudes from phasors | consensus + closed-form checks | 1e-2 |
+| `rc-ladder-{10,100,1000}` | scaling of run time with circuit size | exact eigen-decomposition (`references.rc_ladder`) | 1e-3 |
+| `rc-ladder-10000` (heavy) | 20 001 elements, 10 002 unknowns, same 1000 steps | as above (ladder cut at 240 sections, equal to 1e-15) | 1e-3 |
+
+Waveform probes are voltages and the continuous currents of inductors and windings. Currents of
+switches, diodes and IGBTs and switch-node voltages jump at the switching events, and a grid point that
+falls exactly on an event takes the value before the event in one tool and after it in another, so they
+are not used as probes (the diode and IGBT currents enter through the inductor currents and the checks).
+
+## Accuracy at tight tolerances (K6, #253)
+
+**Question.** With `rel_tol` = 1e-6 the report showed a Jouleon error of about 1e-5 (`rc-step`) and
+3e-5 (`rlc-ringdown`), OpenModelica (DASSL) 5e-8 and 1e-6. Is the error set by `dt_max` (trapezoidal
+rule, order 2) or does the step control not honour `rel_tol`?
+
+**Method** (state after K1/K2, `abs_tol` = 1e-9). `jouleon transient` on the two case netlists with
+`rel_tol` = 1e-3 … 1e-8, once with the case's `dt_max` and once with a `dt_max` that never limits
+the step (`rc-step` 1e-3 s = τ, `rlc-ringdown` 1e-5 s ≈ T/6). The error is
+`max |y − y_ref| / max |y_ref|` (the metric of the report) against the closed forms of
+`xsim/references.py`, measured twice: at the **step points** (output `waveforms` with
+`max_points` = 100 000, which returns every accepted point) = integration error alone, and on the
+case **grid** (501 / 601 points, `value_at`, linear interpolation) = integration + interpolation
+error, as the report sees it. To check the step control itself, the **local** error of every
+accepted step was computed from the closed form: one trapezoidal step started from the exact state,
+compared with the exact state one step later (RC: (e^(−z) − (1 − z/2)/(1 + z/2))·(x(t_n) − x_∞),
+z = h/τ; RLC: (e^(Ah) − (I − Ah/2)^(−1)(I + Ah/2))·x(t_n)), divided by the kernel's acceptance limit
+`abs_tol + rel_tol·max|x|`. Worst probe shown (`v_c` and `i_r`/`i_l` differ by < 20 %).
+
+`rc-step` (τ = 1 ms, t_stop = 5τ):
+
+| rel_tol | steps (case dt_max 1e-5) | error at steps | error on grid | steps (dt_max = τ) | error at steps | error on grid | error / rel_tol | max local error / limit |
+|---|---|---|---|---|---|---|---|---|
+| 1e-3 | 500 | 3.1e-6 | 3.1e-6 | 20 | 8.0e-4 | 1.4e-3 | 0.8 | – |
+| 1e-4 | 500 | 3.1e-6 | 3.1e-6 | 41 | 2.1e-4 | 3.9e-4 | 2.1 | 0.80 |
+| 1e-5 | 500 | 3.1e-6 | 3.1e-6 | 86 | 4.9e-5 | 9.0e-5 | 4.9 | – |
+| 1e-6 | 509 | 2.9e-6 | 5.5e-6 | 180 | 1.1e-5 | 1.9e-5 | 11 | 0.68 |
+| 1e-7 | 574 | 1.9e-6 | 3.8e-6 | 384 | 2.4e-6 | 4.3e-6 | 24 | – |
+| 1e-8 | 862 | 5.2e-7 | 9.0e-7 | 810 | 5.2e-7 | 9.1e-7 | 52 | 0.72 |
+
+`rlc-ringdown` (ω₀ = 1e5 rad/s, α = 1e4 1/s, t_stop ≈ 4.8 periods):
+
+| rel_tol | steps (case dt_max 1e-7) | error at steps | error on grid | steps (dt_max = 1e-5) | error at steps | error on grid | error / rel_tol | max local error / limit |
+|---|---|---|---|---|---|---|---|---|
+| 1e-3 | 3000 | 3.6e-5 | 3.6e-5 | 109 | 1.9e-2 | 1.9e-2 | 19 | – |
+| 1e-4 | 3000 | 3.6e-5 | 3.6e-5 | 234 | 4.0e-3 | 4.0e-3 | 40 | 0.91 |
+| 1e-5 | 3000 | 3.6e-5 | 3.6e-5 | 498 | 8.9e-4 | 8.9e-4 | 89 | – |
+| 1e-6 | 3009 | 3.5e-5 | 3.5e-5 | 1044 | 2.1e-4 | 2.1e-4 | 206 | 0.95 |
+| 1e-7 | 3063 | 3.4e-5 | 3.4e-5 | 2250 | 4.2e-5 | 4.2e-5 | 423 | – |
+| 1e-8 | 4816 | 9.5e-6 | 9.5e-6 | 4712 | 1.0e-5 | 1.0e-5 | 1020 | 0.98 |
+
+(Local error checked for the rows marked with a ratio; with the case `dt_max` the ratio is 0.08 /
+0.65 / 0.72 (RC) and 0.08 / 0.78 / 0.90 (RLC) for rel_tol 1e-4 / 1e-6 / 1e-8.)
+
+**Findings.**
+
+1. **The step control honours `rel_tol` as a local (per-step) tolerance.** In every run the true
+   local error of every accepted step is below the acceptance limit (worst 0.98 of it); the LTE
+   estimate does not under-estimate. Nothing is broken in the control.
+2. **With the case `dt_max` the error is the trapezoidal error of h = `dt_max`** for rel_tol ≥ 1e-6:
+   the run takes exactly t_stop/`dt_max` steps and the error does not move with `rel_tol`. It matches
+   the closed form of the trapezoidal global error: RC, x = e^(−t/τ) is integrated as
+   R(z)^n = e^(−t/τ·(1 + z²/12 + …)), so the error is (t/τ)·z²/12·e^(−t/τ), largest at t = τ:
+   e^(−1)·(10⁻²)²/12 = **3.07e-6** (measured 3.07e-6); RLC, phase error ω₀t·(ω₀h)²/12 under the
+   envelope e^(−αt), largest at t = 1/α: (ω₀/α)·e^(−1)·(10⁻²)²/12 = **3.07e-5** (measured 3.07e-5).
+   Only at rel_tol 1e-8 does the control shorten steps below `dt_max`.
+3. **Where `dt_max` does not limit, the global error grows like rel_tol^(2/3)** (factor 4.4–4.6 per
+   decade of rel_tol, both cases): a per-step limit LTE ∝ h³ ≤ tol gives h ∝ tol^(1/3) and a global
+   error ∝ h² ∝ tol^(2/3), accumulated over all steps. The global error is therefore not bounded by
+   `rel_tol`: about 10 × rel_tol for the RC (5 τ) and 200 × rel_tol for the RLC (phase error builds
+   up over 30 rad) at rel_tol = 1e-6, and the ratio grows by 10^(1/3) per decade. This is the
+   behaviour of SPICE-type error-per-step control with an order-2 method, not a defect; DASSL
+   (variable order up to 5) reaches a global error close to its tolerance with far fewer steps.
+4. **Linear interpolation onto the grid adds up to the same size again** when the grid does not fall
+   on step points: `rc-step` rel_tol 1e-6 with the case `dt_max` 2.9e-6 at the steps but 5.5e-6 on the
+   grid (the two rejected start steps shift the step points off the 1e-5 grid); with free steps the
+   grid error is 1.8 × the step error. Bound h²/8·|x″|, i.e. (h/τ)²/8 = 1.25e-5 for the RC at
+   h = 1e-5 s, the same order as the integration error (z²/12·e^(−1)). In `rlc-ringdown` the grid
+   (0.5 µs) is a multiple of the 0.1 µs steps, so both coincide.
+5. **The figures in #253** (1e-5 / 3e-5) were measured before K2; after K2 (exact ladder step
+   lengths) the report values at rel_tol 1e-6 are 5.5e-6 (RC, of which 2.6e-6 interpolation) and
+   3.5e-5 (RLC, all integration, set by `dt_max`).
+
+**Consequence.** To reach OpenModelica's accuracy at rel_tol 1e-6 the trapezoidal rule would need
+h ≈ 1.3e-6 s (RC, 3900 steps; e^(−1)·z²/12 = 5e-8) and h ≈ 1.8e-8 s (RLC, 17 000 steps; 3.66·(ω₀h)²/12 = 1e-6). Closing the gap needs a
+higher-order method or a global-error-aware tolerance (follow-up issue, not in v2.4.0), and a
+cubic Hermite interpolation of the output (it has x′ at every step point from the step equations)
+to remove finding 4. Analytic case tolerances (1e-3) are met with a margin of ≥ 28 at the case
+`dt_max` and need no change.
 
 ## Running it
 
@@ -104,6 +247,8 @@ benchmarks/xsim/setup-linux.sh --conda /opt/xsim && source /opt/xsim/env.sh
 cargo build --release -p jouleon-cli
 python3 benchmarks/xsim/run.py                                   # all cases, every installed tool
 python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice --repeat 5
+python3 benchmarks/xsim/run.py --cases rc-ladder-10000 --heavy-timeout 600   # heavy case, opt-in
+python3 -m unittest discover -s benchmarks/xsim/tests                       # translators and references, no simulator
 ```
 
 Output in `benchmarks/xsim/results/` (git-ignored): `report.html` (interactive: every probe as a
@@ -120,13 +265,33 @@ Environment variables: `JOULEON_BIN` (CLI binary, default `target/release/jouleo
 CI: workflow **Cross-simulator benchmark** (`.github/workflows/xsim.yml`), Linux only, started by
 hand (Run workflow, optional case list and repeat count) or by the PR label `ci:xsim`. It never
 runs on push or on normal PR events, so it costs nothing unless started. The report lands in the
-job summary and as artifact `xsim-results`.
+job summary and as artifact `xsim-results`. If `benchmarks/xsim/baselines/ubuntu-latest.json` exists it is
+used as `--baseline` (performance gate, section 7). Julia is best effort: if it or the ModelingToolkit
+packages do not install, `julia-mtk` is skipped or its cases are listed under *Errors*; only Jouleon failures
+(and performance regressions) fail the job. Start the workflow by hand once per release before the tag
+([docs/releasing.md](../../docs/releasing.md)).
 
 ## Known limits
 
-- Translators cover R, C, L, V/I sources (dc, step, pulse, sine) and PWM switches without phase
-  or dead time and with `r_on > 0`. Diodes, IGBTs, transformers and `pwl` sources stop with a clear
-  message.
+- Translators cover R, C, L, V/I sources (dc, step, pulse, sine), PWM switches, diodes, IGBTs (with
+  `phase`/`t_dead`) and transformers with 2 to 4 windings. Switches, diodes and IGBTs need `r_on > 0`
+  (ngspice B source, Modelica); `pwl` sources stop with a clear message.
+- **Kernel input limit.** `transient_simulate` accepts up to `MAX_ELEMENTS` = 100 000 elements (raised from
+  10 000 in v2.4.0, K3) and at most 10⁶ output values (time points × probes, K7). `rc-ladder-10000`
+  (20 001 elements) runs with the sparse LU (K1) in about 2 s.
+- The transformer reaches the kernel through the SPICE import (see above): timings of `flyback` and
+  `transformer-4w` include nothing but the simulate command, but the netlist the kernel sees is the
+  importer's reading of the K-coupled inductors (k = 1 form with explicit leakage).
+- The Julia/MTK translators for diode, IGBT, transformer and the phase/dead-time gates were written
+  **without a Julia installation and are untested** (the generated scripts were only checked to be
+  well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
+  detection, and the transformer relies on structural simplification solving the linear system for the
+  winding current derivatives; expect to adjust them on the first run with MTK 10 (K5). The adapter was reviewed against the current MTK 10 API (`System`, `mtkcompile`, `unknowns`, `t_nounits`, `@mtkmodel`/`@extend`, `extend` + `@unpack` as in the MTK standard library, `ODEProblem(sys, [], tspan; jac, sparse)`) and selects the MTK 8/9/10 names at run time; no change was needed, but it is still unrun.
+- **First GitHub run with ModelingToolkit 10.32.1 (2026-12-07, PR #263):** Julia and MTK 10 install and
+  precompile (about 15 min), but every `julia-mtk` case stops in the generated `case.jl` (the
+  adapter does not yet match the MTK 10 API); `rc-ladder-1000` exhausted the 7 GB runner during the
+  MTK model build, so the workflow skips `julia-mtk` above 300 elements (`--tool-max-elements`).
+  Follow-up: #264. The comparison therefore rests on ngspice and OpenModelica for now.
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the
@@ -135,13 +300,9 @@ job summary and as artifact `xsim-results`.
 
 ## Next steps (not in this version)
 
-1. **Diode and IGBT** (`v_f0`, `v_ce0`, piecewise linear): ngspice B-source or `D` with a PWL
-   model, Modelica `Ideal.IdealDiode`, MTK piecewise expression; then the diode buck and the
-   templates of `periodic_steady_state` (mode 3) against ngspice `.pss`-free long runs.
-2. **Transformer / coupled inductors** (`K` in ngspice, `Basic.Transformer`, MTK mutual
-   inductance).
-3. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
-4. **Larger scaling** (N = 10 000) once the kernel has a sparse LU; track the run time per release
-   in `results.json` to catch performance regressions.
-5. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
+1. Templates of `periodic_steady_state` (mode 3) against ngspice long runs.
+2. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
+3. **Larger scaling** beyond N = 10 000 (thermal networks with many nodes, parasitics); the
+   baseline gate (section 7) catches performance regressions.
+4. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
    a separate family.

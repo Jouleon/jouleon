@@ -1,0 +1,274 @@
+"""Unit tests of the xsim translators, references and case files (no simulator is run).
+
+    python3 -m unittest discover -s benchmarks/xsim/tests
+
+The expected values are written out by hand (closed forms, turn counts of a netlist) and never come
+from a simulator.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+
+from xsim import baseline  # noqa: E402
+from xsim import cases as case_mod  # noqa: E402
+from xsim import references  # noqa: E402
+from xsim.tools import Options, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
+
+CASES = HERE / "cases"
+
+
+def load(name: str):
+    return case_mod.load(CASES / f"{name}.json")[0]
+
+
+class GateWindow(unittest.TestCase):
+    def test_plain_gate(self):
+        s, w, t = case_mod.gate_window({"f_sw": 2e5, "duty": 0.25})
+        self.assertAlmostEqual(s, 0.0)
+        self.assertAlmostEqual(w, 1.25e-6, places=15)
+        self.assertAlmostEqual(t, 5e-6, places=15)
+
+    def test_complementary_without_dead_time(self):
+        s, w, _ = case_mod.gate_window({"f_sw": 2e5, "duty": 0.25, "complementary": True})
+        self.assertAlmostEqual(s, 1.25e-6, places=15)
+        self.assertAlmostEqual(w, 3.75e-6, places=15)
+
+    def test_phase_and_dead_time(self):
+        # T = 50 us, D = 0.75, phase 0.1, t_dead 2 us: high side on [5 + 2, 5 + 37.5) us,
+        # low side on [5 + 37.5 + 2, 5 + 50) us = [44.5, 55) us, which wraps around t = T.
+        g = {"f_sw": 2e4, "duty": 0.75, "phase": 0.1, "t_dead": 2e-6}
+        s, w, t = case_mod.gate_window(g)
+        self.assertAlmostEqual(s * 1e6, 7.0, places=9)
+        self.assertAlmostEqual(w * 1e6, 35.5, places=9)
+        s, w, t = case_mod.gate_window({**g, "complementary": True})
+        self.assertAlmostEqual(s * 1e6, 44.5, places=9)
+        self.assertAlmostEqual(w * 1e6, 10.5, places=9)
+        self.assertGreater(s + w, t)  # wraps
+        edges = case_mod.gate_edges({**g, "complementary": True}, 1.2e-4)
+        self.assertEqual([round(x * 1e6, 6) for x in edges], [5.0, 44.5, 55.0, 94.5, 105.0])
+
+    def test_edges_cover_phase_before_first_period(self):
+        # T = 50 us, phase 0.3, D = 0.8: on in [15, 55) us + k T. The period before t = 0 started
+        # at -35 us, so the gate is still on at t = 0 and turns off at 5 us.
+        edges = case_mod.gate_edges({"f_sw": 2e4, "duty": 0.8, "phase": 0.3}, 1e-4)
+        self.assertEqual([round(x * 1e6, 6) for x in edges], [5.0, 15.0, 55.0, 65.0])
+
+
+class Translators(unittest.TestCase):
+    def test_ngspice_diode_igbt_and_wrapped_gate(self):
+        deck = ngspice.deck(load("igbt-half-bridge"), Options(), "x.dat")
+        # IGBT = gated B source with threshold, diode = B source; leg A S2 gate wraps (inverse pulse).
+        self.assertIn("B_S1A in swA I = v(in,swA)/1000000.0 + (v(g_S1A) > 0.5 && v(in,swA) > 1.0 ?", deck)
+        self.assertIn("B_D2A 0 swA I = v(0,swA)/1000000.0 + (v(0,swA) > 0.8 ?", deck)
+        # S1A on [7, 42.5) us; S2A on [44.5, 55) us wraps -> inverse pulse, off in [5, 44.5) us.
+        g1 = [x for x in deck.splitlines() if x.startswith("VG_S1A")][0].split()
+        self.assertEqual(g1[3][:6], "PULSE(")
+        self.assertAlmostEqual(float(g1[5]), 7e-6, places=15)
+        g2 = [x for x in deck.splitlines() if x.startswith("VG_S2A")][0].split()
+        self.assertEqual((g2[3], g2[4]), ("PULSE(1", "0"))
+        self.assertAlmostEqual(float(g2[5]), 5e-6, places=15)
+        self.assertAlmostEqual(float(g2[8]), 39.5e-6 - 1e-10, places=14)
+
+    def test_ngspice_transformer_coupling(self):
+        deck = ngspice.deck(load("transformer-4w"), Options(), "x.dat")
+        # n = (1, 2, 0.5, 0.25), L_m = 200 uH: L_kk = L_m n^2 + L_sigma; M_12 = 2 L_m = 400 uH.
+        self.assertIn("R_T1B s2 xr_T1B 0.2", deck)  # winding resistance in series, dot at s2
+        self.assertIn("L_T1B xr_T1B 0 0.000808", deck)
+        k12 = 4e-4 / math.sqrt((2e-4 + 2e-6) * (8e-4 + 8e-6))
+        line = [x for x in deck.splitlines() if x.startswith("K_T1_T1B")][0]
+        self.assertAlmostEqual(float(line.split()[-1]), k12, places=12)
+        self.assertEqual(len([x for x in deck.splitlines() if x.startswith("K_")]), 6)  # 4 windings: 6 pairs
+
+    def test_openmodelica_diode_igbt_transformer(self):
+        m = openmodelica.model(load("igbt-half-bridge"))
+        self.assertIn("IdealDiode D_D1A(Ron=0.02, Goff=1e-06, Vknee=0.8)", m)
+        self.assertIn("IdealDiode I_S1A(Ron=0.03, Goff=2e-06, Vknee=1.0)", m)
+        self.assertIn("IdealOpeningSwitch S_S2A", m)  # wrapped window: opens on the off-window pulse
+        self.assertIn("IdealClosingSwitch S_S1A", m)
+        t = openmodelica.model(load("transformer-4w"))
+        # packed upper triangle of L: row 1 = (L11, M12, M13, M14) = (202 uH, 400 uH, 100 uH, 50 uH)
+        self.assertIn("M_Transformer T_T1(N=4, L={0.000202, 0.0004, 0.0001, 5e-05, 0.000808,", t)
+
+    def test_julia_scripts_name_the_new_components(self):
+        js = julia_mtk.script(load("igbt-half-bridge"), Options(), "x.csv")
+        self.assertIn("Igbt(", js)
+        self.assertIn("Diode(0.8, 0.02, 1000000.0)", js)
+        js = julia_mtk.script(load("flyback"), Options(), "x.csv")
+        self.assertIn("c_T1.vm ~ 5e-05 * D(c_T1S.il)", js)  # M = n L_m = 0.5 * 100 uH
+
+    def test_jouleon_spice_netlist(self):
+        net = jouleon_spice.netlist(load("flyback"))
+        self.assertIn("L_T1.lk1 in xl_T1_1 1e-07", net)
+        self.assertIn("L_T1.m1 xl_T1_1 d 0.0001", net)
+        self.assertIn("NT=20.0", net)
+        self.assertIn("K_T1 L_T1.m1 L_T1.m2 1", net)
+        # coupled inductor of winding 2 is (10/20)^2 L_m = 25 uH
+        self.assertIn(f"L_T1.m2 xl_T1_2 sec {25e-6!r}", net)
+        self.assertTrue(jouleon_spice.handles(load("flyback")))
+        self.assertFalse(jouleon_spice.handles(load("diode-buck")))
+
+
+class RcLadderReference(unittest.TestCase):
+    def test_matches_matrix_exponential(self):
+        # Independent path: exp(A t) by the (non-symmetric) eigen solver for a 12-section ladder.
+        n, r, c = 12, 10.0, 1e-6
+        a = -(2.0 * np.eye(n) - np.eye(n, k=1) - np.eye(n, k=-1))
+        a[-1, -1] = -1.0
+        a /= r * c
+        lam, vec = np.linalg.eig(a)
+        t = np.linspace(0.0, 2e-4, 9)
+        ref = references.rc_ladder(t, n, 1.0, r, c)
+        b = np.zeros(n)
+        b[0] = 1.0 / (r * c)
+        vinf = np.ones(n)
+        for k in (1, 5, 10):
+            y = [vinf[k - 1] + (vec @ np.diag(np.exp(lam * tt)) @ np.linalg.solve(vec, -vinf))[k - 1].real for tt in t]
+            np.testing.assert_allclose(ref[f"v_{k}"], y, atol=1e-12)
+
+    def test_long_ladder_truncation_is_exact(self):
+        t = np.linspace(0.0, 1e-3, 21)
+        a = references.rc_ladder(t, 1000, 1.0, 10.0, 1e-6)  # truncated at 240 sections
+        b = references.rc_ladder(t, 1000, 1.0, 10.0, 1e-6, depth_sigma=1e9)  # all 1000 sections
+        for k in a:
+            np.testing.assert_allclose(a[k], b[k], atol=1e-12)
+
+    def test_limits(self):
+        t = np.array([0.0, 1e-9, 5e-2])
+        y = references.rc_ladder(t, 10, 1.0, 10.0, 1e-6)
+        self.assertAlmostEqual(y["v_5"][0], 0.0, places=12)
+        self.assertAlmostEqual(y["v_10"][2], 1.0, places=12)  # fully charged after 5000 RC
+        # first-order small-time expansion: C1 charges through R only, v_1 ~ t / (R C) for t << RC
+        self.assertAlmostEqual(y["v_1"][1] / (1e-9 / 1e-5), 1.0, places=3)
+
+
+class CaseFiles(unittest.TestCase):
+    def test_all_cases_load(self):
+        ids = {c.id for c in case_mod.load_all(CASES, include_heavy=True)}
+        for want in ("diode-buck", "igbt-half-bridge", "flyback", "transformer-4w", "rc-ladder-10000", "sync-buck"):
+            self.assertIn(want, ids)
+
+    def test_heavy_case_only_when_named(self):
+        default = {c.id for c in case_mod.load_all(CASES)}
+        self.assertNotIn("rc-ladder-10000", default)
+        self.assertIn("rc-ladder-1000", default)
+        self.assertNotIn("rc-ladder-10000", {c.id for c in case_mod.load_all(CASES, ["rc-ladder"])})
+        self.assertIn("rc-ladder-10000", {c.id for c in case_mod.load_all(CASES, ["rc-ladder-10000"])})
+        self.assertIn("rc-ladder-10000", {c.id for c in case_mod.load_all(CASES, include_heavy=True)})
+
+    def test_ladder_10000_size(self):
+        c = [x for x in case_mod.load_all(CASES, ["rc-ladder-10000"])][0]
+        self.assertEqual(c.size, 20001)
+        self.assertTrue(c.heavy)
+
+    def test_every_new_case_has_a_check_with_derivation(self):
+        for name in ("diode-buck", "igbt-half-bridge", "flyback", "transformer-4w"):
+            c = load(name)
+            self.assertTrue(c.checks, name)
+            for chk in c.checks:
+                self.assertGreater(len(chk["source"]), 80)
+                self.assertGreater(chk["tol_abs"], 0.0)
+
+    def test_closed_forms_in_the_case_files(self):
+        # diode buck: V_out = (D V_in - (1-D) V_F0) / (1 + (D R_sw + (1-D) R_d)/R)
+        d, vin, vf, rs, rd, r = 0.25, 48.0, 0.5, 0.01, 0.01, 0.6
+        vo = (d * vin - (1 - d) * vf) / (1 + (d * rs + (1 - d) * rd) / r)
+        self.assertAlmostEqual(load("diode-buck").checks[0]["expected"], vo, places=9)
+        # IGBT leg A: D_eff = (D T - t_dead)/T
+        deff = (0.75 * 50e-6 - 2e-6) / 50e-6
+        i = (deff * (24 - 1.0) - (1 - deff) * (24 + 0.8)) / (2.0 + deff * 0.03 + (1 - deff) * 0.02)
+        self.assertAlmostEqual(load("igbt-half-bridge").checks[0]["expected"], i, places=3)
+        # flyback
+        n, dd = 0.5, 0.4
+        vo = (dd * 48 - (1 - dd) * 0.5 / n) / ((1 - dd) / n + dd * 0.02 * n / (4 * (1 - dd)) + 0.02 / (n * 4))
+        self.assertAlmostEqual(load("flyback").checks[0]["expected"], vo, places=3)
+
+    def test_transformer_phasors(self):
+        c = load("transformer-4w")
+        tr, wd = c.transformers()[0]
+        ws = [tr] + wd
+        n = np.array([w["turns"] / tr["turns"] for w in ws])
+        lk = np.array([w["l_leak"] for w in ws])
+        lmat = tr["l_m"] * np.outer(n, n) + np.diag(lk)
+        load_r = np.array([0.0] + [c.element(x)["r"] for x in ("R2", "R3", "R4")])
+        z = np.diag(np.array([w["r"] for w in ws]) + load_r) + 1j * 2 * np.pi * 2e4 * lmat
+        cur = np.linalg.solve(z, np.array([20.0, 0, 0, 0], dtype=complex))
+        want = [abs(load_r[k] * cur[k]) for k in (1, 2, 3)] + [abs(cur[0])]
+        got = [chk["expected"] for chk in c.checks]
+        np.testing.assert_allclose(got, want, atol=6e-5)
+
+    def test_validation_rejects_ideal_diode_and_unknown_winding(self):
+        raw = json.loads((CASES / "diode-buck.json").read_text())
+        bad = copy.deepcopy(raw)
+        bad["circuit"]["elements"][2]["r_on"] = 0.0
+        p = Path("/tmp/xsim-test-bad.json")
+        p.write_text(json.dumps(bad))
+        with self.assertRaises(ValueError):
+            case_mod.load(p)
+        raw = json.loads((CASES / "flyback.json").read_text())
+        raw["circuit"]["elements"][2]["transformer"] = "nope"
+        p.write_text(json.dumps(raw))
+        with self.assertRaises(ValueError):
+            case_mod.load(p)
+
+
+def _row(cid, t, error=None):
+    return {"id": cid, "tools": {"jouleon": {"error": error, "timings": {} if t is None else {"total_wall_s": t}}}}
+
+
+class BaselineTests(unittest.TestCase):
+    """Synthetic results stand in for a slowed-down kernel: no simulator, no delay injected into product code."""
+
+    base = {"cases": [_row("a", 1.0), _row("b", 0.005), _row("c", 2.0), _row("d", 0.5), _row("e", 1.0)]}
+
+    def status(self, rows, **kw):
+        return {e["id"]: e["status"] for e in baseline.compare(self.base, rows, **kw)}
+
+    def test_slowdown_is_detected(self):
+        st = self.status([_row("a", 1.6)])
+        self.assertEqual(st["a"], "regression")
+        self.assertEqual(len(baseline.failures(baseline.compare(self.base, [_row("a", 1.6)]), 1.5)), 1)
+
+    def test_within_factor_is_ok(self):
+        self.assertEqual(self.status([_row("a", 1.4)])["a"], "ok")
+        self.assertEqual(self.status([_row("a", 1.4)], factor=1.3)["a"], "regression")
+
+    def test_improvement_is_reported_not_failed(self):
+        ents = baseline.compare(self.base, [_row("c", 0.5)])
+        self.assertEqual(ents[0]["status"], "improvement")
+        self.assertEqual(baseline.failures(ents, 1.5), [])
+
+    def test_short_runs_are_noise(self):
+        # 5 ms -> 15 ms is 3x but both are below the 20 ms floor
+        self.assertEqual(self.status([_row("b", 0.015)])["b"], "noise")
+        # 5 ms -> 100 ms is a real slowdown
+        self.assertEqual(self.status([_row("b", 0.100)])["b"], "regression")
+
+    def test_absolute_slack(self):
+        base = {"cases": [_row("x", 0.021)]}
+        # 21 ms -> 40 ms: 1.9x and 19 ms more, above the 10 ms slack -> regression; with 50 ms slack -> ok
+        self.assertEqual(baseline.compare(base, [_row("x", 0.040)])[0]["status"], "regression")
+        self.assertEqual(baseline.compare(base, [_row("x", 0.040)], min_delta_s=0.05)[0]["status"], "ok")
+
+    def test_missing_and_failed_cases_are_skipped(self):
+        st = self.status([_row("new", 1.0), _row("d", None, error="boom"), _row("e", None)])
+        self.assertEqual(st, {"new": "skipped", "d": "skipped", "e": "skipped"})
+
+    def test_table_names_the_regression(self):
+        ents = baseline.compare(self.base, [_row("a", 3.0)])
+        self.assertIn("REGRESSION", baseline.table(ents, 1.5))
+        self.assertIn("3.00x", baseline.table(ents, 1.5))
+
+
+if __name__ == "__main__":
+    unittest.main()
