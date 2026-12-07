@@ -61,7 +61,10 @@ def run_cmd(cmd, cwd, timeout, env=None):
         raise CommandTimeout(f"timeout after {timeout:.0f} s: {' '.join(map(str, cmd))}") from None
     dt = time.perf_counter() - t0
     if p.returncode != 0:
-        raise RuntimeError(f"{' '.join(map(str, cmd))} exited {p.returncode}\n{out[-3000:]}\n{err[-3000:]}")
+        # Head and tail of stderr: the cause comes first (Julia "ERROR: ..."), a long stack
+        # trace after it.
+        err_short = err if len(err) <= 6000 else f"{err[:3000]}\n[...]\n{err[-3000:]}"
+        raise RuntimeError(f"{' '.join(map(str, cmd))} exited {p.returncode}\n{out[-3000:]}\n{err_short}")
     return subprocess.CompletedProcess(cmd, p.returncode, out, err), dt
 
 

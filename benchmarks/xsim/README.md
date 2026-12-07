@@ -236,6 +236,87 @@ cubic Hermite interpolation of the output (it has x′ at every step point from 
 to remove finding 4. Analytic case tolerances (1e-3) are met with a margin of ≥ 28 at the case
 `dt_max` and need no change.
 
+### Follow-up #262: SDIRK4 for error-controlled steps, cubic output
+
+**Change** (`crates/jouleon-core/src/circuit/switching.rs`, module docs "Step control"). In a circuit
+without switches, IGBTs and diodes whose sources are DC or sine, every step whose length the error
+control sets (h < `dt_max`) is an SDIRK4 step (Hairer & Wanner II, Table IV.6.5: five stages sharing one LU factorisation of
+step h/4, L-stable, stiffly accurate, order 4 with an embedded order-3 estimate, filtered by
+(I − γhJ)⁻¹). Steps of length `dt_max` and every step of a switched circuit keep the trapezoidal
+rule. Sampled output (`sample_times`, `sample_grid`) is a local cubic through up to four points
+of the same event segment instead of linear interpolation (linear with a step, pulse or PWL
+source). Runs with SDIRK4 steps integrate the loss powers with Gauss quadrature on the cubic.
+
+**Measured** with [`accuracy.py`](accuracy.py) (`dt_max` = t_stop, so it never limits; error =
+max |y − y_ref| / max |y_ref| over all probes, at the accepted steps and on the case grid):
+
+| rel_tol | `rc-step` steps before → after | error on grid / rel_tol before → after | `rlc-ringdown` steps | error / rel_tol | `cauer-thermal` steps | error / rel_tol |
+|---|---|---|---|---|---|---|
+| 1e-3 | 20 → 8 | 1.5 → 0.93 | 108 → 47 | 18 → 1.8 | 40 → 20 | 1.5 → 1.2 |
+| 1e-4 | 41 → 13 | 3.8 → 1.1 | 230 → 85 | 42 → 2.1 | 72 → 33 | 3.5 → 1.3 |
+| 1e-5 | 86 → 25 | 9.0 → 1.1 | 497 → 152 | 89 → 2.1 | 140 → 54 | 8.8 → 1.5 |
+| 1e-6 | 181 → 44 | 20 → 1.2 | 1061 → 266 | 196 → 2.0 | 283 → 92 | 23 → 1.1 |
+| 1e-7 | 384 → 76 | 47 → 1.3 | 2220 → 468 | 453 → 2.1 | 592 → 160 | 56 → 1.3 |
+| 1e-8 | 809 → 135 | 80 → 1.5 | 4755 → 824 | 934 → 2.3 | 1260 → 284 | 112 → 1.2 |
+
+At the accepted steps alone the error is 0.02 … 0.5 × rel_tol; the rest is the cubic interpolation
+(linear interpolation gave up to 10⁴ × rel_tol with the longer SDIRK4 steps; a degree-5 polynomial
+overshot after the fast transient of `cauer-thermal`, 23 × rel_tol at 1e-3). The global error is
+proportional to rel_tol (slope 0.99 in `tests/circuit_switching.rs`,
+`halving_lte_tolerance_reduces_error`; before 0.63), and the error falls like N⁻⁴ with the number
+of steps (slope −4.03, `error_controlled_steps_converge_with_order_four`).
+
+With the case `dt_max` (the xsim runs) the steps are the trapezoidal steps of length `dt_max` as
+before; only the output interpolation changes: rel_tol 1e-6, `rc-step` 5.5e-6 → 2.8e-6,
+`cauer-thermal` 5.4e-6 → 2.4e-6, `rlc-ringdown` 3.5e-5 (unchanged, grid on the step points).
+
+**Cost** (`accuracy.py`, rel_tol 1e-6, case `dt_max`, median wall time of the CLI against `main`
+before the change on the same machine): `sync-buck`, `diode-buck`, `flyback`,
+`igbt-half-bridge` take exactly the same steps and factorisations as before (20 421 / 20 421 /
+122 070 / 4 033 steps; 29 / 30 / 2917 / 170 factorisations), wall time equal within the
+measurement noise (±10 %). `rc-ladder-1000` (no switches): 1463 → 1059 steps, 17 → 12
+factorisations, wall time +5 %. `transformer-4w` (no switches): 2407 → 2123 steps, 22 → 18
+factorisations, wall time 7 → 11 ms (+50 %: SDIRK4 takes six solves per step), but the error against
+a rel_tol 1e-11 run falls from 8.6e-5 to 4.2e-7 (from 86 to 0.4 × rel_tol); the old accuracy is
+reached with rel_tol 1e-4 in 814 steps.
+
+**Why not in switched circuits.** The loss evaluation integrates v·i of the recorded points
+piecewise linearly; with the trapezoidal rule this matches the integration step by step (discrete
+energy balance). With SDIRK4 steps in a converter, the dissipated power of two consecutive,
+identical periods of the CLLC of `crates/jouleon-ai/tests/resonant_tools.rs` differed by up to
+2e-5 relative (shooting's `loss_tol` is 1e-6), because a 3-ps shift of a located event moves the
+step sequence and the quadrature with it. Converter steps are set by `dt_max` and the events in
+most cases anyway (see the step counts above).
+
+**Independent physics review** (verification role, before merge) found and the PR fixed:
+- *Source jumps.* Step, pulse and PWL edges are not breakpoints. The first SDIRK4 stage is at h/4, so
+  a jump in the first quarter of a step moved to the step start and the embedded estimate did not
+  notice (RC step response 394 × rel_tol off; pulse-driven RC: P_R 3.2 % low). Such circuits keep
+  the trapezoidal rule, whose estimate rejects the step (`tests/circuit_sdirk.rs`,
+  `step_source_is_not_smoothed_over`, `pulse_driven_rc_reaches_its_closed_form_steady_state`).
+- *Ringing.* A cubic through points on both sides of such a jump overshot a 1 mA current by 0.9 mA;
+  the output stays linear with these sources.
+- *Losses over long steps.* The piecewise-linear loss quadrature loses about (ωh)²/6 over the longer
+  SDIRK4 steps (sine-driven RL at rel_tol 1e-4: P_R 1.4 % low). With Gauss quadrature on the cubic
+  and the stored energies from the same cubic: P_R 3.9 × rel_tol, power-balance residual
+  14.5 × rel_tol of the source power (it checks the derivative of the cubic, one order lower;
+  `sine_driven_rl_losses_over_sdirk_steps`). The trapezoidal rule had 2.9e-3 low P_R there.
+- *Core loss over long steps* (second review). The transformer iGSE took the flux piecewise linear
+  on the accepted points; with SDIRK4 steps B̂ and P lose about (ωh)²/8. Each step is now sampled at
+  `CORE_LOSS_SUBSAMPLES` = 32 sub-intervals of the cubic. Sine-driven transformer against
+  P = k·f^α·B̂^β·V_e (`tests/circuit_transformer.rs`, `sine_driven_core_loss_matches_closed_form`),
+  error of P in units of rel_tol at 1e-3 … 1e-8: 4.3, 3.5, 3.0, 7.9, 8.1, 22 (trapezoidal steps
+  before #262: 17, 28, 159, 232, 644, 3696; without sub-sampling: 26 … 10 750). A flux that drifts
+  over the window (start-up offset) was closed by a segment over the last sub-interval, which weighed
+  the drift 32^(α−1) times more (P 4 % to 27 % high); runs with SDIRK4 steps now remove the drift as
+  a linear ramp (`drifting_flux_core_loss_over_sdirk_steps`, within 4e-4 of the sine closed form).
+
+**Not chosen:** variable-order BDF (DASSL): multistep, needs a restart at every event and orders
+3–5 are not A-stable (they damp a lightly damped LC); Radau IIA: three coupled stages, a system
+three times the size, no reuse of the companion stamps; error per unit step with the trapezoidal
+rule: global error bound reached, but the steps grow like rel_tol^(−1/2) (about 30 × more at
+1e-8) and the LTE-limited steps of `flyback` would multiply.
+
 ## Running it
 
 ```bash
@@ -248,6 +329,7 @@ cargo build --release -p jouleon-cli
 python3 benchmarks/xsim/run.py                                   # all cases, every installed tool
 python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice --repeat 5
 python3 benchmarks/xsim/run.py --cases rc-ladder-10000 --heavy-timeout 600   # heavy case, opt-in
+python3 benchmarks/xsim/accuracy.py                              # global error vs rel_tol (analytic cases), converter cost
 python3 -m unittest discover -s benchmarks/xsim/tests                       # translators and references, no simulator
 ```
 
@@ -282,16 +364,46 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
 - The transformer reaches the kernel through the SPICE import (see above): timings of `flyback` and
   `transformer-4w` include nothing but the simulate command, but the netlist the kernel sees is the
   importer's reading of the K-coupled inductors (k = 1 form with explicit leakage).
-- The Julia/MTK translators for diode, IGBT, transformer and the phase/dead-time gates were written
-  **without a Julia installation and are untested** (the generated scripts were only checked to be
-  well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
-  detection, and the transformer relies on structural simplification solving the linear system for the
-  winding current derivatives; expect to adjust them on the first run with MTK 10 (K5). The adapter was reviewed against the current MTK 10 API (`System`, `mtkcompile`, `unknowns`, `t_nounits`, `@mtkmodel`/`@extend`, `extend` + `@unpack` as in the MTK standard library, `ODEProblem(sys, [], tspan; jac, sparse)`) and selects the MTK 8/9/10 names at run time; no change was needed, but it is still unrun.
-- **First GitHub run with ModelingToolkit 10.32.1 (2026-12-07, PR #263):** Julia and MTK 10 install and
-  precompile (about 15 min), but every `julia-mtk` case stops in the generated `case.jl` (the
-  adapter does not yet match the MTK 10 API); `rc-ladder-1000` exhausted the 7 GB runner during the
-  MTK model build, so the workflow skips `julia-mtk` above 300 elements (`--tool-max-elements`).
-  Follow-up: #264. The comparison therefore rests on ngspice and OpenModelica for now.
+- **Julia/ModelingToolkit 10 on GitHub (#264).** The first run with MTK 10.32.1 (2026-12-07, PR #263)
+  stopped every `julia-mtk` case at `string(sol.retcode) == "Success" || error(...)`: the model build,
+  simplification and `ODEProblem` passed, the solve did not. Cause: the OnePort's `v(t) = 0.0`,
+  `i(t) = 0.0` (and the winding's `vm(t) = 0.0`) were meant as start guesses, but MTK 9/10 make a
+  default of an unknown an equation of the initialization system; with a capacitor at v0 = 40 V
+  (`vc ~ v`, `vc = 40`, `v = 0`) it is overdetermined. The components now give these values as
+  `guess` metadata for MTK ≥ 9 ([`julia/oneport_guess.jl`](julia/oneport_guess.jl)) and keep the
+  defaults for MTK 8 ([`julia/oneport_mtk8.jl`](julia/oneport_mtk8.jl)); the run log shows the first
+  lines of a Julia `ERROR:` (the cause), not only the end of the stack trace. Result of the next
+  GitHub run (run 47773121417, `ubuntu-latest`, 7.8 GB; error = max relative deviation from the
+  reference; case tolerance 1e-3, 1e-2 for `transformer-4w` and the converters):
+
+  | case (elements) | `julia-mtk` | error | wall time |
+  |---|---|---|---|
+  | `cauer-thermal` (10) | ok | 2.2e-12 | 43 s |
+  | `rc-step` (3) | ok | 3.4e-15 | 33 s |
+  | `rlc-ringdown` (3) | ok | 4.9e-14 | 37 s |
+  | `rc-ladder-10` (21) | ok | 6.3e-10 | 57 s |
+  | `rc-ladder-100` (201) | ok | 2.3e-9 | 319 s |
+  | `transformer-4w` (8) | ok | 2.6e-5 | 48 s |
+  | `rc-ladder-1000` (2001) | skipped (> 300 elements) | – | – |
+  | `sync-buck` (6), `diode-buck` (6), `flyback` (9), `igbt-half-bridge` (14) | `solve failed: Unstable` | – | – |
+
+  (Wall time includes package load and JIT compilation, about 30 s; the job took 28.5 min, of which
+  11.5 min install and precompile, under the 30-min budget.)
+  *Why the four converters fail, and why they stay listed here:* the translator models switches,
+  diodes and IGBTs as `ifelse` characteristics (r_on 0.01 to 0.03 Ω against r_off 10⁶ Ω) driven by
+  the registered gate function, without event detection. `Unstable` is the return code of the
+  solver's default `unstable_check`: the state became non-finite (not a step-size limit). Most likely
+  cause: at each edge the conductance jumps by eight orders of magnitude inside a Rosenbrock step,
+  whose linearisation (Jacobian from the other side of the edge) then diverges; the log shows only the
+  return code. Ngspice and OpenModelica handle the same edges with
+  breakpoints and events, and Jouleon with its event location, so these cases still have two
+  independent tools. A working MTK translation needs the switch state as a discrete variable changed
+  by callbacks at the PWM edges and diode zero crossings (MTK `discrete_events` /
+  `continuous_events`), i.e. a new set of switched components: follow-up issue (see the PR of #264).
+  *Memory and the element limit:* `rc-ladder-100` (201 elements) raised the runner from 1.9 GB to
+  5.8 GB of 7.8 GB during the MTK model build and code generation (memory line per minute in the job
+  log), so about 4 GB for 201 elements; `rc-ladder-1000` (2001 elements) exhausted the runner in the
+  first run. The workflow therefore keeps `--tool-max-elements julia-mtk=300`.
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the

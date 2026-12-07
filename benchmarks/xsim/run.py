@@ -160,8 +160,13 @@ def main() -> int:
             t = r.timings.get("total_wall_s")
             print(f"  {name:13s} {'ERROR ' + r.error.splitlines()[0][:120] if r.error else f'{t:.3f} s'}")
             if r.error:
-                tail = [ln for ln in r.error.splitlines()[1:] if ln.strip()][-3:]
-                for ln in tail:
+                lines = [ln for ln in r.error.splitlines()[1:] if ln.strip()]
+                # The cause (Julia "ERROR: ...", Python "...Error: ...") and the last lines: the
+                # log of a GitHub run is often all there is (artifacts may not be reachable).
+                cause = next((k for k, ln in enumerate(lines) if "ERROR" in ln or "Error:" in ln), None)
+                head = lines[cause : cause + 4] if cause is not None else []
+                tail = [ln for ln in lines[-3:] if ln not in head]
+                for ln in head + tail:
                     print(f"  {'':13s}   {ln[:200]}")
         analytic = references.analytic(case)
         errors = compare.evaluate(case, results, analytic)

@@ -33,23 +33,14 @@ end
     end
 end
 
-@mtkmodel OnePort begin
-    @components begin
-        p = Pin()
-        n = Pin()
-    end
-    # Start guesses for the algebraic unknowns of a DAE (e.g. a switch current); the
-    # initialization of the solver makes them consistent.
-    @variables begin
-        v(t) = 0.0
-        i(t) = 0.0
-    end
-    @equations begin
-        v ~ p.v - n.v
-        0 ~ p.i + n.i
-        i ~ p.i
-    end
-end
+# OnePort (v, i, pins p and n). The start values of v and i are guesses for the initialization
+# of the DAE (e.g. a switch current), not initial conditions: MTK 9/10 treat a default of an
+# unknown as an equation of the initialization system, so with v(t) = 0.0 a capacitor with
+# v0 = 40 V had both v = 0 and v = vc = 40 (overdetermined, the solve ended with
+# InitialFailure on GitHub with MTK 10, #264). MTK 8 has no `guess` metadata and uses the
+# defaults as guesses, hence one file per API. The files also hold `Winding`, whose mutual
+# voltage vm is such an algebraic unknown; they are included after `Pin` and `D` are defined.
+include(joinpath(@__DIR__, isdefined(ModelingToolkit, :t_nounits) ? "oneport_guess.jl" : "oneport_mtk8.jl"))
 
 @mtkmodel Resistor begin
     @extend v, i = oneport = OnePort()
@@ -137,22 +128,5 @@ function Igbt(start, period, width, v_ce0, r_on, r_off; name)
                    t, [], []; name = name), oneport)
 end
 
-# One winding of a coupled-inductor group: v = R i + L_kk di/dt + vm, where the mutual voltage
-# vm = sum_j M_kj di_j/dt is tied to the other windings by an equation in the generated script.
-@mtkmodel Winding begin
-    @extend v, i = oneport = OnePort()
-    @parameters begin
-        L
-        R = 0.0
-    end
-    @variables begin
-        il(t), [irreducible = true]
-        vm(t) = 0.0
-    end
-    @equations begin
-        il ~ i
-        v ~ R * i + L * D(il) + vm
-    end
-end
 
 end
