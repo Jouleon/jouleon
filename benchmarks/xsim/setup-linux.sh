@@ -27,7 +27,21 @@ if [[ -z "$conda_prefix" ]]; then
   echo "deb [arch=amd64 signed-by=/usr/share/keyrings/openmodelica-keyring.gpg] https://build.openmodelica.org/apt $(lsb_release -cs) stable" \
     | sudo tee /etc/apt/sources.list.d/openmodelica.list >/dev/null
   sudo apt-get update -qq
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends omc omlib-modelica-4.0.0
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends omc
+  # The MSL package (omlib-modelica-4.0.0) is not published for every Ubuntu release; fall back
+  # to the MSL 4.0.0 release zip from GitHub and point the adapter at it (XSIM_MSL_DIR).
+  if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends omlib-modelica-4.0.0; then
+    msl_dir="$HOME/.xsim-msl"
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/msl.zip" https://github.com/modelica/ModelicaStandardLibrary/releases/download/v4.0.0/ModelicaStandardLibrary_v4.0.0.zip
+    mkdir -p "$msl_dir"
+    unzip -q -o "$tmp/msl.zip" -d "$msl_dir"
+    rm -rf "$tmp"
+    echo "    MSL 4.0.0 from GitHub in $msl_dir: export XSIM_MSL_DIR=$msl_dir"
+    if [[ -n "${GITHUB_ENV:-}" ]]; then
+      echo "XSIM_MSL_DIR=$msl_dir" >> "$GITHUB_ENV"
+    fi
+  fi
 
   echo "==> Julia (juliaup, release channel)"
   if ! command -v julia >/dev/null; then
