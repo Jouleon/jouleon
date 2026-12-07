@@ -287,6 +287,11 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
   well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
   detection, and the transformer relies on structural simplification solving the linear system for the
   winding current derivatives; expect to adjust them on the first run with MTK 10 (K5). The adapter was reviewed against the current MTK 10 API (`System`, `mtkcompile`, `unknowns`, `t_nounits`, `@mtkmodel`/`@extend`, `extend` + `@unpack` as in the MTK standard library, `ODEProblem(sys, [], tspan; jac, sparse)`) and selects the MTK 8/9/10 names at run time; no change was needed, but it is still unrun.
+- **First GitHub run with ModelingToolkit 10.32.1 (2026-12-07, PR #263):** Julia and MTK 10 install and
+  precompile (about 15 min), but every `julia-mtk` case stops in the generated `case.jl` (the
+  adapter does not yet match the MTK 10 API); `rc-ladder-1000` exhausted the 7 GB runner during the
+  MTK model build, so the workflow skips `julia-mtk` above 300 elements (`--tool-max-elements`).
+  Follow-up: #264. The comparison therefore rests on ngspice and OpenModelica for now.
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the
