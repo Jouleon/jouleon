@@ -19,12 +19,21 @@ impl Drop for Server {
     }
 }
 
-/// Starts `jouleon mcp --http --port 0 <extra>` and returns the process, its stderr lines
+/// Token every test server is started with (`--token`), sent by [`post`].
+const TOKEN: &str = "test-token-0123456789abcdef";
+
+/// Starts `jouleon mcp --http --port 0 --token TOKEN <extra>` and returns the process, its stderr lines
 /// before the listening line, and the endpoint authority (`127.0.0.1:<port>`).
 fn start(extra: &[&str]) -> (Server, Vec<String>, String) {
+    start_raw(&[&["--token", TOKEN], extra].concat())
+}
+
+/// Starts `jouleon mcp --http --port 0 <args>` with JOULEON_MCP_TOKEN unset.
+fn start_raw(args: &[&str]) -> (Server, Vec<String>, String) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_jouleon"))
         .args(["mcp", "--http", "--port", "0"])
-        .args(extra)
+        .args(args)
+        .env_remove("JOULEON_MCP_TOKEN")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -50,8 +59,19 @@ fn start(extra: &[&str]) -> (Server, Vec<String>, String) {
     }
 }
 
-/// POSTs one JSON-RPC message to `/mcp`; returns (status, session id, JSON-RPC message).
+/// POSTs one JSON-RPC message to `/mcp` with [`TOKEN`]; returns (status, session id,
+/// JSON-RPC message).
 fn post(authority: &str, session: Option<&str>, msg: &Value) -> (u16, Option<String>, Value) {
+    post_with(authority, Some(TOKEN), session, msg)
+}
+
+/// [`post`] with the given token (`None`: no `Authorization` header).
+fn post_with(
+    authority: &str,
+    token: Option<&str>,
+    session: Option<&str>,
+    msg: &Value,
+) -> (u16, Option<String>, Value) {
     let mut stream = TcpStream::connect(authority).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -63,6 +83,9 @@ fn post(authority: &str, session: Option<&str>, msg: &Value) -> (u16, Option<Str
          Content-Type: application/json\r\nContent-Length: {}\r\n",
         body.len()
     );
+    if let Some(t) = token {
+        req.push_str(&format!("Authorization: Bearer {t}\r\n"));
+    }
     if let Some(id) = session {
         req.push_str(&format!(
             "Mcp-Session-Id: {id}\r\nMcp-Protocol-Version: 2025-06-18\r\n"
@@ -151,6 +174,62 @@ fn non_loopback_bind_warns() {
         before.iter().any(|l| l.starts_with("warning:")),
         "no warning on stderr: {before:?}"
     );
+}
+
+fn initialize() -> Value {
+    json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
+        "protocolVersion":"2025-06-18","capabilities":{},
+        "clientInfo":{"name":"jouleon-e2e","version":"0"}}})
+}
+
+#[test]
+fn requests_without_the_token_are_refused() {
+    let (_server, _, authority) = start(&[]);
+    assert_eq!(post_with(&authority, None, None, &initialize()).0, 401);
+    assert_eq!(
+        post_with(
+            &authority,
+            Some("wrong-token-0123456789"),
+            None,
+            &initialize()
+        )
+        .0,
+        401
+    );
+    assert_eq!(post(&authority, None, &initialize()).0, 200);
+}
+
+#[test]
+fn default_start_prints_a_new_token() {
+    let (_server, before, authority) = start_raw(&[]);
+    let token = before
+        .iter()
+        .find_map(|l| l.trim().rsplit_once("): ").map(|(_, t)| t.to_string()))
+        .unwrap_or_else(|| panic!("no token on stderr: {before:?}"));
+    assert_eq!(token.len(), 64, "{token}");
+    assert_eq!(post_with(&authority, None, None, &initialize()).0, 401);
+    assert_eq!(
+        post_with(&authority, Some(&token), None, &initialize()).0,
+        200
+    );
+}
+
+#[test]
+fn no_token_only_on_loopback() {
+    let (_server, _, authority) = start_raw(&["--no-token"]);
+    assert_eq!(post_with(&authority, None, None, &initialize()).0, 200);
+    let out = Command::new(env!("CARGO_BIN_EXE_jouleon"))
+        .args(["mcp", "--http", "--no-token", "--bind", "0.0.0.0"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let out = Command::new(env!("CARGO_BIN_EXE_jouleon"))
+        .args(["mcp", "--http", "--token", "short"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
 }
 
 #[test]
