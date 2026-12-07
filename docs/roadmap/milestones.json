@@ -190,7 +190,7 @@
       "title": "v2.8.0 – Android-Gleichstand",
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Aus der Lückenliste vom 07.12.2026: Magnetik-Designer, Lastprofile (Modus 4), Optimierer und Buck-Rechner im Handy-Layout; lange Rechnungen ohne 3-Minuten-Grenze des shortService; Grenzen für 2D-Feld-Transient nach Gerätespeicher statt fest 2000 Schritte/20000 Dreiecke.",
+      "description": "Umgesetzt 07.12.2026 (Release Notes: docs/releases/v2.8.0.md). Aus der Lückenliste vom 07.12.2026: Magnetik-Designer, Lastprofile (Modus 4), Optimierer und Buck-Rechner im Handy-Layout; lange Rechnungen ohne 3-Minuten-Grenze des shortService; Grenzen für 2D-Feld-Transient nach Gerätespeicher statt fest 2000 Schritte/20000 Dreiecke.",
       "issues": [
         223,
         277,
