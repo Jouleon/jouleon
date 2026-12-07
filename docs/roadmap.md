@@ -1,6 +1,6 @@
 # Jouleon – Zeitplan und Meilensteine
 
-Stand: 06.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
+Stand: 07.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
 [strategy.md §11](strategy.md#11-roadmap). Die Meilensteine gibt es zusätzlich als
 [GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) mit Fälligkeitsdatum; sie
 werden aus [roadmap/milestones.json](roadmap/milestones.json) erzeugt
@@ -51,6 +51,14 @@ gantt
     v2.4.0 Kernel-Performance               :milestone, m24, 2026-12-20, 0d
     v2.5.0 Web-Demo                         :milestone, done, m25, 2026-12-07, 0d
     v2.6.0 Plot für Simulationsergebnisse   :milestone, done, m26, 2026-12-07, 0d
+
+    section Lücken schließen (Plan 07.12.2026)
+    v2.7.0 Warnungen und Absicherung        :milestone, m27, 2026-12-18, 0d
+    v2.8.0 Android-Gleichstand              :milestone, m28, 2027-01-15, 0d
+    v2.9.0 2D-Feld in der App vollständig   :milestone, m29, 2027-02-05, 0d
+    v2.10.0 Magnetik und Lebensdauer        :milestone, m210, 2027-02-26, 0d
+    v2.11.0 Schaltplan und Wandlermodelle   :milestone, m211, 2027-03-12, 0d
+    v2.12.0 Lokale KI Qualität              :milestone, m212, 2027-03-26, 0d
 ```
 
 **On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
@@ -80,6 +88,12 @@ nach v2.0.0.
 | **v2.4.0 – Kernel-Performance und Kreuzvalidierung** | 20.12.2026 (Umsetzung ✅ 07.12.2026, Release offen; Release Notes `docs/releases/v2.4.0.md`; Vorschlag 06.12.2026 aus dem Kreuzvergleich `benchmarks/xsim`; Arbeitsanweisung `docs/roadmap/v2.4.0-kernel-performance.md`, Issues #248–#254) | Dünnbesetzte LU für MNA und thermisches Netzwerk (K1), weniger Neufaktorisierungen im adaptiven Löser (K2), Löser-Statistik im Ergebnis (K3), Kreuzvergleich mit ngspice/OpenModelica/Julia-MTK um Diode, IGBT, Transformator und N = 10 000 erweitert (K4), Performance-Basislinie mit Rückschritt-Erkennung (K5), Genauigkeit bei engen Toleranzen untersucht (K6), Abtastgrenze von 10 000 Zeitpunkten aufgehoben (K7) | RC-Kette mit 2001 Elementen ≤ 0,5 s (vorher 12,65 s), 20 001 Elemente ≤ 10 s, kleine Fälle nicht langsamer, alle Referenz- und xsim-Fälle grün, Physik-Review bestanden |
 | **v2.5.0 – Web-Demo** | ✅ 07.12.2026 (Start durch Lukas 07.12.; Release Notes `docs/releases/v2.5.0.md`, Doku `docs/web-demo.md`, #208) | `jouleon-ffi` als threaded WebAssembly (ohne llama.cpp und MCP-Server), Flutter Web (dart2wasm) mit Projektseite, Ergebnissen, Sweep, PDF-Bericht als Download, Projekt öffnen/speichern per Upload/Download; Veröffentlichung auf GitHub Pages aus dem Release-Lauf (Branch `gh-pages`); aus v2.0.0 abgetrennt (01.12.2026), Versionsnummer viermal verschoben | Demo läuft im Browser: Beispielprojekte im Web = nativ auf 4 signifikante Stellen, 20-Punkte-Sweep < 5 s, PDF als Download, keine Anfrage an fremde Server (automatischer Browser-Test in CI, Chromium und Firefox) |
 | **v2.6.0 – Plot für Simulationsergebnisse** | ✅ 07.12.2026 (Wunsch von Lukas 07.12.; Release Notes `docs/releases/v2.6.0.md`, PR #271) | Plot-Reiter zeigt die Kurven von Projekt, Schaltplan-Editor und 2D-Feld-Transient; berechnete Signale aus Ausdrücken (z. B. `V(out) - V(out_n)`, `V(out) / I(V_1)`, `I(V_1) * 10`) im Rust-Kern mit abgeleiteter Einheit; ein Diagramm je Einheit mit gemeinsamem Zoom; Cursor A/B mit Δ, Δ/Δt, Mittelwert, Effektivwert, Min, Max; Notizen; Export CSV und PNG | Ausdrücke gegen Handwerte und geschlossene Formen (Sinus: Mittelwert, Effektivwert, Ableitung, Integral); ⟨I(L)⟩ = I_out im eingeschwungenen Buck; CSV enthält alle Abtastwerte |
+| **v2.7.0 – Warnungen und Absicherung** | 18.12.2026 (Plan 07.12.2026 aus der Lückenliste Desktop/Android) | T_j,max je Bauteil mit Warnung (#215), B_sat in der Materialbibliothek und Sättigungswarnung (#275), Grenzen und Warnungen des Magnetik-Designs (#276), Größenlimit für Projektdateien (#222), Token für den MCP-Server (#214), Modell-Hash prüfen (#221) | Jede Warnung durch einen Referenzfall knapp unter und über der Grenze ausgelöst; zu große oder fremde Dateien und Anfragen ohne Token werden abgewiesen |
+| **v2.8.0 – Android-Gleichstand** | 15.01.2027 | Magnetik-Designer, Lastprofile, Optimierer und Buck-Rechner im Handy-Layout (#277), lange Rechnungen ohne 3-Minuten-Grenze (#223), Grenzen des 2D-Feld-Transients nach Gerät (#278); der MCP-Server bleibt Desktop-only | Alle Seiten auf dem Handy erreichbar und bedienbar, 10-Minuten-Rechnung im Hintergrund läuft durch (Gerätetest Lukas) |
+| **v2.9.0 – 2D-Feld in der App vollständig** | 05.02.2027 | Geometrie-Editor mit F5-Transient, F6-Thermik, Leitern aus mehreren Formen und Rand-Editor (#279), B-H-Kurve und axialsymmetrisches F5/F6 (#280), Gmsh-Materialzuordnung, Wärmestromdichte als Feldbild, DXF-Import (#281) | Eigene Geometrie = Vorlage auf 1e-6, Ringkern und Sättigung gegen geschlossene Formen, Physik-Review bestanden |
+| **v2.10.0 – Magnetik und Lebensdauer** | 26.02.2027 | Transformatoren mit mehreren Wicklungen (#282), μ_r-Abfall, Steinmetz(T), DC-Vormagnetisierung (#283), Buck-Drossel in Modus 4 und Lebensdauermodelle LESIT/Bayerer (#284) | Referenzfälle gegen Dowell, Streuinduktivität, Datenblattkurven und Bayerer von Hand, Physik-Review bestanden |
+| **v2.11.0 – Schaltplan und Wandlermodelle** | 12.03.2027 | Netz-Hervorhebung, mitgehende Drähte, SPICE-Import IGBT/STEP (#285), Sweep und Optimierer vereinheitlicht (#286), Modellgrenzen Flyback-CCM und Resonanzwandler (#246) | Flyback-Leistungsbilanz < 0,1 %, Resonanz-Schaltstrom gegen exakte Schaltung, Physik-Review bestanden |
+| **v2.12.0 – Lokale KI Qualität** | 26.03.2027 | Lokales 7B-Modell auf 7/8 Prüf-Prompts, strukturierte Warnungen (#173), Compact-Werkzeugsatz um die 2.0-Werkzeuge (#287) | `jouleon assistant --eval` mit 7/8 über mehrere Läufe stabil |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026; vorbereitet: #210, `docs/roadmap/on-hold.md`) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung
