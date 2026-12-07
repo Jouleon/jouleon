@@ -524,11 +524,17 @@ jobs:
           mkdir site
           unzip -q dist/*-web.zip -d site
           cd site
+          # wasm-pack writes pkg/.gitignore containing "*"; without removing it `git add -A`
+          # skips the Rust core (pkg/jouleon_ffi_bg.wasm, pkg/jouleon_ffi.js) and the page
+          # stays blank. Same steps as pages.yml.
+          find . -name .gitignore -delete
+          test -f pkg/jouleon_ffi_bg.wasm
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Web demo $TAG"
+          git ls-files --error-unmatch pkg/jouleon_ffi_bg.wasm pkg/jouleon_ffi.js >/dev/null
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
 
   draft-release:

@@ -1,0 +1,47 @@
+# Republishes the web demo of an existing release to the gh-pages branch, without a rebuild:
+# downloads jouleon-<version>-web.zip from the GitHub release of the given tag and force-pushes
+# it as a single commit. Normally the release workflow (job `pages`) does this on a v* tag; this
+# workflow repairs or repeats it by hand (Actions › Pages › Run workflow). No third-party action.
+
+name: Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose web zip is published, e.g. v2.5.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the web demo (gh-pages)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" --repo "$REPO" --pattern '*-web.zip' --dir dist
+          mkdir site
+          unzip -q dist/*-web.zip -d site
+          cd site
+          # wasm-pack writes pkg/.gitignore containing "*"; without removing it `git add -A`
+          # skips the Rust core and the page stays blank.
+          find . -name .gitignore -delete
+          test -f pkg/jouleon_ffi_bg.wasm
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web demo $TAG"
+          git ls-files --error-unmatch pkg/jouleon_ffi_bg.wasm pkg/jouleon_ffi.js >/dev/null
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
