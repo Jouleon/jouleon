@@ -666,9 +666,9 @@ fn base_specs() -> Vec<ToolSpec> {
             description: "Time-domain simulation (mode 2/3) of a netlist from the element initial \
                           conditions (v0, i0, SPICE UIC) or from the DC operating point \
                           (initial_state dc_operating_point): adaptive \
-                          trapezoidal steps up to dt_max with exact switching events of switches, \
+                          trapezoidal steps up to dt_max (fourth-order SDIRK steps where the error control sets a shorter step in a circuit without switches and diodes with DC or sine sources) with exact switching events of switches, \
                           IGBTs and diodes (piecewise linear). Node \"0\" is ground. Returns the \
-                          probes at sample_times or a uniform sample_grid {t_start, t_stop, n} (samples.<probe>[k], local cubic interpolation between steps within the segment between two events; at most 1e6 points x probes), \
+                          probes at sample_times or a uniform sample_grid {t_start, t_stop, n} (samples.<probe>[k], local cubic interpolation between steps within the segment between two events, linear with a step, pulse or PWL source; at most 1e6 points x probes), \
                           ringdown measures (measures.<name>.omega_d_rad_s in rad/s, alpha_per_s \
                           in 1/s), optional min/max-decimated waveforms (max_points), switching \
                           events (t_s, element, on, current_a, voltage_v), final_state per \

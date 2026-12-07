@@ -290,10 +290,10 @@ fn leakage_load_divider_in_sinusoidal_steady_state() {
 /// ΔE = (h/4)·Σ v̄·ī = 0), so with the fixed-step trapezoidal analysis the tolerance is
 /// round-off: 1e-9 of E(0). E(0) = ½·L_11·i_0² with L_11 = L_m + L_σ1 (closed form).
 /// The adaptive engine takes the error-controlled steps of a circuit without switches with
-/// SDIRK4 since #262 (L-stable, not conservative: it damps the energy by its local error), so
-/// there the invariant holds to the tolerance: 10·rel_tol of E(0) (the global error stays
-/// within a few rel_tol, `benchmarks/xsim/README.md`, "Accuracy at tight tolerances"; E is
-/// quadratic, so its relative error is about twice that of the states).
+/// SDIRK4 since #262 (L-stable, not conservative: it damps the energy by its local error, a
+/// drift that grows with the run length), so there the invariant holds to the tolerance:
+/// measured 1.2e-6 = 0.012·rel_tol of E(0) over this 2 ms run (1484 of 1502 steps SDIRK4),
+/// bound 0.05·rel_tol.
 #[test]
 fn lossless_network_conserves_energy() {
     let (l_m, l_s1, l_s2, n1, n2, c1, c2, i0) = (1e-3, 2e-5, 4e-5, 5.0, 10.0, 1e-6, 2e-6, 2.0);
@@ -314,8 +314,9 @@ fn lossless_network_conserves_energy() {
     };
 
     // Fixed-step trapezoidal rule: conserved to round-off from the end of the first step on
-    // (the fixed-step analysis starts with one backward-Euler step, which damps E once by
-    // O(h/τ); 0.35 % here, bounded by 1 %).
+    // (the fixed-step analysis starts with one backward-Euler step, which multiplies the
+    // energy of each lossless mode of angular frequency ω by 1/(1 + (ωh)²) once; 0.35 % here,
+    // bounded by 1 %).
     let fixed = c
         .transient(&TransientOptions {
             t_stop: 2e-3,
@@ -338,12 +339,13 @@ fn lossless_network_conserves_energy() {
     // Adaptive engine: conserved to the tolerance.
     let opts = SwitchingOptions::new(2e-3, 2e-6);
     let res = c.switching_transient(&opts, None).unwrap();
+    assert!(res.steps_sdirk > 0);
     let ip = res.current(&c, "T1").unwrap();
     let is = res.current(&c, "T1.2").unwrap();
     let (vp, va, vb) = (res.voltage(p), res.voltage(sa), res.voltage(sb));
     for k in 0..res.times.len() {
         let e = energy(vp[k], va[k] - vb[k], ip[k], is[k]);
-        assert_close(e, e0, 10.0 * opts.rel_tol, 0.0);
+        assert_close(e, e0, 0.05 * opts.rel_tol, 0.0);
     }
     // Energy is exchanged: the secondary capacitor is charged at some point.
     let v2_max = va

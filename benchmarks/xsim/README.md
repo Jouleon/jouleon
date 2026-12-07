@@ -239,12 +239,13 @@ to remove finding 4. Analytic case tolerances (1e-3) are met with a margin of �
 ### Follow-up #262: SDIRK4 for error-controlled steps, cubic output
 
 **Change** (`crates/jouleon-core/src/circuit/switching.rs`, module docs "Step control"). In a circuit
-without switches, IGBTs and diodes every step whose length the error control sets (h < `dt_max`)
-is an SDIRK4 step (Hairer & Wanner II, Table IV.6.5: five stages sharing one LU factorisation of
+without switches, IGBTs and diodes whose sources are DC or sine, every step whose length the error
+control sets (h < `dt_max`) is an SDIRK4 step (Hairer & Wanner II, Table IV.6.5: five stages sharing one LU factorisation of
 step h/4, L-stable, stiffly accurate, order 4 with an embedded order-3 estimate, filtered by
 (I − γhJ)⁻¹). Steps of length `dt_max` and every step of a switched circuit keep the trapezoidal
 rule. Sampled output (`sample_times`, `sample_grid`) is a local cubic through up to four points
-of the same event segment instead of linear interpolation.
+of the same event segment instead of linear interpolation (linear with a step, pulse or PWL
+source). Runs with SDIRK4 steps integrate the loss powers with Gauss quadrature on the cubic.
 
 **Measured** with [`accuracy.py`](accuracy.py) (`dt_max` = t_stop, so it never limits; error =
 max |y − y_ref| / max |y_ref| over all probes, at the accepted steps and on the case grid):
@@ -286,6 +287,20 @@ identical periods of the CLLC of `crates/jouleon-ai/tests/resonant_tools.rs` dif
 2e-5 relative (shooting's `loss_tol` is 1e-6), because a 3-ps shift of a located event moves the
 step sequence and the quadrature with it. Converter steps are set by `dt_max` and the events in
 most cases anyway (see the step counts above).
+
+**Independent physics review** (verification role, before merge) found and the PR fixed:
+- *Source jumps.* Step, pulse and PWL edges are not breakpoints. The first SDIRK4 stage is at h/4, so
+  a jump in the first quarter of a step moved to the step start and the embedded estimate did not
+  notice (RC step response 394 × rel_tol off; pulse-driven RC: P_R 3.2 % low). Such circuits keep
+  the trapezoidal rule, whose estimate rejects the step (`tests/circuit_sdirk.rs`,
+  `step_source_is_not_smoothed_over`, `pulse_driven_rc_reaches_its_closed_form_steady_state`).
+- *Ringing.* A cubic through points on both sides of such a jump overshot a 1 mA current by 0.9 mA;
+  the output stays linear with these sources.
+- *Losses over long steps.* The piecewise-linear loss quadrature loses about (ωh)²/6 over the longer
+  SDIRK4 steps (sine-driven RL at rel_tol 1e-4: P_R 1.4 % low). With Gauss quadrature on the cubic
+  and the stored energies from the same cubic: P_R 3.9 × rel_tol, power-balance residual
+  14.5 × rel_tol of the source power (it checks the derivative of the cubic, one order lower;
+  `sine_driven_rl_losses_over_sdirk_steps`). The trapezoidal rule had 2.9e-3 low P_R there.
 
 **Not chosen:** variable-order BDF (DASSL): multistep, needs a restart at every event and orders
 3–5 are not A-stable (they damp a lightly damped LC); Radau IIA: three coupled stages, a system

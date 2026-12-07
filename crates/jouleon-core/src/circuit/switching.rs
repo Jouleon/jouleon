@@ -95,7 +95,8 @@
 //! oscillation), unless `dt_max` limits the step.
 //!
 //! **SDIRK4 for error-controlled steps (#262).** In a circuit without switches, IGBTs and
-//! diodes, a step whose length the error control sets (h < h_max) is taken with SDIRK4 instead
+//! diodes whose sources are all smooth (DC or sine, [`super::Waveform::is_smooth`]), a step
+//! whose length the error control sets (h < h_max) is taken with SDIRK4 instead
 //! (Hairer & Wanner, *Solving ODEs II*, §IV.6, Table 6.5): five singly diagonally implicit
 //! stages, each a backward-Euler companion of step γ·h with γ = 1/4 from a history built from
 //! the earlier stages, so all stages share one LU factorisation (key: step γh, backward Euler,
@@ -117,7 +118,13 @@
 //! ([`SwitchingResult::integrate`]), which together with the trapezoidal rule gives a discrete
 //! energy balance that holds step by step; with SDIRK4 steps the dissipated power of two
 //! identical periods of a resonant converter differed by up to 2e-5 relative (above the
-//! `loss_tol` of shooting). One-step methods need no restart after an event, unlike the
+//! `loss_tol` of shooting). Step, pulse and PWL sources keep the trapezoidal rule too: their
+//! jumps and kinks are not breakpoints, and the SDIRK4 stages (first stage at h/4) do not see
+//! a jump in the first quarter of a step, nor does the embedded estimate catch it, so the jump
+//! moved to the step start (an RC step response 400 × rel_tol off); the trapezoidal error
+//! estimate rejects such steps. Runs with SDIRK4 steps integrate the loss powers with the
+//! cubic output and Gauss quadrature ([`SwitchingResult::integrate`]), so that the longer
+//! steps do not cost loss accuracy. One-step methods need no restart after an event, unlike the
 //! multistep BDF of DASSL, and SDIRK4 needs no history beyond the step start.
 //!
 //! The proposed next step is h·fac with fac = min(2, max(0.2, 0.9·r^(−1/(p+1)))), r the worst
@@ -125,7 +132,9 @@
 //! step that would need h < `h_min` returns [`Error::StepTooSmall`]. Steps cut short by a
 //! breakpoint or an event may be shorter than `h_min`. Sampled output between the points
 //! ([`SwitchingResult::interpolate`]) is a local cubic, O(h⁴), so that it does not add the
-//! h²/8·|x″| of linear interpolation to the integration error.
+//! h²/8·|x″| of linear interpolation to the integration error; with a step, pulse or PWL source
+//! it stays linear (a cubic across a source jump that is not an event rings: 0.9 A overshoot on
+//! a 1 A step).
 //!
 //! **Factor reuse.** The step matrix depends only on the step length and the switch states,
 //! so the step lengths are taken from the ladder h_max·2^(−k/2) (k ≥ 0; even and odd k computed
@@ -195,7 +204,15 @@ pub const INTERPOLATION_POINTS: usize = 4;
 /// step that contains the sample time, either way (dimensionless).
 pub const INTERPOLATION_SPACING_RATIO: f64 = 8.0;
 
-/// Stages of the SDIRK4 method (module docs, "Step control").
+/// Nodes (on [−1, 1]) and weights of three-point Gauss–Legendre quadrature (Abramowitz &
+/// Stegun 25.4.29): ±√(3/5) with 5/9, 0 with 8/9.
+const GAUSS3: [(f64, f64); 3] = [
+    (-0.774_596_669_241_483_4, 5.0 / 9.0),
+    (0.0, 8.0 / 9.0),
+    (0.774_596_669_241_483_4, 5.0 / 9.0),
+];
+
+/// Stages of the SDIRK4 method (count; module docs, "Step control").
 pub const SDIRK_STAGES: usize = 5;
 
 /// Diagonal γ of SDIRK4 (Hairer & Wanner, *Solving ODEs II*, §IV.6, Table 6.5: L-stable,
@@ -532,6 +549,12 @@ pub struct SwitchingResult {
     /// trapezoidal steps (one solve, three for the step doubling after an event).
     #[serde(default)]
     pub steps_sdirk: usize,
+    /// Every independent source is [`super::Waveform::is_smooth`] (DC or sine): the waveforms are
+    /// smooth between the recorded events, and [`Self::interpolate`] uses the local cubic.
+    /// False: a step, pulse or PWL source may jump or kink between points, and
+    /// [`Self::interpolate`] is linear like [`Self::value_at`].
+    #[serde(default)]
+    pub smooth_sources: bool,
     /// Number of diode events applied after [`MAX_EVENT_REFINEMENTS`] retakes without the
     /// sign change being located (the state changed at the end of the last retaken step, up
     /// to that step late). 0 in a well-resolved run.
@@ -580,7 +603,12 @@ impl SwitchingResult {
 
     /// ∫ u·w dt over [t_a, t_b] (s) for waveforms `u`, `w` on [`Self::times`], both linear
     /// between points: per segment (s₁ − s₀)/6·(2u₀w₀ + u₀w₁ + u₁w₀ + 2u₁w₁) (exact for
-    /// piecewise-linear waveforms). Pass `w` = `None` for ∫ u dt. Unit: that of u·w times s.
+    /// piecewise-linear waveforms; with the trapezoidal rule it matches the integration step by
+    /// step). A run with SDIRK4 steps ([`Self::steps_sdirk`] > 0, a circuit without switches)
+    /// takes longer steps, over which the linear quadrature would lose about (ωh)²/6: there
+    /// u and w are the local cubics of [`Self::interpolate`] and each segment is integrated by
+    /// three-point Gauss–Legendre quadrature (exact for polynomials up to degree 5; Abramowitz
+    /// & Stegun 25.4.29). Pass `w` = `None` for ∫ u dt. Unit: that of u·w times s.
     pub fn integrate(&self, u: &[f64], w: Option<&[f64]>, t_a: f64, t_b: f64) -> f64 {
         self.integrate_where(u, w, t_a, t_b, |_| true)
     }
@@ -603,6 +631,16 @@ impl SwitchingResult {
             if s1 <= s0 || !keep(k) {
                 continue;
             }
+            if self.steps_sdirk > 0 && self.smooth_sources {
+                let (mid, half) = (0.5 * (s0 + s1), 0.5 * (s1 - s0));
+                for (x, wg) in GAUSS3 {
+                    let s = mid + half * x;
+                    let uw = self.interpolate_from(u, s, k)
+                        * w.map_or(1.0, |w| self.interpolate_from(w, s, k));
+                    sum += half * wg * uw;
+                }
+                continue;
+            }
             let at = |y: &[f64], s: f64| y[k - 1] + (y[k] - y[k - 1]) * (s - t0) / (t1 - t0);
             let (u0, u1) = (at(u, s0), at(u, s1));
             let (w0, w1) = match w {
@@ -612,6 +650,17 @@ impl SwitchingResult {
             sum += (s1 - s0) / 6.0 * (2.0 * u0 * w0 + u0 * w1 + u1 * w0 + 2.0 * u1 * w1);
         }
         sum
+    }
+
+    /// Value of waveform `y` at a window end `t` (s) consistent with [`Self::integrate`]: the
+    /// cubic of [`Self::interpolate`] in a run with SDIRK4 steps, else linear
+    /// ([`Self::value_at`]). Used for the stored energies of the power balance.
+    pub(crate) fn value_for_balance(&self, y: &[f64], t: f64) -> f64 {
+        if self.steps_sdirk > 0 && self.smooth_sources {
+            self.interpolate(y, t)
+        } else {
+            self.value_at(y, t)
+        }
     }
 
     /// Value of waveform `y` at time `t` (s) by local polynomial interpolation: the Lagrange
@@ -665,6 +714,10 @@ impl SwitchingResult {
         }
         if k == n {
             return y[n - 1];
+        }
+        if !self.smooth_sources {
+            let (t0, t1) = (ts[k - 1], ts[k]);
+            return y[k - 1] + (y[k] - y[k - 1]) * (t - t0) / (t1 - t0);
         }
         // ts[k − 1] ≤ t < ts[k]: the step [k − 1, k] contains t and has a positive length.
         let h0 = ts[k] - ts[k - 1];
@@ -1503,6 +1556,12 @@ impl Circuit {
                 .collect(),
         };
 
+        // Sources without jumps or kinks (their edges are not breakpoints): needed for SDIRK4
+        // steps and the cubic output (module docs).
+        let smooth_sources = self.elements.iter().all(|e| match &e.kind {
+            ElementKind::VoltageSource(w) | ElementKind::CurrentSource(w) => w.is_smooth(),
+            _ => true,
+        });
         let mut t = opts.t_start;
         let mut on = vec![false; ne];
         eng.set_gates(t, &mut on);
@@ -1519,6 +1578,7 @@ impl Circuit {
             steps_accepted: 0,
             steps_rejected: 0,
             steps_sdirk: 0,
+            smooth_sources,
             late_events: 0,
             abs_tol: opts.abs_tol,
             factorizations: 0,
@@ -1609,8 +1669,9 @@ impl Circuit {
         // Accepted SDIRK4 steps of length h_max still to take before the trapezoidal rule is
         // tried again at h_max (module docs, "Step control"; count).
         let mut tr_retry = 0usize;
-        // No switch, IGBT or diode: SDIRK4 may take the error-controlled steps (module docs).
-        let smooth = !self.elements.iter().any(|e| e.is_switched());
+        // No switch, IGBT or diode and only smooth sources: SDIRK4 may take the
+        // error-controlled steps (module docs).
+        let smooth = smooth_sources && !self.elements.iter().any(|e| e.is_switched());
         while t < opts.t_stop {
             if res.steps_accepted + res.steps_rejected >= MAX_SWITCHING_STEPS {
                 return Err(Error::InvalidParameter(format!(
@@ -2687,6 +2748,7 @@ mod tests {
             steps_accepted: 0,
             steps_rejected: 0,
             steps_sdirk: 0,
+            smooth_sources: true,
             late_events: 0,
             abs_tol: 1e-9,
             factorizations: 0,
