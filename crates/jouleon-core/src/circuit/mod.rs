@@ -82,7 +82,8 @@ pub use shooting::{
 };
 pub use switching::{
     Control, Progress, Pwm, SineModulation, SwitchingEvent, SwitchingOptions, SwitchingResult,
-    MAX_EVENT_REFINEMENTS, MAX_SWITCHING_STEPS,
+    INTERPOLATION_POINTS, INTERPOLATION_SPACING_RATIO, MAX_EVENT_REFINEMENTS, MAX_SWITCHING_STEPS,
+    SDIRK_STAGES, TRAPEZOIDAL_RETRY_STEPS,
 };
 pub use transformer::{
     transformer_losses, TransformerCore, TransformerLosses, TransformerWinding,

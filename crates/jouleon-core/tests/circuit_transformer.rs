@@ -287,9 +287,13 @@ fn leakage_load_divider_in_sinusoidal_steady_state() {
 /// secondary): E = ½C_1v_1² + ½C_2v_2² + ½·iᵀ·L·i is constant. The trapezoidal rule
 /// conserves this quadratic invariant exactly for a linear lossless network (each step is a
 /// Cayley transform; with Tellegen's theorem for the step-averaged voltages and currents,
-/// ΔE = (h/4)·Σ v̄·ī = 0), so the tolerance is round-off: 1e-9 of E(0). E(0) = ½·L_11·i_0²
-/// with L_11 = L_m + L_σ1 (closed form). Checked through the adaptive engine, which uses the
-/// trapezoidal rule on every accepted step.
+/// ΔE = (h/4)·Σ v̄·ī = 0), so with the fixed-step trapezoidal analysis the tolerance is
+/// round-off: 1e-9 of E(0). E(0) = ½·L_11·i_0² with L_11 = L_m + L_σ1 (closed form).
+/// The adaptive engine takes the error-controlled steps of a circuit without switches with
+/// SDIRK4 since #262 (L-stable, not conservative: it damps the energy by its local error), so
+/// there the invariant holds to the tolerance: 10·rel_tol of E(0) (the global error stays
+/// within a few rel_tol, `benchmarks/xsim/README.md`, "Accuracy at tight tolerances"; E is
+/// quadratic, so its relative error is about twice that of the states).
 #[test]
 fn lossless_network_conserves_energy() {
     let (l_m, l_s1, l_s2, n1, n2, c1, c2, i0) = (1e-3, 2e-5, 4e-5, 5.0, 10.0, 1e-6, 2e-6, 2.0);
@@ -301,19 +305,45 @@ fn lossless_network_conserves_energy() {
         .capacitor("C1", p, G, c1, 0.0)
         .capacitor("C2", sa, sb, c2, 0.0);
     let e0 = 0.5 * (l_m + l_s1) * i0 * i0;
-    let res = c
-        .switching_transient(&SwitchingOptions::new(2e-3, 2e-6), None)
+    let n = n2 / n1;
+    let energy = |vp: f64, v2: f64, ip: f64, is: f64| {
+        let i_m = ip + n * is;
+        0.5 * c1 * vp.powi(2)
+            + 0.5 * c2 * v2.powi(2)
+            + 0.5 * (l_s1 * ip.powi(2) + l_s2 * is.powi(2) + l_m * i_m.powi(2))
+    };
+
+    // Fixed-step trapezoidal rule: conserved to round-off from the end of the first step on
+    // (the fixed-step analysis starts with one backward-Euler step, which damps E once by
+    // O(h/τ); 0.35 % here, bounded by 1 %).
+    let fixed = c
+        .transient(&TransientOptions {
+            t_stop: 2e-3,
+            h: 2e-6,
+            method: IntegrationMethod::Trapezoidal,
+            initial: InitialCondition::Elements,
+        })
         .unwrap();
+    let (ip, is) = (fixed.current("T1").unwrap(), fixed.current("T1.2").unwrap());
+    let (vp, va, vb) = (fixed.voltage(p), fixed.voltage(sa), fixed.voltage(sb));
+    let e1 = energy(vp[1], va[1] - vb[1], ip[1], is[1]);
+    assert!(
+        e1 <= e0 && e1 > 0.99 * e0,
+        "E after the first step {e1}, E(0) {e0}"
+    );
+    for k in 1..fixed.times.len() {
+        assert_close(energy(vp[k], va[k] - vb[k], ip[k], is[k]), e1, 1e-9, 0.0);
+    }
+
+    // Adaptive engine: conserved to the tolerance.
+    let opts = SwitchingOptions::new(2e-3, 2e-6);
+    let res = c.switching_transient(&opts, None).unwrap();
     let ip = res.current(&c, "T1").unwrap();
     let is = res.current(&c, "T1.2").unwrap();
     let (vp, va, vb) = (res.voltage(p), res.voltage(sa), res.voltage(sb));
-    let n = n2 / n1;
     for k in 0..res.times.len() {
-        let i_m = ip[k] + n * is[k];
-        let e = 0.5 * c1 * vp[k].powi(2)
-            + 0.5 * c2 * (va[k] - vb[k]).powi(2)
-            + 0.5 * (l_s1 * ip[k].powi(2) + l_s2 * is[k].powi(2) + l_m * i_m.powi(2));
-        assert_close(e, e0, 1e-9, 0.0);
+        let e = energy(vp[k], va[k] - vb[k], ip[k], is[k]);
+        assert_close(e, e0, 10.0 * opts.rel_tol, 0.0);
     }
     // Energy is exchanged: the secondary capacitor is charged at some point.
     let v2_max = va
