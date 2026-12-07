@@ -15,6 +15,9 @@
 # release. Its version is the pubspec version (version.sh without a tag). Nothing is uploaded to
 # PyPI.
 #
+# Web demo (v2.5.0): jouleon-<version>-web.zip (static site, scripts/web/build.sh), on a `v*` tag
+# also published to the gh-pages branch for GitHub Pages (job `pages`).
+#
 # Windows code signing (V1-INT-01, optional, setup in docs/releasing.md; v1.0.0 ships unsigned,
 # Lukas 2026-11-30, signing or the Microsoft Store may follow in 2027): the Windows job signs every
 # unsigned .exe/.dll of the build before packaging (so the zip and the MSI carry signed files),
@@ -444,10 +447,94 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  # Web demo (v2.5.0): built for GitHub Pages (base path /<repository>/), tested in Chromium
+  # like the CI job, attached to the release as a zip (static site, see docs/web-demo.md).
+  web:
+    name: Web demo (zip, GitHub Pages site)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Version
+        id: version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version=$(scripts/package/version.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Web toolchain
+        run: |
+          PW_DIR="$RUNNER_TEMP/playwright" scripts/web/setup.sh --browser
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          BASE: /${{ github.event.repository.name }}/
+        run: scripts/web/build.sh --base-href "$BASE"
+      # Served like GitHub Pages: below the repository path, without COOP/COEP headers.
+      - name: Browser test (Chromium)
+        env:
+          JOULEON_WEB_BASE: /${{ github.event.repository.name }}/
+          JOULEON_WEB_PAGES: "1"
+        run: scripts/web/test.sh app/build/web-test
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          touch app/build/web/.nojekyll
+          (cd app/build/web && zip -qr "../../../dist/jouleon-$VERSION-web.zip" .)
+          ls -l dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-web
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # Publishes the web demo on a `v*` tag: the site goes as a single commit to the branch
+  # gh-pages (force-pushed, no history). GitHub Pages serves it once Lukas sets Settings › Pages ›
+  # Source to "Deploy from a branch", gh-pages, / (root); see docs/web-demo.md. No third-party
+  # action: plain git with the job token.
+  pages:
+    name: Publish the web demo (gh-pages)
+    if: github.ref_type == 'tag'
+    needs: [web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: jouleon-*-web
+          path: dist
+          merge-multiple: true
+      - name: Push to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir site
+          unzip -q dist/*-web.zip -d site
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web demo $TAG"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages
+
   draft-release:
     name: Draft GitHub release
     if: github.ref_type == 'tag'
-    needs: [linux, windows, android, python]
+    needs: [linux, windows, android, python, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write

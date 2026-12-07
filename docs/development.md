@@ -66,6 +66,19 @@ Beispiele mit Claude Code (MCP) und Python-Skripte: [examples/README.md](../exam
 Siehe [app/README.md](../app/README.md). Die Plattform-Ordner und der generierte
 Brücken-Code entstehen einmalig mit `flutter create` und `flutter_rust_bridge_codegen`.
 
+### Web-Demo
+
+Seit v2.5.0 läuft die Projektseite auch im Browser (Rust-Kern als WebAssembly, Einstieg
+`app/lib/main_web.dart`). Werkzeuge, Build und Browser-Test:
+
+```bash
+scripts/web/setup.sh --browser   # Nightly, wasm-pack, wasm-bindgen-cli, frb-Codegen, Playwright
+scripts/web/build.sh             # -> app/build/web
+scripts/web/test.sh              # Web = nativ (4 signifikante Stellen), UI, kein Fremd-Request
+```
+
+Details in [web-demo.md](web-demo.md).
+
 ### Desktop-Pakete
 
 Der Workflow `.github/workflows/release.yml` baut die Desktop-Pakete. Er läuft nur bei einem

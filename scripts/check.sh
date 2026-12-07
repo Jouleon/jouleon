@@ -8,7 +8,7 @@
 #                                        the Android NDK in $ANDROID_NDK or $ANDROID_HOME/ndk,
 #                                        because llama.cpp is built for Android since v1.1.0)
 #                                        iOS is paused until the Apple milestone (v3.0.0).
-#   scripts/check.sh --wasm              also type-check core/library for wasm32-unknown-unknown
+#   scripts/check.sh --wasm              also type-check core/library/ffi for wasm32-unknown-unknown
 #                                        (needs: rustup target add wasm32-unknown-unknown)
 #   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
 #                                        sources; needs: cargo install cargo-deny --locked)
@@ -99,7 +99,7 @@ fi
 
 if [[ $wasm -eq 1 ]]; then
   step "cargo check --target wasm32-unknown-unknown"
-  cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library
+  cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi
 fi
 
 if [[ $deny -eq 1 ]]; then

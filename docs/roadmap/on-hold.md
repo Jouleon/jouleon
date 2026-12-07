@@ -7,13 +7,18 @@ Rückfragen loslegen kann. Je Meilenstein gibt es ein GitHub-Issue mit derselben
 
 | Meilenstein | Issue | Voraussetzung von Lukas |
 |---|---|---|
-| v2.5.0 – Web-Demo (optional) | #208 | Start-Freigabe; Hosting-Ort (GitHub Pages empfohlen) |
+| v2.5.0 – Web-Demo (optional) | #208 | ✅ umgesetzt 07.12.2026 (Start durch Lukas), siehe `docs/web-demo.md`; offen für Lukas: GitHub Pages einschalten |
 | Windows-Signierung und Microsoft Store | #209 | Partner-Center-Konto; Entscheidung Store-Signierung oder eigenes Zertifikat |
 | v3.0.0 – Apple-Apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
 
 ---
 
 ## v2.5.0 – Web-Demo (optional)
+
+> **Umgesetzt am 07.12.2026** (Lukas hat den Meilenstein gestartet). Stand, Aufbau, Build und Test:
+> [`docs/web-demo.md`](../web-demo.md). Der Abschnitt bleibt als Auftrag stehen; die Haken unten
+> sind erfüllt. Hosting: GitHub Pages (Branch `gh-pages` aus dem Release-Lauf); Lukas schaltet
+> Pages einmalig in den Repository-Einstellungen ein.
 
 **Ziel.** Eine Demo im Browser, ohne Installation: Modus 1 (Verlustbilanz eines Buck-,
 Halbbrücken- oder B6-Projekts) mit Ergebnissen und Sweep, alles lokal im Browser gerechnet.
@@ -40,14 +45,14 @@ Halbbrücken- oder B6-Projekts) mit Ergebnissen und Sweep, alles lokal im Browse
 5. Hinweis in `docs/user/README.md` und auf der Seite: Demo, Rechenkern identisch mit der App.
 
 **Abnahmekriterien.**
-- [ ] Die Demo lädt in aktuellem Chrome, Firefox und Edge (Desktop) und rechnet das
+- [x] Die Demo lädt in aktuellem Chrome, Firefox und Edge (Desktop) und rechnet das
       Beispielprojekt `examples/projects/buck.jouleon` mit denselben Zahlen wie die Desktop-App
       (gleiche Verlustbilanz auf 4 signifikante Stellen, automatischer Test).
-- [ ] Sweep über f_sw mit 20 Punkten läuft ohne Einfrieren der Seite (< 5 s auf einem
+- [x] Sweep über f_sw mit 20 Punkten läuft ohne Einfrieren der Seite (< 5 s auf einem
       Mittelklasse-Laptop).
-- [ ] PDF-Bericht wird als Download erzeugt.
-- [ ] Kein Netzwerkzugriff nach dem Laden (geprüft mit den Entwicklerwerkzeugen).
-- [ ] CI baut die Web-Version bei jedem PR (Linux), der Release-Lauf veröffentlicht sie.
+- [x] PDF-Bericht wird als Download erzeugt.
+- [x] Kein Netzwerkzugriff nach dem Laden (geprüft mit den Entwicklerwerkzeugen).
+- [x] CI baut die Web-Version bei jedem PR (Linux), der Release-Lauf veröffentlicht sie.
 
 ---
 
