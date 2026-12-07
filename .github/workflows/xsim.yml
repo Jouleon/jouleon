@@ -62,6 +62,7 @@ jobs:
           # case; 10 min per tool command keeps a stalled Julia/OpenModelica case from eating the job.
           (while sleep 60; do echo "[mem] $(free -m | awk '/Mem:/ {print $3 " MB used of " $2}')"; done) &
           python3 -u benchmarks/xsim/run.py --tools $tools "${baseline[@]}" --timeout 600 \
+            --tool-max-elements julia-mtk=300 \
             --repeat "$REPEAT" --out xsim-results ${CASES:+--cases $CASES}
       - name: Report in the job summary
         if: always()

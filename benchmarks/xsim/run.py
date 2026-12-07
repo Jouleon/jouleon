@@ -93,6 +93,9 @@ def main() -> int:
                     help="cases where both times are below this are not judged (timer noise, default 20 ms)")
     ap.add_argument("--baseline-slack-ms", type=float, default=baseline_mod.DEFAULT_MIN_DELTA_S * 1e3,
                     help="a regression must also exceed the baseline by this absolute amount (default 10 ms)")
+    ap.add_argument("--tool-max-elements", nargs="*", default=[], metavar="TOOL=N",
+                    help="skip cases with more than N elements for TOOL (e.g. julia-mtk=300: the MTK model "
+                         "build of rc-ladder-1000 needs more memory than a 7 GB runner has)")
     ap.add_argument("--out", type=Path, default=HERE / "results")
     args = ap.parse_args()
 
@@ -119,10 +122,17 @@ def main() -> int:
     if not cases:
         print("no case selected", file=sys.stderr)
         return 2
+    # Adapters run tools with the case work directory as cwd, so every path must be absolute.
+    args.out = args.out.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     work = args.out / "work"
     if work.exists():
         shutil.rmtree(work)
+
+    max_elements = {}
+    for item in args.tool_max_elements:
+        tool, _, n = item.partition("=")
+        max_elements[tool] = int(n)
 
     versions = {}
     rows, failed = [], []
@@ -132,6 +142,9 @@ def main() -> int:
         results: dict[str, ToolResult] = {}
         case_opts = dataclasses.replace(opts, timeout=args.heavy_timeout, repeat=1) if case.heavy else opts
         for name in wanted:
+            if name in max_elements and case.size > max_elements[name]:
+                print(f"  {name:13s} skipped ({case.size} elements > --tool-max-elements {max_elements[name]})")
+                continue
             wd = work / case.id / name
             wd.mkdir(parents=True, exist_ok=True)
             mod = TOOLS[name]
@@ -146,6 +159,10 @@ def main() -> int:
             results[name] = r
             t = r.timings.get("total_wall_s")
             print(f"  {name:13s} {'ERROR ' + r.error.splitlines()[0][:120] if r.error else f'{t:.3f} s'}")
+            if r.error:
+                tail = [ln for ln in r.error.splitlines()[1:] if ln.strip()][-3:]
+                for ln in tail:
+                    print(f"  {'':13s}   {ln[:200]}")
         analytic = references.analytic(case)
         errors = compare.evaluate(case, results, analytic)
         row = {
