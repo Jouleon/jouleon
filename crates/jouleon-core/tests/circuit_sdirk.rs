@@ -70,8 +70,10 @@ fn step_source_is_not_smoothed_over() {
 /// energy is periodic), so P_R = C·v_max·(1 − e^(−1/2))/T = v_max·(1 − e^(−1/2))/R = 0.244918 mW
 /// for R = 1 kΩ. Pulse edges are not breakpoints and must keep the trapezoidal rule (with SDIRK4
 /// steps P_R was 3.2 % low and v_max 8e-3 low, independent review of #262). Tolerance 1e-3
-/// relative: the trapezoidal rule at rel_tol 1e-6 locates the pulse edges between points
-/// (measured on main before #262: P_R 2.6e-5 relative low).
+/// relative: the trapezoidal points are accurate (v_max measured 5.2e-5 low), but P_R comes
+/// from the quadrature of R·i² with i linear between the points, whose chords lie above the
+/// convex exponential charging and discharging currents, and an edge falls inside a step;
+/// measured 4.8e-4 low at rel_tol 1e-6 (the same on main before #262: no SDIRK4 step here).
 #[test]
 fn pulse_driven_rc_reaches_its_closed_form_steady_state() {
     let tau = 1e-3;
@@ -107,8 +109,10 @@ fn pulse_driven_rc_reaches_its_closed_form_steady_state() {
 /// P_R = V̂²·R/(2·(R² + (ωL)²)). A circuit without switches and with a smooth source takes its
 /// error-controlled steps with SDIRK4, a few per period at rel_tol 1e-4; the loss integral then
 /// uses the cubic output and Gauss quadrature. With the linear quadrature P_R was 1.4 % low
-/// (≈ (ωh)²/6, independent review of #262). Tolerance on P_R 10 × rel_tol (P ∝ I², twice the
-/// relative amplitude error; measured 3.9 × rel_tol, 17 steps per period). The power-balance
+/// (≈ (ωh)²/6, independent review of #262). Tolerance on P_R 10 × rel_tol: the accepted points
+/// are within 0.05 × rel_tol of the closed form, and the error of P_R comes from the cubic
+/// interpolation between them (error ≈ (ωh)⁴/43 with 17 steps per period, ωh = 0.37); measured
+/// 3.9 × rel_tol low (6.5 × at rel_tol 1e-6, 10.1 × at 1e-8). The power-balance
 /// residual checks how well the interpolated waveforms satisfy L·di/dt = v − R·i between the
 /// points, i.e. the derivative of the cubic, one order lower than its values: measured
 /// 14.5 / 20 / 29 × rel_tol at rel_tol 1e-4 / 1e-6 / 1e-8 (the trapezoidal rule before #262:

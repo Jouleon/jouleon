@@ -595,3 +595,70 @@ fn validation_of_transformer_groups() {
     );
     assert!(bad(&core), "zero A_e");
 }
+
+/// Core loss of a sinusoidal magnetizing flux over the long steps of the adaptive engine
+/// (SDIRK4 in a circuit without switches, #262). Primary (R = 0) on v = V̂·sin ωt, secondary
+/// open through 1e12 Ω (n·V̂/1e12 Ω = 5e-12 A), initial current i(0) = −Î: the magnetizing
+/// current is the steady sine i_m = −Î·cos ωt with Î = V̂/(ω·(L_m + L_σ1)) from the start, so
+/// B̂ = L_m·Î/(N_1·A_e), and for a sinusoidal flux the iGSE equals the Steinmetz equation
+/// P = k·f^α·B̂^β·V_e (Venkatachalam et al., COMPEL 2002: k_i is defined so that the iGSE
+/// reduces to it for a sine). h_max = T/3.3 leaves the step to the error control (10 to 51
+/// steps per period here). Tolerances: B̂ within 5·rel_tol (an amplitude error of the
+/// solution and its interpolation, both of the order of rel_tol; measured at most 2.2·rel_tol);
+/// P within β·5·rel_tol, because a relative amplitude error ε changes P by β·ε to first order
+/// (P ∝ |dB/dt|^α·ΔB^(β−α)); measured at most 7.9·rel_tol. Before #262 (trapezoidal steps,
+/// flux linear between the points) the error of P was 17 to 232·rel_tol over this range.
+#[test]
+fn sine_driven_core_loss_matches_closed_form() {
+    let (v_hat, f, l_m, l_s1, n1, a_e, v_e) = (10.0, 10e3, 1e-3, 10e-6, 10.0, 50e-6, 5e-6);
+    let st = SteinmetzParams {
+        k: 3.0,
+        alpha: 1.5,
+        beta: 2.5,
+    };
+    let w = TAU * f;
+    let i_hat = v_hat / (w * (l_m + l_s1));
+    let b_hat = l_m * i_hat / (n1 * a_e);
+    let p_expected = st.k * f.powf(st.alpha) * b_hat.powf(st.beta) * v_e;
+    let mut c = Circuit::new();
+    let (p, sa, sb) = (c.add_node("p"), c.add_node("sa"), c.add_node("sb"));
+    let mut w1 = winding(p, G, n1, 0.0, l_s1);
+    w1.i0 = -i_hat;
+    c.voltage_source(
+        "V1",
+        p,
+        G,
+        Waveform::Sine {
+            offset: 0.0,
+            amplitude: v_hat,
+            f,
+            phase: 0.0,
+        },
+    )
+    .transformer(
+        "T1",
+        l_m,
+        &[w1, winding(sa, sb, 5.0, 0.1, 1e-6)],
+        Some(TransformerCore {
+            steinmetz: st,
+            a_e,
+            v_e,
+        }),
+    )
+    .resistor("Rbig", sa, sb, 1e12);
+    let t = 1.0 / f;
+    for rel_tol in [1e-3, 1e-4, 1e-5, 1e-6] {
+        let mut opts = SwitchingOptions::new(2.0 * t, t / 3.3);
+        opts.rel_tol = rel_tol;
+        let res = c.switching_transient(&opts, None).unwrap();
+        assert!(res.steps_sdirk > 0 && res.smooth_sources);
+        let tl = transformer_losses(&c, &res, (t, 2.0 * t)).unwrap();
+        assert_close(tl[0].b_peak.unwrap(), b_hat, 5.0 * rel_tol, 0.0);
+        assert_close(
+            tl[0].p_core.unwrap(),
+            p_expected,
+            st.beta * 5.0 * rel_tol,
+            0.0,
+        );
+    }
+}

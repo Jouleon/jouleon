@@ -301,6 +301,12 @@ most cases anyway (see the step counts above).
   and the stored energies from the same cubic: P_R 3.9 × rel_tol, power-balance residual
   14.5 × rel_tol of the source power (it checks the derivative of the cubic, one order lower;
   `sine_driven_rl_losses_over_sdirk_steps`). The trapezoidal rule had 2.9e-3 low P_R there.
+- *Core loss over long steps* (second review). The transformer iGSE took the flux piecewise linear
+  on the accepted points; with SDIRK4 steps B̂ and P lose about (ωh)²/8. Each step is now sampled at
+  `CORE_LOSS_SUBSAMPLES` = 32 sub-intervals of the cubic. Sine-driven transformer against
+  P = k·f^α·B̂^β·V_e (`tests/circuit_transformer.rs`, `sine_driven_core_loss_matches_closed_form`),
+  error of P in units of rel_tol at 1e-3 … 1e-8: 4.3, 3.5, 3.0, 7.9, 8.1, 22 (trapezoidal steps
+  before #262: 17, 28, 159, 232, 644, 3696; without sub-sampling: 26 … 10 750).
 
 **Not chosen:** variable-order BDF (DASSL): multistep, needs a restart at every event and orders
 3–5 are not A-stable (they damp a lightly damped LC); Radau IIA: three coupled stages, a system
@@ -355,27 +361,46 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
 - The transformer reaches the kernel through the SPICE import (see above): timings of `flyback` and
   `transformer-4w` include nothing but the simulate command, but the netlist the kernel sees is the
   importer's reading of the K-coupled inductors (k = 1 form with explicit leakage).
-- The Julia/MTK translators for diode, IGBT, transformer and the phase/dead-time gates were written
-  **without a Julia installation and are untested** (the generated scripts were only checked to be
-  well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
-  detection, and the transformer relies on structural simplification solving the linear system for the
-  winding current derivatives; expect to adjust them on the first run with MTK 10 (K5). The adapter was reviewed against the current MTK 10 API (`System`, `mtkcompile`, `unknowns`, `t_nounits`, `@mtkmodel`/`@extend`, `extend` + `@unpack` as in the MTK standard library, `ODEProblem(sys, [], tspan; jac, sparse)`) and selects the MTK 8/9/10 names at run time; no change was needed, but it is still unrun.
-- **First GitHub run with ModelingToolkit 10.32.1 (2026-12-07, PR #263):** Julia and MTK 10 install and
-  precompile (about 15 min), but every `julia-mtk` case stops in the generated `case.jl` (the
-  adapter does not yet match the MTK 10 API); `rc-ladder-1000` exhausted the 7 GB runner during the
-  MTK model build, so the workflow skips `julia-mtk` above 300 elements (`--tool-max-elements`).
-  Follow-up: #264. The comparison therefore rests on ngspice and OpenModelica for now.
-- **#264, cause from the job log** (the artifact is not reachable from the Claude sandbox, the job
-  log is: `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`): every case stopped at the line
-  `string(sol.retcode) == "Success" || error(...)`, i.e. the model build, simplification and
-  `ODEProblem` passed and the solve returned without success (the log tail did not show the
-  retcode). Most likely cause: the OnePort's `v(t) = 0.0`, `i(t) = 0.0` (and the winding's
-  `vm(t) = 0.0`) were meant as start guesses, but MTK 9/10 make a default of an unknown an equation
-  of the initialization system: with a capacitor at v0 = 40 V (`vc ~ v`, `vc = 40`, `v = 0`) it is
-  overdetermined, so the initialization fails before the first step. The components now give these values as `guess` metadata for MTK ≥ 9
-  ([`julia/oneport_guess.jl`](julia/oneport_guess.jl)) and keep the defaults for MTK 8
-  ([`julia/oneport_mtk8.jl`](julia/oneport_mtk8.jl)). The run log now shows the first lines of a
-  Julia `ERROR:` (the cause) and not only the end of the stack trace.
+- **Julia/ModelingToolkit 10 on GitHub (#264).** The first run with MTK 10.32.1 (2026-12-07, PR #263)
+  stopped every `julia-mtk` case at `string(sol.retcode) == "Success" || error(...)`: the model build,
+  simplification and `ODEProblem` passed, the solve did not. Cause: the OnePort's `v(t) = 0.0`,
+  `i(t) = 0.0` (and the winding's `vm(t) = 0.0`) were meant as start guesses, but MTK 9/10 make a
+  default of an unknown an equation of the initialization system; with a capacitor at v0 = 40 V
+  (`vc ~ v`, `vc = 40`, `v = 0`) it is overdetermined. The components now give these values as
+  `guess` metadata for MTK ≥ 9 ([`julia/oneport_guess.jl`](julia/oneport_guess.jl)) and keep the
+  defaults for MTK 8 ([`julia/oneport_mtk8.jl`](julia/oneport_mtk8.jl)); the run log shows the first
+  lines of a Julia `ERROR:` (the cause), not only the end of the stack trace. Result of the next
+  GitHub run (run 47773121417, `ubuntu-latest`, 7.8 GB; error = max relative deviation from the
+  reference; case tolerance 1e-3, 1e-2 for `transformer-4w` and the converters):
+
+  | case (elements) | `julia-mtk` | error | wall time |
+  |---|---|---|---|
+  | `cauer-thermal` (10) | ok | 2.2e-12 | 43 s |
+  | `rc-step` (3) | ok | 3.4e-15 | 33 s |
+  | `rlc-ringdown` (3) | ok | 4.9e-14 | 37 s |
+  | `rc-ladder-10` (21) | ok | 6.3e-10 | 57 s |
+  | `rc-ladder-100` (201) | ok | 2.3e-9 | 319 s |
+  | `transformer-4w` (8) | ok | 2.6e-5 | 48 s |
+  | `rc-ladder-1000` (2001) | skipped (> 300 elements) | – | – |
+  | `sync-buck` (6), `diode-buck` (6), `flyback` (9), `igbt-half-bridge` (14) | `solve failed: Unstable` | – | – |
+
+  (Wall time includes package load and JIT compilation, about 30 s; the job took 28.5 min, of which
+  11.5 min install and precompile, under the 30-min budget.)
+  *Why the four converters fail, and why they stay listed here:* the translator models switches,
+  diodes and IGBTs as `ifelse` characteristics (r_on 0.01 to 0.03 Ω against r_off 10⁶ Ω) driven by
+  the registered gate function, without event detection. `Unstable` is the return code of the
+  solver's default `unstable_check`: the state became non-finite (not a step-size limit). Most likely
+  cause: at each edge the conductance jumps by eight orders of magnitude inside a Rosenbrock step,
+  whose linearisation (Jacobian from the other side of the edge) then diverges; the log shows only the
+  return code. Ngspice and OpenModelica handle the same edges with
+  breakpoints and events, and Jouleon with its event location, so these cases still have two
+  independent tools. A working MTK translation needs the switch state as a discrete variable changed
+  by callbacks at the PWM edges and diode zero crossings (MTK `discrete_events` /
+  `continuous_events`), i.e. a new set of switched components: follow-up issue (see the PR of #264).
+  *Memory and the element limit:* `rc-ladder-100` (201 elements) raised the runner from 1.9 GB to
+  5.8 GB of 7.8 GB during the MTK model build and code generation (memory line per minute in the job
+  log), so about 4 GB for 201 elements; `rc-ladder-1000` (2001 elements) exhausted the runner in the
+  first run. The workflow therefore keeps `--tool-max-elements julia-mtk=300`.
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the

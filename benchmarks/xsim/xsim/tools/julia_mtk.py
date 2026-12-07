@@ -6,9 +6,10 @@ The adapter writes one Julia script per case that builds the circuit from the co
 at reltol = rel_tol, abstol = abs_tol, dtmax = dt_max, output on the case grid and `tstops` at
 every switching edge. Diode and IGBT are the piecewise linear `ifelse` characteristics of the kernel,
 a transformer is a group of `Winding` components whose mutual voltages are tied by equations
-(inductance matrix of the kernel's T model). The diode, IGBT and transformer translations were written
-without a Julia installation and are UNTESTED. Circuits with more than 50 states use a sparse Jacobian, as an MTK user
-would for a large network.
+(inductance matrix of the kernel's T model). Circuits with more than 50 states use a sparse Jacobian,
+as an MTK user would for a large network. Measured with MTK 10 on GitHub (README, "Known limits", #264):
+R/L/C, thermal ladders and the transformer match the references; the switched cases (PWM switch,
+diode, IGBT as `ifelse` without events) stop with `Unstable` and need event-driven components.
 
 The script reports its own timings: package load, model build + simplify, problem setup (code
 generation), the first solve (JIT compilation included) and the median of warm solves.

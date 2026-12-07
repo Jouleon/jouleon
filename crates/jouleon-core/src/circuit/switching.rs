@@ -631,7 +631,7 @@ impl SwitchingResult {
             if s1 <= s0 || !keep(k) {
                 continue;
             }
-            if self.steps_sdirk > 0 && self.smooth_sources {
+            if self.cubic_between_points() {
                 let (mid, half) = (0.5 * (s0 + s1), 0.5 * (s1 - s0));
                 for (x, wg) in GAUSS3 {
                     let s = mid + half * x;
@@ -652,11 +652,19 @@ impl SwitchingResult {
         sum
     }
 
+    /// True for a run with SDIRK4 steps and smooth sources ([`Self::steps_sdirk`] > 0 and
+    /// [`Self::smooth_sources`]): the waveforms between the accepted points follow the local
+    /// cubic of [`Self::interpolate`], and the post-processing (loss quadrature, window ends,
+    /// core-loss flux) uses it instead of the linear interpolation.
+    pub(crate) fn cubic_between_points(&self) -> bool {
+        self.steps_sdirk > 0 && self.smooth_sources
+    }
+
     /// Value of waveform `y` at a window end `t` (s) consistent with [`Self::integrate`]: the
     /// cubic of [`Self::interpolate`] in a run with SDIRK4 steps, else linear
     /// ([`Self::value_at`]). Used for the stored energies of the power balance.
     pub(crate) fn value_for_balance(&self, y: &[f64], t: f64) -> f64 {
-        if self.steps_sdirk > 0 && self.smooth_sources {
+        if self.cubic_between_points() {
             self.interpolate(y, t)
         } else {
             self.value_at(y, t)

@@ -87,7 +87,7 @@ pub use switching::{
 };
 pub use transformer::{
     transformer_losses, TransformerCore, TransformerLosses, TransformerWinding,
-    TransformerWindingLoss, MAX_WINDINGS,
+    TransformerWindingLoss, CORE_LOSS_SUBSAMPLES, MAX_WINDINGS,
 };
 pub use waveform::Waveform;
 
