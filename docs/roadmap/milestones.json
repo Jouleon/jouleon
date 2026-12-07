@@ -166,6 +166,13 @@
       ]
     },
     {
+      "title": "v2.6.0 – Plot für Simulationsergebnisse",
+      "due_on": null,
+      "state": "open",
+      "description": "Umgesetzt 07.12.2026 (Wunsch von Lukas, PR #271): Plot-Reiter mit Daten aus Projekt, Schaltplan-Editor und 2D-Feld-Transient, berechneten Signalen aus Ausdrücken, Cursor A/B mit Delta und Statistik, Notizen, Export CSV/PNG. Release Notes: docs/releases/v2.6.0.md.",
+      "issues": []
+    },
+    {
       "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",
