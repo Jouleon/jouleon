@@ -2,7 +2,10 @@
   "mcpServers": {
     "jouleon": {
       "type": "http",
-      "url": "http://127.0.0.1:${JOULEON_MCP_PORT:-8765}/mcp"
+      "url": "http://127.0.0.1:${JOULEON_MCP_PORT:-8765}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${JOULEON_MCP_TOKEN}"
+      }
     }
   }
 }

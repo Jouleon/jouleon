@@ -551,10 +551,19 @@ enum Command {
         /// TCP port for `--http` (0 picks a free port).
         #[arg(long, default_value_t = jouleon_mcp::http::DEFAULT_PORT, requires = "http")]
         port: u16,
-        /// IP address to bind for `--http`. Anything other than loopback exposes the server,
-        /// which has no authentication, to the network.
+        /// IP address to bind for `--http`. Anything other than loopback exposes the server to
+        /// the network (still behind the token).
         #[arg(long, default_value = "127.0.0.1", requires = "http")]
         bind: IpAddr,
+        /// Bearer token for `--http`: clients must send `Authorization: Bearer <token>`
+        /// (16 to 256 visible ASCII characters). Default: the environment variable
+        /// JOULEON_MCP_TOKEN, else a new random token printed to stderr at start.
+        #[arg(long, requires = "http", conflicts_with = "no_token")]
+        token: Option<String>,
+        /// Serve `--http` without a token (any local process can call the tools). Only with a
+        /// loopback `--bind`.
+        #[arg(long, requires = "http")]
+        no_token: bool,
         /// Directory whose `*.jouleon` files are offered read-only as MCP resources
         /// `jouleon://project/{name}` and `jouleon://project/{name}/result`.
         #[arg(long)]
@@ -654,16 +663,66 @@ fn mcp_server(project_dir: Option<&Path>) -> Result<jouleon_mcp::JouleonServer, 
     }
 }
 
+/// Environment variable with the bearer token of `jouleon mcp --http`.
+const MCP_TOKEN_ENV: &str = "JOULEON_MCP_TOKEN";
+
+/// The bearer token of `jouleon mcp --http` (#214): `--token`, else [`MCP_TOKEN_ENV`], else a
+/// new random token, which is printed to stderr; `None` with `--no-token`.
+///
+/// # Errors
+///
+/// A usage message for an invalid token or `--no-token` with a non-loopback bind.
+fn mcp_token(
+    token: Option<String>,
+    no_token: bool,
+    bind: IpAddr,
+) -> Result<Option<String>, String> {
+    if no_token {
+        if !bind.is_loopback() {
+            return Err(format!(
+                "--no-token is only allowed with a loopback --bind, not {bind}"
+            ));
+        }
+        eprintln!(
+            "warning: the MCP server runs without a token; any local process can call its tools."
+        );
+        return Ok(None);
+    }
+    let given = token.or_else(|| {
+        std::env::var(MCP_TOKEN_ENV)
+            .ok()
+            .filter(|t| !t.trim().is_empty())
+    });
+    if let Some(t) = given {
+        jouleon_mcp::validate_token(&t)?;
+        return Ok(Some(t));
+    }
+    let t = jouleon_mcp::generate_token().map_err(|e| format!("cannot create a token: {e}"))?;
+    eprintln!("MCP token (clients send \"Authorization: Bearer <token>\"): {t}");
+    eprintln!(
+        "  claude mcp add --transport http jouleon http://<address>/mcp --header \
+         \"Authorization: Bearer {t}\""
+    );
+    eprintln!("  Set {MCP_TOKEN_ENV} or --token to keep the same token across restarts.");
+    Ok(Some(t))
+}
+
 /// Starts the MCP server over Streamable HTTP; warns on stderr for a non-loopback bind.
-fn mcp_http(server: jouleon_mcp::JouleonServer, bind: IpAddr, port: u16) -> std::io::Result<()> {
+fn mcp_http(
+    server: jouleon_mcp::JouleonServer,
+    bind: IpAddr,
+    port: u16,
+    token: Option<String>,
+) -> std::io::Result<()> {
     if !bind.is_loopback() {
         eprintln!(
             "warning: binding the MCP server to {bind}, which is not a loopback address. \
-             The server has no authentication; anyone who can reach this address can call \
-             its tools. Use --bind 127.0.0.1 unless remote access is intended."
+             Anyone who can reach this address and knows the token can call its tools, and \
+             the token travels unencrypted (plain HTTP). Use --bind 127.0.0.1 unless remote \
+             access is intended."
         );
     }
-    jouleon_mcp::serve_http_with(server, SocketAddr::new(bind, port))
+    jouleon_mcp::serve_http_auth(server, SocketAddr::new(bind, port), token)
 }
 
 /// Runs `jouleon check` and returns the process exit code (0 ok, 1 check failure, 2 usage error).
@@ -885,6 +944,15 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             }
             for w in op.model_warnings()? {
                 println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
+            }
+            if let Some(t_j_max) = s.t_j_max {
+                for t_j in [r.t_j_high_side, r.t_j_low_side] {
+                    if let Some(w) =
+                        jouleon_core::losses::junction_temperature_warning(t_j, t_j_max)?
+                    {
+                        println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
+                    }
+                }
             }
         }
         Command::Boost {
@@ -1143,6 +1211,8 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             http,
             port,
             bind,
+            token,
+            no_token,
             project_dir,
         } => {
             let server = match mcp_server(project_dir.as_deref()) {
@@ -1153,7 +1223,14 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 }
             };
             if http {
-                mcp_http(server, bind, port)?
+                let token = match mcp_token(token, no_token, bind) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        return Ok(ExitCode::from(2));
+                    }
+                };
+                mcp_http(server, bind, port, token)?
             } else {
                 server.run_stdio()?
             }

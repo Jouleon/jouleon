@@ -55,13 +55,15 @@ Start the server once in a terminal (it keeps running and serves several clients
 Claude Code at the HTTP config instead of `.mcp.json`:
 
 ```bash
+export JOULEON_MCP_TOKEN=$(openssl rand -hex 32)
 jouleon mcp --http --project-dir "$PWD/projects"            # http://127.0.0.1:8765/mcp
-claude --strict-mcp-config --mcp-config .mcp.http.json
+claude --strict-mcp-config --mcp-config .mcp.http.json      # same shell: sends the token
 ```
 
 `JOULEON_MCP_PORT` changes the port in `.mcp.http.json` (start the server with the same
-`--port`). The server binds `127.0.0.1` and has no authentication; do not use `--bind 0.0.0.0`
-on a shared network. Details: [crates/jouleon-mcp/README.md](../../crates/jouleon-mcp/README.md).
+`--port`). The server binds `127.0.0.1` and refuses requests without the bearer token from
+`JOULEON_MCP_TOKEN` (`.mcp.http.json` sends it as `Authorization` header); do not use
+`--bind 0.0.0.0` on a shared network. Details: [crates/jouleon-mcp/README.md](../../crates/jouleon-mcp/README.md).
 
 ## What Claude sees
 
