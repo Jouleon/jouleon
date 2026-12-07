@@ -25,6 +25,18 @@ def _num(x):
     return None if x is None or not math.isfinite(x) else float(f"{x:.9g}")
 
 
+def _clean(x):
+    """Recursively replace non-finite floats by None (JSON null), e.g. the error against a
+    consensus that does not exist when only one tool runs."""
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {k: _clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_clean(v) for v in x]
+    return x
+
+
 def build(env: dict, rows: list, tools: list, curves: dict) -> str:
     """`curves[case_id] = {"t": [...], "probes": {probe: {"expected": [...], "kind": str,
     "tools": {tool: [...]}}}}`."""
@@ -65,7 +77,7 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
         + " · ".join(f"{html.escape(LABELS.get(k, k))} {html.escape(str(v))}" for k, v in env["versions"].items())
         + f" · rel_tol {env['rel_tol']}, abs_tol {env['abs_tol']}, median of {env['repeat']} runs"
     )
-    payload = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("</", "<\\/")
+    payload = json.dumps(_clean(data), ensure_ascii=False, allow_nan=False).replace("</", "<\\/")
     return TEMPLATE.replace("__HEAD__", head).replace("__DATA__", payload)
 
 
