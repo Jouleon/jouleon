@@ -182,6 +182,8 @@ jobs:
         run: flutter build apk --release --target-platform android-arm64
       - run: scripts/package/check-android.sh app/build/app/outputs/flutter-apk/app-release.apk arm64-v8a
 
+  # Also builds and tests the web demo (v2.5.0). The job name stays as it was, since it may be
+  # a required status check.
   wasm:
     name: WASM build check (wasm32-unknown-unknown)
     runs-on: ubuntu-latest
@@ -191,9 +193,44 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
+      # Caches ~/.cargo/bin too, so the tools of scripts/web/setup.sh are installed once.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       # AGENTS.md rule 3: the core (and the parts library it ships with) stays portable to WASM.
-      - run: cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library
+      # The bridge crate builds for the web demo (v2.5.0) without llama.cpp and the MCP server.
+      - run: cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      # Pinned nightly (threaded WASM needs -Z build-std), wasm-pack, wasm-bindgen-cli, frb
+      # codegen, Playwright with Chromium and Firefox.
+      - name: Web toolchain
+        run: |
+          PW_DIR="$RUNNER_TEMP/playwright" scripts/web/setup.sh --browser
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+      - name: Build the web demo
+        run: scripts/web/build.sh
+      # Self test (example projects = native build to 4 significant digits, 20-point sweep < 5 s),
+      # UI calculate/sweep/PDF download, cross-origin isolation, no foreign request.
+      - name: Browser test (Chromium, Firefox)
+        env:
+          JOULEON_WEB_BROWSERS: chromium firefox
+        run: scripts/web/test.sh app/build/web-test
+      # As on GitHub Pages: no COOP/COEP headers, coi-serviceworker.js isolates the page.
+      - name: Browser test without isolation headers (Chromium)
+        env:
+          JOULEON_WEB_PAGES: "1"
+          JOULEON_WEB_PORT: "8138"
+        run: scripts/web/test.sh app/build/web-test-pages
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-test
+          path: |
+            app/build/web-test
+            app/build/web-test-pages
+          if-no-files-found: ignore
 
   msrv:
     name: MSRV (Rust 1.88, whole workspace)

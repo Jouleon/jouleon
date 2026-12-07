@@ -1056,7 +1056,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ai"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-core",
  "jouleon-fem2d",
@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-cli"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "clap",
  "jouleon-ai",
@@ -1081,7 +1081,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-core"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "proptest",
  "serde",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-fem2d"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-core",
  "num-complex",
@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ffi"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "flutter_rust_bridge",
  "jouleon-ai",
@@ -1117,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-io"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-ai",
  "jouleon-core",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-library"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-core",
  "pdf-extract",
@@ -1139,7 +1139,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-llm"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-ai",
  "llama-cpp-2",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-mcp"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -1168,7 +1168,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-py"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "jouleon-ai",
  "pyo3",

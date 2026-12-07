@@ -160,7 +160,7 @@
       "title": "v2.5.0 – Web-Demo (optional)",
       "due_on": null,
       "state": "open",
-      "description": "Optional, kein Termin, Start nur auf Wunsch von Lukas: jouleon-core als WASM, Flutter Web, Demo im Browser (Modus 1, Ergebnisse). Aus v2.0.0 abgetrennt (01.12.2026), am 02.12.2026 von v2.3.0 auf v2.4.0 und am 06.12.2026 auf v2.5.0 verschoben; Abnahmekriterien in docs/roadmap/on-hold.md.",
+      "description": "Umgesetzt 07.12.2026 (Start durch Lukas): jouleon-ffi als threaded WebAssembly, Flutter Web mit Projektseite, Ergebnissen, Sweep und PDF-Download, Browser-Test in CI, Veröffentlichung auf GitHub Pages aus dem Release-Lauf. Doku: docs/web-demo.md. Ursprünglich aus v2.0.0 abgetrennt (01.12.2026).",
       "issues": [
         208
       ]
