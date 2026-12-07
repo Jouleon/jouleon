@@ -20,6 +20,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
+from xsim import baseline  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
 from xsim import references  # noqa: E402
 from xsim.tools import Options, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
@@ -219,6 +220,54 @@ class CaseFiles(unittest.TestCase):
         p.write_text(json.dumps(raw))
         with self.assertRaises(ValueError):
             case_mod.load(p)
+
+
+def _row(cid, t, error=None):
+    return {"id": cid, "tools": {"jouleon": {"error": error, "timings": {} if t is None else {"total_wall_s": t}}}}
+
+
+class BaselineTests(unittest.TestCase):
+    """Synthetic results stand in for a slowed-down kernel: no simulator, no delay injected into product code."""
+
+    base = {"cases": [_row("a", 1.0), _row("b", 0.005), _row("c", 2.0), _row("d", 0.5), _row("e", 1.0)]}
+
+    def status(self, rows, **kw):
+        return {e["id"]: e["status"] for e in baseline.compare(self.base, rows, **kw)}
+
+    def test_slowdown_is_detected(self):
+        st = self.status([_row("a", 1.6)])
+        self.assertEqual(st["a"], "regression")
+        self.assertEqual(len(baseline.failures(baseline.compare(self.base, [_row("a", 1.6)]), 1.5)), 1)
+
+    def test_within_factor_is_ok(self):
+        self.assertEqual(self.status([_row("a", 1.4)])["a"], "ok")
+        self.assertEqual(self.status([_row("a", 1.4)], factor=1.3)["a"], "regression")
+
+    def test_improvement_is_reported_not_failed(self):
+        ents = baseline.compare(self.base, [_row("c", 0.5)])
+        self.assertEqual(ents[0]["status"], "improvement")
+        self.assertEqual(baseline.failures(ents, 1.5), [])
+
+    def test_short_runs_are_noise(self):
+        # 5 ms -> 15 ms is 3x but both are below the 20 ms floor
+        self.assertEqual(self.status([_row("b", 0.015)])["b"], "noise")
+        # 5 ms -> 100 ms is a real slowdown
+        self.assertEqual(self.status([_row("b", 0.100)])["b"], "regression")
+
+    def test_absolute_slack(self):
+        base = {"cases": [_row("x", 0.021)]}
+        # 21 ms -> 40 ms: 1.9x and 19 ms more, above the 10 ms slack -> regression; with 50 ms slack -> ok
+        self.assertEqual(baseline.compare(base, [_row("x", 0.040)])[0]["status"], "regression")
+        self.assertEqual(baseline.compare(base, [_row("x", 0.040)], min_delta_s=0.05)[0]["status"], "ok")
+
+    def test_missing_and_failed_cases_are_skipped(self):
+        st = self.status([_row("new", 1.0), _row("d", None, error="boom"), _row("e", None)])
+        self.assertEqual(st, {"new": "skipped", "d": "skipped", "e": "skipped"})
+
+    def test_table_names_the_regression(self):
+        ents = baseline.compare(self.base, [_row("a", 3.0)])
+        self.assertIn("REGRESSION", baseline.table(ents, 1.5))
+        self.assertIn("3.00x", baseline.table(ents, 1.5))
 
 
 if __name__ == "__main__":

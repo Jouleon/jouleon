@@ -102,6 +102,33 @@ case's analytic reference instead of a constant (rc-ladder). The full curves (ex
 `run.py` exits with 1 if the Jouleon kernel errors, misses a case tolerance (analytic cases
 1e-3, converter consensus 1e-2) or fails an explicit `check`. Failures of the other tools are reported but do not fail the run.
 
+### 7. Performance baseline (regression gate)
+
+`run.py --baseline <results.json>` compares the Jouleon wall time (`total_wall_s`) of every case with a
+stored `results.json` and fails the run (exit 1, table in the console and in `report.md`) when a case is
+more than `--baseline-factor` (default 1.5) slower. Improvements, new cases and cases that errored on either
+side are only listed. Wall times of short runs are dominated by process start and timer noise, so a case is a
+regression only if it is above the factor **and** more than `--baseline-slack-ms` (default 10 ms) slower, and
+cases where both times are below `--baseline-floor-ms` (default 20 ms) are not judged (status `noise`). Only
+meaningful for results from the same machine class: the committed baseline is for the GitHub runner,
+`baselines/ubuntu-latest.json`, so locally compare against a baseline you recorded yourself:
+
+```bash
+python3 benchmarks/xsim/run.py --tools jouleon --repeat 5 --out /tmp/before     # on the old code
+python3 benchmarks/xsim/run.py --tools jouleon --repeat 5 --baseline /tmp/before/results.json
+```
+
+The detection is unit-tested with synthetic results (`tests/test_xsim.py`, `BaselineTests`); no delay hook
+exists in the product code. The workflow passes the baseline automatically if the file is committed and
+skips the gate otherwise.
+
+**Refreshing `baselines/ubuntu-latest.json`.** Only on purpose, never to silence a regression: start the
+workflow (Run workflow or label `ci:xsim`), download artifact `xsim-results`, copy its `results.json` to
+`benchmarks/xsim/baselines/ubuntu-latest.json` and commit it on its own with the reason in the message
+(for example "kernel got faster in K1" or "runner image changed"). Keep only the Jouleon rows if the file is
+large (the gate reads `cases[].tools.jouleon` only). The file must come from a GitHub run, not from a
+developer machine.
+
 Heavy cases (`rc-ladder-10000`) run only when named (`--cases rc-ladder-10000`) or with `--heavy`, with
 `--heavy-timeout` (default 900 s) per tool command and one repetition. The process group of a tool that
 exceeds the limit is killed and the tool is reported as `timeout after … s`; a Jouleon failure of a heavy case
@@ -158,7 +185,11 @@ Environment variables: `JOULEON_BIN` (CLI binary, default `target/release/jouleo
 CI: workflow **Cross-simulator benchmark** (`.github/workflows/xsim.yml`), Linux only, started by
 hand (Run workflow, optional case list and repeat count) or by the PR label `ci:xsim`. It never
 runs on push or on normal PR events, so it costs nothing unless started. The report lands in the
-job summary and as artifact `xsim-results`.
+job summary and as artifact `xsim-results`. If `benchmarks/xsim/baselines/ubuntu-latest.json` exists it is
+used as `--baseline` (performance gate, section 7). Julia is best effort: if it or the ModelingToolkit
+packages do not install, `julia-mtk` is skipped or its cases are listed under *Errors*; only Jouleon failures
+(and performance regressions) fail the job. Start the workflow by hand once per release before the tag
+([docs/releasing.md](../../docs/releasing.md)).
 
 ## Known limits
 
@@ -178,7 +209,7 @@ job summary and as artifact `xsim-results`.
   **without a Julia installation and are untested** (the generated scripts were only checked to be
   well-formed text). The diode and IGBT are `ifelse` characteristics that MTK evaluates without event
   detection, and the transformer relies on structural simplification solving the linear system for the
-  winding current derivatives; expect to adjust them on the first run with MTK 10 (task K5).
+  winding current derivatives; expect to adjust them on the first run with MTK 10 (K5). The adapter was reviewed against the current MTK 10 API (`System`, `mtkcompile`, `unknowns`, `t_nounits`, `@mtkmodel`/`@extend`, `extend` + `@unpack` as in the MTK standard library, `ODEProblem(sys, [], tspan; jac, sparse)`) and selects the MTK 8/9/10 names at run time; no change was needed, but it is still unrun.
 - Julia 1.9 (the newest Julia on conda-forge, used in the Claude cloud sandbox) resolves only
   ModelingToolkit 8.76. With it the `sync-buck` DAE (switch current as algebraic unknown) stalls at
   t = 6 µs (Rodas5P, Rodas4, FBDF all hit maxiters), and `rc-ladder-1000` does not finish the
@@ -189,7 +220,7 @@ job summary and as artifact `xsim-results`.
 
 1. Templates of `periodic_steady_state` (mode 3) against ngspice long runs.
 2. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
-3. **Larger scaling** (N = 10 000) once the kernel has a sparse LU and takes 20 001 elements; track the run
-   time per release in `results.json` to catch performance regressions (K5).
+3. **Larger scaling** (N = 10 000) once the kernel has a sparse LU and takes 20 001 elements; the baseline gate (section 7)
+   catches performance regressions.
 4. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
    a separate family.
