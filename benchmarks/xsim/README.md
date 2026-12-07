@@ -5,7 +5,7 @@ tool `transient_simulate`) with established command-line simulators on Linux:
 
 | Tool | Version tested | How it runs | Solver used |
 |---|---|---|---|
-| Jouleon | workspace build | `jouleon transient input.json` | MNA, trapezoidal/BDF2, LTE step control, dense LU |
+| Jouleon | workspace build | `jouleon transient input.json` | MNA, trapezoidal/BDF2, LTE step control, sparse LU (KLU-style) |
 | ngspice | 42 | `ngspice -b deck.cir` | SPICE MNA, trapezoidal, Newton, KLU sparse LU |
 | OpenModelica | 1.27 + MSL 4.0.0 | `omc build.mos` then `./Case` | Modelica DAE → C code, DASSL (BDF, variable order) |
 | Julia + ModelingToolkit | Julia ≥ 1.9, MTK 9/10 | `julia case.jl` | acausal model → `mtkcompile`/`structural_simplify`, Rodas5P |
@@ -276,12 +276,9 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
 - Translators cover R, C, L, V/I sources (dc, step, pulse, sine), PWM switches, diodes, IGBTs (with
   `phase`/`t_dead`) and transformers with 2 to 4 windings. Switches, diodes and IGBTs need `r_on > 0`
   (ngspice B source, Modelica); `pwl` sources stop with a clear message.
-- **Kernel input limit.** `transient_simulate` accepts at most `MAX_ELEMENTS` = 10 000 elements
-  (`crates/jouleon-ai/src/tools/circuit.rs`, also `maxItems` of the schema). `rc-ladder-10000` has 20 001, so
-  Jouleon reports `circuit.elements: needs 1 to 10000 elements, got 20001` and the case currently runs
-  with ngspice and OpenModelica only. Raising the limit (and replacing the dense LU, K1) is needed
-  before the kernel can be measured at N = 10 000; the dense LU would need 10 002² · 8 B = 800 MB for the
-  matrix alone and, extrapolated from N = 100 (0.15 s) and N = 1000 (13.7 s), hours for 1000 steps.
+- **Kernel input limit.** `transient_simulate` accepts up to `MAX_ELEMENTS` = 100 000 elements (raised from
+  10 000 in v2.4.0, K3) and at most 10⁶ output values (time points × probes, K7). `rc-ladder-10000`
+  (20 001 elements) runs with the sparse LU (K1) in about 2 s.
 - The transformer reaches the kernel through the SPICE import (see above): timings of `flyback` and
   `transformer-4w` include nothing but the simulate command, but the netlist the kernel sees is the
   importer's reading of the K-coupled inductors (k = 1 form with explicit leakage).
@@ -300,7 +297,7 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
 
 1. Templates of `periodic_steady_state` (mode 3) against ngspice long runs.
 2. **Electro-thermal coupling** (losses ↔ T_j) against a Modelica model with a `HeatPort`.
-3. **Larger scaling** (N = 10 000) once the kernel has a sparse LU and takes 20 001 elements; the baseline gate (section 7)
-   catches performance regressions.
+3. **Larger scaling** beyond N = 10 000 (thermal networks with many nodes, parasitics); the
+   baseline gate (section 7) catches performance regressions.
 4. **2D field solver** (`jouleon-fem2d`) against command-line FEM codes (Elmer, GetDP + Gmsh) in
    a separate family.

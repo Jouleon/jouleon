@@ -128,7 +128,7 @@ Temperatur entspricht Spannung, thermischer Widerstand und Wärmekapazität ents
 und C. Jouleon nutzt deshalb **einen** Netzwerk-Solver auf Basis der
 **modifizierten Knotenanalyse (MNA)** für beide Domänen:
 
-- dünnbesetzte Matrizen, LU-Zerlegung mit `faer` (reines Rust, schnell, läuft überall),
+- dünnbesetzte Matrizen, eigene LU-Zerlegung im KLU-Stil (Gilbert–Peierls, Minimalgrad-Ordnung, Schwellwert-Pivotisierung; reines Rust ohne Abhängigkeit, seit v2.4.0; `faer` wurde geprüft und wegen Abhängigkeiten und Binärgröße verworfen),
 - implizite Zeitintegration (Trapez / BDF2) mit Schrittweitensteuerung,
 - Newton-Raphson für nichtlineare Bauteile.
 
@@ -221,7 +221,7 @@ Leiter bzw. die R/L-Matrix mehrerer Leiter.
 |----------|-----------|
 | Elemente | Lineare Dreiecke (P1), später quadratisch (P2) für genauere Felder in Leitern |
 | Vernetzung | Constrained-Delaunay-Triangulierung in Rust (`spade`), adaptive Verfeinerung nach Skin-Tiefe δ = √(2/(ωμσ)) und Fehlerschätzer |
-| Lineare Gleichungssysteme | `faer` (sparse LU / Cholesky, auch komplexwertig für F3) – derselbe Löser wie im Netzwerk-Kern |
+| Lineare Gleichungssysteme | eigene CSR-Matrizen mit CG (heute); dünnbesetzte LU des Netzwerk-Kerns oder `faer` für komplexwertige Systeme (F3) bei Bedarf |
 | Nichtlinearität | Newton-Raphson mit B-H-Kennlinie (Spline), Dämpfung |
 | Offene Ränder | großes Luftgebiet mit Dirichlet-Rand, später Kelvin-Transformation |
 | Geometrie-Import | DXF (Crate `dxf`), Gmsh-`.msh` als Austauschformat (nur Datei, keine Einbindung von GPL-Code) |
