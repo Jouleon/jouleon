@@ -945,6 +945,15 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             for w in op.model_warnings()? {
                 println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
             }
+            if let Some(t_j_max) = s.t_j_max {
+                for t_j in [r.t_j_high_side, r.t_j_low_side] {
+                    if let Some(w) =
+                        jouleon_core::losses::junction_temperature_warning(t_j, t_j_max)?
+                    {
+                        println!("  Warning: {}", jouleon_ai::loss_warning_message(&w));
+                    }
+                }
+            }
         }
         Command::Boost {
             v_in,
