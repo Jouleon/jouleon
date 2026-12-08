@@ -26,6 +26,14 @@
 //!   ([`looks_like_invented_tool_result`]) is discarded ([`AssistantEvent::Retry`]); the model
 //!   is asked once more with a hint, then the turn fails with
 //!   [`AssistantError::InventedToolResult`].
+//! - If a successful `list_components` call of this message lists an id that the user's message
+//!   names (whole token, any case) but no call of this message passes as an argument, the loop
+//!   adds a hint ([`Language::fetch_component_hint`]) and forces the next turn to be a tool
+//!   call, at most [`MAX_FOLLOW_UPS`] times per message, so the model fetches the record with
+//!   `get_component` instead of answering from the list. Reporting no suitable tool in that
+//!   turn lets it answer from what it has.
+//! - With [`AssistantConfig::engineering_units`] the model sees tool results with SI prefixes
+//!   ([`units::engineering`]); events and records keep the raw values.
 //!
 //! **Project context** ([`Assistant::set_project`], task V1-AI-01): a session can hold the
 //! project open in the app. `validate_project` / `evaluate_project` then use it when the model
@@ -46,6 +54,7 @@ mod prompts;
 mod schema;
 mod scripted;
 mod toolset;
+pub mod units;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -63,6 +72,11 @@ use crate::{ChatMessage, GenerateOptions, LlmBackend, LlmError, Role, ToolCall, 
 /// With [`AssistantConfig::require_first_tool_call`], the turn after a failed tool call must
 /// again call a tool (or report that none fits), at most this many times per user message.
 pub const MAX_REPAIRS: usize = 2;
+
+/// With [`AssistantConfig::require_first_tool_call`], at most this many follow-up calls per
+/// user message are forced after `list_components` named a component of the user's message that
+/// was not fetched (see the [module docs](self)).
+pub const MAX_FOLLOW_UPS: usize = 1;
 
 /// Default [`AssistantConfig::max_steps`]: model turns per user message.
 pub const DEFAULT_MAX_STEPS: usize = 8;
@@ -89,11 +103,17 @@ pub struct AssistantConfig {
     /// none fits); see the [module docs](self). True for [`AssistantConfig::local`]: small models
     /// otherwise tend to answer from memory with made-up numbers.
     pub require_first_tool_call: bool,
+    /// If true, numbers of tool results are shown to the model in engineering units
+    /// ([`units::engineering`]: `8.6207e-4` under `r_ohm_per_m` becomes `"862.1 µΩ/m"`), which
+    /// small models quote more reliably. Display only: the events and
+    /// [`AssistantAnswer::tool_calls`] carry the raw result. True for
+    /// [`AssistantConfig::local`], false for [`AssistantConfig::cloud`].
+    pub engineering_units: bool,
 }
 
 impl AssistantConfig {
-    /// For small local models: [`ToolSet::Compact`], tool results cut at 2 000 characters,
-    /// at most 1 024 tokens per turn, first turn must call a tool.
+    /// For small local models: [`ToolSet::Compact`], tool results cut at 2 000 characters and
+    /// shown in engineering units, at most 1 024 tokens per turn, first turn must call a tool.
     pub fn local(language: Language) -> Self {
         Self {
             language,
@@ -102,6 +122,7 @@ impl AssistantConfig {
             max_tool_result_chars: 2_000,
             generate: GenerateOptions::default(),
             require_first_tool_call: true,
+            engineering_units: true,
         }
     }
 
@@ -118,6 +139,7 @@ impl AssistantConfig {
                 ..GenerateOptions::default()
             },
             require_first_tool_call: false,
+            engineering_units: false,
         }
     }
 }
@@ -426,6 +448,7 @@ impl Assistant {
         let mut require_tool = self.config.require_first_tool_call && !self.specs.is_empty();
         let mut retried = false;
         let mut repairs = 0;
+        let mut follow_ups = 0;
         for step in 1..=self.config.max_steps.max(1) {
             if self.cancel.is_cancelled() {
                 return Err(AssistantError::Cancelled);
@@ -522,6 +545,11 @@ impl Assistant {
                         None => json!({ "error": e }),
                     },
                 };
+                let content = if self.config.engineering_units {
+                    units::engineering(&content)
+                } else {
+                    content
+                };
                 self.messages.push(ChatMessage {
                     role: Role::Tool,
                     content: shorten_tool_result(&content, self.config.max_tool_result_chars),
@@ -536,6 +564,18 @@ impl Assistant {
             if failed && repairs < MAX_REPAIRS && self.config.require_first_tool_call {
                 repairs += 1;
                 require_tool = true;
+            }
+            // The model listed the components but did not fetch the one the user named: ask it
+            // to call get_component for it, at most MAX_FOLLOW_UPS times.
+            if follow_ups < MAX_FOLLOW_UPS && self.config.require_first_tool_call {
+                if let Some(id) = unfetched_component(user_text, &records) {
+                    follow_ups += 1;
+                    self.messages.push(ChatMessage::text(
+                        Role::User,
+                        self.config.language.fetch_component_hint(&id),
+                    ));
+                    require_tool = true;
+                }
             }
         }
         Err(AssistantError::StepLimit {
@@ -600,6 +640,55 @@ impl Assistant {
         sources.extend(project.as_deref());
         guard::check(answer, &sources, &of(Role::User))
     }
+}
+
+/// The first component id of a successful `list_components` result in `records` that occurs in
+/// `user_text` as a whole token (case-insensitive; a token is delimited by characters other
+/// than letters, digits, `-` and `_`) and in the arguments of none of `records`; `None` if there
+/// is none. The id is returned as the tool result spells it.
+fn unfetched_component(user_text: &str, records: &[ToolCallRecord]) -> Option<String> {
+    let user = user_text.to_lowercase();
+    let arguments: Vec<String> = records
+        .iter()
+        .map(|r| r.arguments.to_string().to_lowercase())
+        .collect();
+    let mut ids = Vec::new();
+    for r in records.iter().filter(|r| r.name == "list_components") {
+        if let Ok(v) = &r.result {
+            collect_ids(v, &mut ids);
+        }
+    }
+    ids.into_iter().find(|id| {
+        let lower = id.to_lowercase();
+        !lower.is_empty()
+            && contains_token(&user, &lower)
+            && !arguments.iter().any(|a| a.contains(&lower))
+    })
+}
+
+/// The string values of every `id` key in `v` (depth first, in order).
+fn collect_ids(v: &Value, out: &mut Vec<String>) {
+    match v {
+        Value::Array(a) => a.iter().for_each(|x| collect_ids(x, out)),
+        Value::Object(o) => {
+            if let Some(Value::String(id)) = o.get("id") {
+                out.push(id.clone());
+            }
+            o.iter()
+                .filter(|(k, _)| k.as_str() != "id")
+                .for_each(|(_, x)| collect_ids(x, out));
+        }
+        _ => {}
+    }
+}
+
+/// True if `token` occurs in `text` with no letter, digit, `-` or `_` directly before or after.
+fn contains_token(text: &str, token: &str) -> bool {
+    let joined = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
+    text.match_indices(token).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(joined)
+            && !text[at + token.len()..].chars().next().is_some_and(joined)
+    })
 }
 
 /// A hint for the model after the tool error `error` of `spec`, or `None` if there is nothing

@@ -755,3 +755,190 @@ fn v20_reference_case_inputs_satisfy_the_tool_schemas() {
         assert!(errors.is_empty(), "{id}: {errors:?}");
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// list_components → get_component follow-up (#173 item 3) and engineering units (item 2)
+// ---------------------------------------------------------------------------------------------
+
+/// `require_tool_call` of every backend request.
+fn forced(log: &ScriptLog) -> Vec<bool> {
+    log.lock()
+        .unwrap()
+        .iter()
+        .map(|r| r.options.require_tool_call)
+        .collect()
+}
+
+#[test]
+fn listed_but_unfetched_component_is_fetched_with_a_forced_call() {
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::call("get_component", json!({ "id": "example-si-100v" })),
+        ScriptedTurn::text("get_component gives the record."),
+    ]);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn("What is the R_DS(on) of the EXAMPLE-SI-100V?", &mut |_| {
+            true
+        })
+        .unwrap();
+    assert_eq!(forced(&log), [true, true, false]);
+    assert_eq!(answer.tool_calls.len(), 2);
+    // The forced turn saw the hint after the list result.
+    let log = log.lock().unwrap();
+    let hint = log[1].messages.last().unwrap();
+    assert_eq!(hint.role, Role::User);
+    assert_eq!(
+        hint.content,
+        Language::English.fetch_component_hint("example-si-100v")
+    );
+    assert!(hint.content.contains("get_component"));
+}
+
+#[test]
+fn no_follow_up_when_the_id_was_used_or_fetched() {
+    let prompt = "What are the switch losses of a synchronous buck converter from 48 V to 12 V \
+                  at 20 A, 200 kHz and 4 A ripple? Both switches are example-si-100v.";
+    // The id is a call argument (buck-losses), in the same turn as the list or later.
+    let scripts = [
+        vec![
+            ScriptedTurn::calls(vec![
+                ("list_components", json!({})),
+                ("buck_losses", buck_args()),
+            ]),
+            ScriptedTurn::text("Done."),
+        ],
+        vec![
+            ScriptedTurn::call("buck_losses", buck_args()),
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::text("Done."),
+        ],
+        // Fetched in the same turn as the list.
+        vec![
+            ScriptedTurn::calls(vec![
+                ("list_components", json!({})),
+                ("get_component", json!({ "id": "example-si-100v" })),
+            ]),
+            ScriptedTurn::text("Done."),
+        ],
+    ];
+    for (i, turns) in scripts.into_iter().enumerate() {
+        let n = turns.len();
+        let backend = ScriptedBackend::new(turns);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+        a.run_turn(prompt, &mut |_| true).unwrap();
+        let mut want = vec![false; n];
+        want[0] = true;
+        assert_eq!(forced(&log), want, "script {i}");
+        assert!(
+            a.messages()
+                .iter()
+                .all(|m| !m.content.contains("Call get_component with id")),
+            "script {i}"
+        );
+    }
+    // An id the user does not name as a whole token: no follow-up.
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::text("Here is the list."),
+    ]);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    a.run_turn("Is there an example-si-100v2 or an si-100v?", &mut |_| true)
+        .unwrap();
+    assert_eq!(forced(&log), [true, false]);
+}
+
+#[test]
+fn follow_up_is_forced_at_most_once_per_message() {
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("list_components", json!({})),
+        // The model ignores the hint and lists again.
+        ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::text("Here is the list."),
+        // Next user message: the follow-up is available again.
+        ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "none" })),
+        ScriptedTurn::text("The list names it."),
+    ]);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::German));
+    a.run_turn("Daten von example-igbt-1200v?", &mut |_| true)
+        .unwrap();
+    assert_eq!(forced(&log), [true, true, false]);
+    // NO_TOOL in the forced turn falls through to an answer.
+    let answer = a
+        .run_turn("Und example-igbt-1200v?", &mut |_| true)
+        .unwrap();
+    assert_eq!(answer.text, "The list names it.");
+    assert_eq!(forced(&log), [true, true, false, true, true, false]);
+    let hints = a
+        .messages()
+        .iter()
+        .filter(|m| m.content == Language::German.fetch_component_hint("example-igbt-1200v"))
+        .count();
+    assert_eq!(hints, 2);
+}
+
+#[test]
+fn cloud_config_has_no_follow_up_and_raw_numbers() {
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::text("Here is the list."),
+    ]);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::cloud(Language::English));
+    a.run_turn("example-si-100v?", &mut |_| true).unwrap();
+    assert_eq!(forced(&log), [false, false]);
+    let full = tools::call("list_components", &json!({})).unwrap();
+    assert_eq!(last_tool_result(a.messages()), full);
+}
+
+#[test]
+fn model_sees_engineering_units_and_the_guard_traces_them() {
+    let args = json!({ "template": "busbar",
+        "geometry": { "width": 0.01, "thickness": 0.002, "r_return": 0.05 },
+        "materials": { "sigma": 5.8e7 }, "frequencies": [0] });
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("field2d_extract_rl", args.clone()),
+        ScriptedTurn::dynamic(|m| {
+            // Quote the first formatted string of the tool message.
+            let r = last_tool_result(m);
+            let s = r.to_string();
+            let at = s.find("Ω/m\"").unwrap();
+            let start = s[..at].rfind('"').unwrap() + 1;
+            ModelTurn {
+                text: format!(
+                    "field2d_extract_rl gives R' = {}.",
+                    &s[start..at + "Ω/m".len()]
+                ),
+                ..ModelTurn::default()
+            }
+        }),
+    ]);
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn("Busbar R and L at DC?", &mut collect(&mut events))
+        .unwrap();
+    let raw = tools::call("field2d_extract_rl", &args).unwrap();
+    // Events and records carry the raw result, the model saw the formatted one.
+    assert_eq!(answer.tool_calls[0].result, Ok(raw.clone()));
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, AssistantEvent::ToolCallFinished { result: Ok(v), .. } if *v == raw)));
+    let shown = last_tool_result(a.messages());
+    assert_eq!(shown, units::engineering(&raw));
+    assert_ne!(shown, raw);
+    assert!(answer.text.contains("Ω/m"), "{}", answer.text);
+    assert!(answer.unverified_numbers.is_empty(), "{answer:?}");
+    // The eval's citation check reads the raw results.
+    let raw_text = raw.to_string();
+    assert!(
+        guard::cited(&answer.text, &[&raw_text]) > 0,
+        "{}",
+        answer.text
+    );
+}
