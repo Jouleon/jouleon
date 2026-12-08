@@ -29,7 +29,11 @@ fn first_fraction(v: &Value) -> Option<String> {
 
 /// An answer that quotes one number of each tool result of the current user message.
 fn citing_answer(messages: &[ChatMessage]) -> ModelTurn {
-    let last_user = messages.iter().rposition(|m| m.role == Role::User).unwrap();
+    // The user message, not a hint of the loop (they start with "Jouleon:").
+    let last_user = messages
+        .iter()
+        .rposition(|m| m.role == Role::User && !m.content.starts_with("Jouleon:"))
+        .unwrap();
     let quotes: Vec<String> = messages[last_user..]
         .iter()
         .filter(|m| m.role == Role::Tool)

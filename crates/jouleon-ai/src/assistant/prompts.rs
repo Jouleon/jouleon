@@ -86,6 +86,24 @@ impl Language {
             }
         }
     }
+
+    /// Message to the model after `list_components` listed `id`, which the user's message names,
+    /// and no call fetched or used it: fetch the record before answering. `id` is the library
+    /// id as the tool result spells it.
+    pub fn fetch_component_hint(self, id: &str) -> String {
+        match self {
+            Language::English => format!(
+                "Jouleon: my message names the component {id}, but you only listed the \
+                 components. Call get_component with id \"{id}\" now and answer with the values \
+                 of its record."
+            ),
+            Language::German => format!(
+                "Jouleon: Meine Nachricht nennt das Bauteil {id}, aber du hast die Bauteile nur \
+                 aufgelistet. Rufe jetzt get_component mit id \"{id}\" auf und antworte mit den \
+                 Werten aus seinem Datensatz."
+            ),
+        }
+    }
 }
 
 /// English system prompt.
@@ -173,5 +191,14 @@ mod tests {
         }
         assert!(SYSTEM_PROMPT_EN.contains("Never calculate"));
         assert!(SYSTEM_PROMPT_DE.contains("Rechne, schätze oder erfinde nie"));
+    }
+
+    #[test]
+    fn fetch_component_hint_names_the_tool_and_the_id() {
+        for l in [Language::English, Language::German] {
+            let h = l.fetch_component_hint("example-si-100v");
+            assert!(h.contains("get_component"), "{h}");
+            assert!(h.contains("\"example-si-100v\""), "{h}");
+        }
     }
 }
