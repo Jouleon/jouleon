@@ -121,6 +121,70 @@ fn scale(a: f64, p: i32) -> f64 {
     }
 }
 
+/// Test helper (v2.12.0 review finding 3): disagreements between a tool result's own `units`
+/// table (key → unit) and the engineering display. For every key of the table,
+/// [`guard::key_dimension`] must give no dimension or the table's unit, and [`engineering`]
+/// must format no number under that key (in probe values and anywhere in `result`) with
+/// another unit. Empty if all agree.
+#[cfg(test)]
+pub(crate) fn units_table_disagreements(result: &Value) -> Vec<String> {
+    fn formatted_unit_ok(text: &str, unit: &str) -> bool {
+        match text.split_once(' ') {
+            Some((num, token)) if num.parse::<f64>().is_ok() => PREFIXES
+                .iter()
+                .any(|(_, p)| token.strip_prefix(p) == Some(unit)),
+            // Not a formatted number.
+            _ => true,
+        }
+    }
+    fn walk(v: &Value, table: &serde_json::Map<String, Value>, out: &mut Vec<String>) {
+        match v {
+            Value::Array(a) => a.iter().for_each(|x| walk(x, table, out)),
+            Value::Object(o) => {
+                for (k, x) in o {
+                    let unit = table.get(k).and_then(Value::as_str);
+                    let shown: Vec<&str> = match x {
+                        Value::String(s) => vec![s.as_str()],
+                        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
+                        _ => Vec::new(),
+                    };
+                    if let Some(unit) = unit {
+                        for s in shown.into_iter().filter(|s| !formatted_unit_ok(s, unit)) {
+                            out.push(format!("{k}: shown as {s:?}, table unit {unit}"));
+                        }
+                    }
+                    walk(x, table, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(table) = result["units"].as_object() else {
+        return vec!["result has no units table".to_string()];
+    };
+    let mut out = Vec::new();
+    for (key, unit) in table {
+        let unit = unit.as_str().unwrap_or_default();
+        if let Some(d) = guard::key_dimension(key).filter(|d| *d != unit) {
+            out.push(format!("{key}: key_dimension {d}, table unit {unit}"));
+        }
+        for x in [1.5e-4, -3e-3, 0.5, 2.5e4, 1e7] {
+            let one = serde_json::json!({ key.as_str(): x });
+            if let Some(s) = engineering(&one)[key.as_str()].as_str() {
+                if !formatted_unit_ok(s, unit) {
+                    out.push(format!("{key}: {x} shown as {s:?}, table unit {unit}"));
+                }
+            }
+        }
+    }
+    let mut shown = engineering(result);
+    if let Some(o) = shown.as_object_mut() {
+        o.remove("units");
+    }
+    walk(&shown, table, &mut out);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

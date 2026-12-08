@@ -2692,6 +2692,25 @@ mod tests {
         }
     }
 
+    /// v2.12.0 review finding 3: `k_v`, `v_0_tc`, `r_tc`, … of every built-in component keep
+    /// the unit of the record's `units` table in the engineering display.
+    #[test]
+    fn component_units_agree_with_the_engineering_display() {
+        let list = call("list_components", &json!({})).unwrap();
+        let ids: Vec<&str> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|c| c["id"].as_str())
+            .collect();
+        assert!(ids.contains(&"example-igbt-1200v"), "{ids:?}");
+        for id in ids {
+            let r = call("get_component", &json!({ "id": id })).unwrap();
+            let bad = crate::assistant::units::units_table_disagreements(&r);
+            assert!(bad.is_empty(), "{id}: {bad:#?}");
+        }
+    }
+
     #[test]
     fn list_components_carry_the_source() {
         let v = call("list_components", &json!({})).unwrap();

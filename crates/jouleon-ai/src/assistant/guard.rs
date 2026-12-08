@@ -239,12 +239,37 @@ pub fn key_dimension(key: &str) -> Option<&'static str> {
         ("mu_r", "1"),
         ("eps_r", "1"),
         ("iterations", "1"),
+        // Names whose last part only looks like a unit suffix (magnetics and transformer
+        // designer, IGBT energy scaling), v2.12.0 review findings 3 and 5.
+        ("c_t", "1"),
+        ("k_v", "1"),
+        ("k_bias", "1"),
+        ("delta_t", "K"),
+        ("delta_t_max", "K"),
+        ("l_m", "H"),
+        ("l_leak", "H"),
+        ("b_ac", "T"),
+        ("b_dc", "T"),
+        ("b_sat", "T"),
+        ("p_core", "W"),
+        ("p_winding", "W"),
+        ("p_total", "W"),
+        ("r_dc", "Ω"),
+        ("l_dc", "H"),
+        ("l_secant", "H"),
+        ("l_g", "m"),
     ];
     if let Some((_, d)) = NAMES.iter().find(|(n, _)| *n == key) {
         return Some(d);
     }
-    // Temperature coefficients (`alpha_t`, `alpha_20`) are 1/K whatever their suffix says.
-    if key.starts_with("alpha") {
+    // Temperature coefficients (`alpha_t`, `alpha_20`, `v_0_tc`, `r_tc`) are per kelvin
+    // whatever their suffix or prefix says; `l_s`, `c_s`, `h_s` (series inductance,
+    // capacitance, heat transfer) and angular frequencies (`omega_d_rad_s`) are not seconds.
+    if key.starts_with("alpha")
+        || key.ends_with("_tc")
+        || key.ends_with("_rad_s")
+        || matches!(key, "l_s" | "c_s" | "h_s")
+    {
         return None;
     }
     // Compound units first; an unknown compound (`alpha_per_k`) is not its last part.
@@ -880,6 +905,33 @@ mod tests {
             ("k", None),
             ("r", None),
             ("high_side", None),
+            // v2.12.0 review findings 3 and 5: suffixes that are not units.
+            ("c_t", Some("1")),
+            ("k_v", Some("1")),
+            ("k_bias", Some("1")),
+            ("delta_t", Some("K")),
+            ("delta_t_max", Some("K")),
+            ("l_m", Some("H")),
+            ("l_leak", Some("H")),
+            ("v_0_tc", None),
+            ("r_tc", None),
+            ("r_ds_on_tc", None),
+            ("l_s", None),
+            ("c_s", None),
+            ("h_s", None),
+            ("omega_d_rad_s", None),
+            ("b_ac", Some("T")),
+            ("b_dc", Some("T")),
+            ("b_sat", Some("T")),
+            ("p_core", Some("W")),
+            ("p_winding", Some("W")),
+            ("p_total", Some("W")),
+            ("r_dc", Some("Ω")),
+            ("l_dc", Some("H")),
+            ("l_secant", Some("H")),
+            ("l_g", Some("m")),
+            ("v_0_ref", Some("V")),
+            ("t_on_s", Some("s")),
         ] {
             assert_eq!(key_dimension(key), dim, "{key}");
         }

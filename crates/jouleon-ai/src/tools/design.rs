@@ -548,6 +548,28 @@ mod tests {
         (design, ex)
     }
 
+    /// v2.12.0 review finding 3: the engineering display never shows a designer key with a
+    /// unit other than the designer's own `units` table (`c_t`, `delta_t`, `k_bias`, …).
+    #[test]
+    fn engineering_display_agrees_with_the_units_table() {
+        let table = json!({ "units": super::units() });
+        let bad = crate::assistant::units::units_table_disagreements(&table);
+        assert!(bad.is_empty(), "{bad:#?}");
+        let r = call("magnetics_design", &standalone("evaluate")).unwrap();
+        let bad = crate::assistant::units::units_table_disagreements(&r);
+        assert!(bad.is_empty(), "{bad:#?}");
+        // The keys of finding 5 are formatted with the table unit, not left raw.
+        let shown = crate::assistant::units::engineering(&r);
+        for key in ["b_dc", "b_sat", "b_ac", "p_core", "p_total", "r_dc", "l_dc"] {
+            let raw = r["result"][key].as_f64().unwrap();
+            let unit = r["units"][key].as_str().unwrap();
+            let want = crate::assistant::units::format_engineering(raw, unit)
+                .map_or_else(|| r["result"][key].clone(), Value::String);
+            assert_eq!(shown["result"][key], want, "{key}");
+        }
+        assert!(shown["result"]["b_sat"].is_string(), "{}", shown["result"]);
+    }
+
     #[test]
     fn standalone_evaluate_passes_the_core_result_through() {
         let r = call("magnetics_design", &standalone("evaluate")).unwrap();
