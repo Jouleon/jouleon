@@ -1,0 +1,106 @@
+# Milestone plan
+
+As of 8 December 2026. Source: [docs/roadmap.md](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md)
+(German) and [docs/roadmap/milestones.json](https://github.com/lki1354/jouleon/blob/main/docs/roadmap/milestones.json),
+which the workflow `roadmap.yml` syncs to the [GitHub milestones](https://github.com/lki1354/jouleon/milestones).
+Release notes for every version are in [docs/releases/](https://github.com/lki1354/jouleon/tree/main/docs/releases).
+
+**Status legend:** ✅ done · 🟢 implemented, release or field test still open · 🔨 in progress ·
+📅 planned · ⏸️ on hold (started only manually by Lukas)
+
+Development runs in agent waves much faster than the original schedule, so many milestones were
+implemented weeks before their planned date. The planned dates stay as buffer for the human steps:
+field tests, store accounts, device tests and release tags.
+
+## Timeline
+
+```mermaid
+gantt
+    title Jouleon roadmap
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+
+    section Foundation
+    Phases 0–4 + FEM core              :done, p04, 2026-11-27, 2026-11-29
+    v0.1.0-alpha                       :milestone, done, m01, 2026-11-29, 0d
+    v0.2.0-alpha                       :milestone, done, m02, 2026-11-29, 0d
+
+    section Desktop
+    Desktop beta field test            :beta, 2026-12-07, 2026-12-13
+    v0.3.0-beta Desktop beta           :milestone, m03, 2026-12-13, 0d
+    Local AI model test                :p6t, 2026-12-14, 2026-12-23
+    v0.4.0-beta Local AI               :milestone, m04, 2026-12-23, 0d
+    Holidays (low capacity)            :hol, 2026-12-24, 2027-01-06
+    Release hardening                  :rc, 2027-01-07, 2027-01-15
+    v1.0.0 Desktop app finished        :milestone, crit, m10, 2027-01-15, 0d
+
+    section Mobile
+    v1.1.0 Android app finished        :milestone, crit, m11, 2027-02-05, 0d
+    Play Store closed test (14 days)   :play, 2027-02-05, 2027-02-19
+
+    section Extension
+    v1.2.0 2D field extended           :milestone, m12, 2027-03-05, 0d
+    v2.0.0 Extension                   :milestone, m20, 2027-05-28, 0d
+    v2.1.0 – v2.10.0 (implemented)     :done, v2x, 2026-12-01, 2026-12-08
+    v2.3.0 Bilingual + templates       :milestone, m23, 2026-12-11, 0d
+    v2.7.0 Warnings and safeguards     :milestone, m27, 2026-12-18, 0d
+    v2.4.0 Kernel performance          :milestone, m24, 2026-12-20, 0d
+    v2.8.0 Android parity              :milestone, m28, 2027-01-15, 0d
+    v2.9.0 2D field in the app         :milestone, m29, 2027-02-05, 0d
+
+    section Next
+    v2.10.0 Magnetics and lifetime     :milestone, m210, 2027-02-26, 0d
+    v2.11.0 Schematic + converter models :milestone, m211, 2027-03-12, 0d
+    v2.12.0 Local AI quality           :milestone, m212, 2027-03-26, 0d
+```
+
+*Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v3.0.0 on hold) are not in
+the chart.*
+
+## Milestones
+
+| Milestone | Planned date | Status | Content | Done when |
+|-----------|--------------|--------|---------|-----------|
+| **v0.1.0-alpha – Alpha** | 29 Nov 2026 | ✅ released | Phases 0–4 (scaffold, analytic loss calculator, thermal models, MCP + Python, transient solver), FEM core F1–F4 | Pre-release with desktop packages and Python wheels on GitHub |
+| **v0.2.0-alpha – Round off phases 4/5** | 6 Dec 2026 | ✅ released 29 Nov | Phase 4 follow-ups; field maps in the app, R_ac/L/C from `jouleon-fem2d` coupled into loss and thermal models, FEM tools in the app project | All phase 4/5 issues closed, reference cases active |
+| **v0.3.0-beta – Desktop beta** | 13 Dec 2026 | 🟢 implemented 29 Nov, field test open (#153) | Installers (MSI, AppImage), in-app help and onboarding, bug fixes, first measurement validation | Lukas can calculate a real project without the CLI |
+| **v0.4.0-beta – Local AI** | 23 Dec 2026 | 🟢 implemented 30 Nov, model test open | Phase 6: llama.cpp assistant on top of the `jouleon-ai` tools, datasheet import with confirmation, cloud opt-in | Assistant answers the example prompts locally; app works without a model |
+| **v1.0.0 – Desktop app finished** | 15 Jan 2027 | 🟢 implemented 30 Nov, field test open | Windows and Linux (unsigned), stable project format, user guide (`docs/user/`), tested release process | Installers for Windows and Linux tested in the release run, no open high-priority bugs |
+| **v1.1.0 – Android app finished** | 5 Feb 2027 | 🟢 released, Play Store steps open | Phase 7 Android: mobile layout, Android file dialog, background calculation, local AI on the device (Gemini Nano), AAB/APK in the release run, store texts | Signed AAB in the closed Play Store test; open: Play account, upload key, 12 testers, device test |
+| *Android public in the Play Store* | ~19 Feb 2027 | 📅 | 14-day closed test with at least 12 testers, then review | App visible in the Play Store |
+| **v1.2.0 – 2D field extended** | 5 Mar 2027 | 🟢 implemented 1 Dec | F5 transient field–circuit coupling, F6 2D heat conduction with σ(T), simple geometry editor, optional Gmsh import | New F5/F6 reference cases active |
+| **v2.0.0 – Extension** | 28 May 2027 | ✅ released (implemented 1 Dec) | Phase 8: graphical schematic editor on the MNA netlist, magnetics designer (core, winding, air gap, Steinmetz/iGSE, Dowell, R_ac/L from the field solver), load profiles (mode 4) with rainflow counting, optimizer with multi-parameter sweeps and Pareto front, saturation in F5, axisymmetric F5/F6, transient F6 | Reference cases (mode 4 vs. RC step response, magnetics vs. Dowell, optimizer vs. closed forms, saturation vs. 1D magnetic circuit) active, physics review passed |
+| **v2.1.0 – Schematic in the project** | 1 Dec 2026 | ✅ done | Project type "own circuit" with embedded schematic, new project from the schematic editor or a schematic/SPICE file, touchpad zoom and pan in the result plot | Create, save, open and calculate a circuit project; RC test case vs. closed form |
+| **v2.2.0 – Parts and thermal model for own circuits** | 1 Dec 2026 | ✅ released | Library parts on schematic symbols, electro-thermal coupling with junction temperatures, parameter sweep and PDF report for own circuits, touch schematic editor on Android | MOSFET, IGBT and diode test cases vs. closed-form fixed-point solutions, physics review passed |
+| **v2.3.0 – Bilingual app and converter templates** | 11 Dec 2026 | ✅ released | App in German and English; new templates boost, DAB, phase-shifted full bridge, flyback, push-pull, CLLC, bidirectional CLL; stored schematic for every template; transformer as circuit element; template registry in Rust | Every template can be created, calculated, saved and loaded in both languages; independent reference cases per topology |
+| **v2.4.0 – Kernel performance and cross-validation** | 20 Dec 2026 | 🟢 implemented 7 Dec | Sparse LU for MNA and thermal networks, fewer refactorisations, solver statistics, cross-simulator benchmark (ngspice, OpenModelica, Julia/MTK) extended, performance baseline, no 10 000-sample limit | RC chain with 2001 elements ≤ 0.5 s (before 12.65 s), 20 001 elements ≤ 10 s |
+| **v2.5.0 – Web demo** | – | 🟢 implemented 7 Dec | Core as threaded WebAssembly, Flutter Web with project page, results, sweep and PDF download; published on GitHub Pages from the release run | Web results = native to 4 significant digits, 20-point sweep < 5 s, no requests to other servers |
+| **v2.6.0 – Plot for simulation results** | – | 🟢 implemented 7 Dec | Plot page with curves from project, schematic and field transient; computed signals from expressions with derived unit; cursors A/B with statistics; notes; CSV/PNG export | Expressions vs. hand values and closed forms |
+| **v2.7.0 – Warnings and safeguards** | 18 Dec 2026 | 🟢 implemented 7 Dec | T_j,max warning per part, B_sat and saturation warning, magnetics design limits, project file size limit, MCP server token, model hash check | Every warning triggered by a reference case just below and above the limit |
+| **v2.8.0 – Android parity** | 15 Jan 2027 | 🟢 implemented 7 Dec, device test open | Magnetics designer, load profiles, optimizer and buck calculator in the phone layout; long calculations without the 3-minute limit; field transient limits by device memory | All pages usable on the phone; 10-minute background run completes |
+| **v2.9.0 – 2D field complete in the app** | 5 Feb 2027 | 🟢 implemented 8 Dec | Geometry editor with F5 transient, F6 thermal, multi-shape conductors and boundary editor; B-H curve and axisymmetric F5/F6; Gmsh material mapping, heat flux density map, DXF import | Own geometry = template to 1e-6, toroid and saturation vs. closed forms, physics review passed |
+| **v2.10.0 – Magnetics and lifetime** | 26 Feb 2027 | 🟢 implemented 8 Dec (PR #295) | Transformers with several windings, μ_r roll-off, Steinmetz(T), DC bias; buck inductor in mode 4; lifetime models LESIT/Bayerer | Reference cases vs. Dowell, leakage inductance, datasheet curves and Bayerer by hand, physics review passed |
+| **v2.11.0 – Schematic and converter models** | 12 Mar 2027 | 🔨 in progress | Net highlighting, wires that follow moved parts, SPICE import of IGBT/STEP; sweep and optimizer unified; model limits for flyback CCM and resonant converters | Flyback power balance < 0.1 %, resonant switching current vs. exact circuit, physics review passed |
+| **v2.12.0 – Local AI quality** | 26 Mar 2027 | 📅 planned | Local 7B model on 7 of 8 test prompts, structured warnings, compact tool set extended by the 2.0 tools | `jouleon assistant --eval` reaches 7/8 stably over several runs |
+| **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
+| **v3.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
+
+## Order and rules
+
+- **Desktop first:** Windows and Linux → Android → 2D field extension → extensions (v2.x) →
+  Apple (v3.0.0) last.
+- **On hold:** v3.0.0 and *Windows signing and Microsoft Store* have no date. Only Lukas starts
+  them; no agent starts them as "next phase" on its own.
+- **Release tags** (`vX.Y.Z`) are set by Lukas; the release workflow then builds Windows, Linux,
+  Android, web and Python packages. Release notes go to `docs/releases/<tag>.md` first.
+
+## Assumptions behind the schedule
+
+- **Development** runs in AI agent waves; Lukas reviews, tests and decides. Usage limits allow
+  about 4–5 productive agent days per week.
+- **CI budget:** few, larger pull requests; Windows jobs only on `main` or with the `ci:full`
+  label; macOS and iOS jobs are off until v3.0.0.
+- **Human bottlenecks** set the pace from the beta on: field tests, Play Store account and
+  12 testers for 14 days, real-device tests, store reviews.
+- **Holidays** 24 Dec 2026 – 6 Jan 2027 with low capacity; every date from v0.3.0 on has about
+  30 % buffer. If a milestone slips, the following ones move; the order stays.
