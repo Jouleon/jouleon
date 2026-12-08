@@ -212,7 +212,7 @@
       "title": "v2.10.0 – Magnetik und Lebensdauer",
       "due_on": "2027-02-26",
       "state": "open",
-      "description": "Aus der Lückenliste vom 07.12.2026 (#203, #157): Transformatoren mit mehreren Wicklungen im Magnetik-Designer, mu_r-Abfall bei DC-Vormagnetisierung, temperaturabhängige Steinmetz-Parameter, Buck-Drossel in Modus 4, Lebensdauermodelle auf Rainflow-Zyklen.",
+      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.10.0.md). Aus der Lückenliste vom 07.12.2026 (#203, #157): Transformatoren mit mehreren Wicklungen im Magnetik-Designer, mu_r-Abfall bei DC-Vormagnetisierung, temperaturabhängige Steinmetz-Parameter, Buck-Drossel in Modus 4, Lebensdauermodelle auf Rainflow-Zyklen.",
       "issues": [
         282,
         283,
