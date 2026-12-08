@@ -758,6 +758,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
@@ -804,6 +807,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SchematicPinDto> dco_decode_list_schematic_pin_dto(dynamic raw);
+
+  @protected
+  List<SchematicPinNetsDto> dco_decode_list_schematic_pin_nets_dto(dynamic raw);
 
   @protected
   List<SchematicProbeSignal> dco_decode_list_schematic_probe_signal(
@@ -1164,6 +1170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SchematicElementPower dco_decode_schematic_element_power(dynamic raw);
 
   @protected
+  SchematicNetsDto dco_decode_schematic_nets_dto(dynamic raw);
+
+  @protected
   SchematicParamDef dco_decode_schematic_param_def(dynamic raw);
 
   @protected
@@ -1171,6 +1180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicPinDto dco_decode_schematic_pin_dto(dynamic raw);
+
+  @protected
+  SchematicPinNetsDto dco_decode_schematic_pin_nets_dto(dynamic raw);
 
   @protected
   SchematicProbeSignal dco_decode_schematic_probe_signal(dynamic raw);
@@ -2253,6 +2265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -2311,6 +2326,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SchematicPinDto> sse_decode_list_schematic_pin_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SchematicPinNetsDto> sse_decode_list_schematic_pin_nets_dto(
     SseDeserializer deserializer,
   );
 
@@ -2783,6 +2803,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SchematicNetsDto sse_decode_schematic_nets_dto(SseDeserializer deserializer);
+
+  @protected
   SchematicParamDef sse_decode_schematic_param_def(
     SseDeserializer deserializer,
   );
@@ -2794,6 +2817,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SchematicPinDto sse_decode_schematic_pin_dto(SseDeserializer deserializer);
+
+  @protected
+  SchematicPinNetsDto sse_decode_schematic_pin_nets_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SchematicProbeSignal sse_decode_schematic_probe_signal(
@@ -4189,6 +4217,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_32_strict(
     Uint32List self,
     SseSerializer serializer,
@@ -4266,6 +4300,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_schematic_pin_dto(
     List<SchematicPinDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_schematic_pin_nets_dto(
+    List<SchematicPinNetsDto> self,
     SseSerializer serializer,
   );
 
@@ -4859,6 +4899,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_schematic_nets_dto(
+    SchematicNetsDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_schematic_param_def(
     SchematicParamDef self,
     SseSerializer serializer,
@@ -4873,6 +4919,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_schematic_pin_dto(
     SchematicPinDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schematic_pin_nets_dto(
+    SchematicPinNetsDto self,
     SseSerializer serializer,
   );
 

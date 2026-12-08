@@ -204,6 +204,29 @@ pub struct SchematicDiagnosticDto {
     pub message: String,
 }
 
+/// Net of every wire, pin and junction of a schematic ([`schematic_nets`]); mirrors
+/// `jouleon_io::schematic::SchematicNets`. Two items are on one net exactly when their
+/// indices are equal (net labels of one name and ground symbols join nets). Indices are
+/// 0 … `count` − 1; they are not circuit node numbers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicNetsDto {
+    /// Number of nets.
+    pub count: u32,
+    /// Per wire of [`SchematicDto::wires`]: its net.
+    pub wires: Vec<u32>,
+    /// Per symbol of [`SchematicDto::symbols`]: the net of each pin (pin table order).
+    pub symbol_pins: Vec<SchematicPinNetsDto>,
+    /// Per junction of [`SchematicDto::junctions`]: its net, −1 for a dot on no wire or pin.
+    pub junctions: Vec<i32>,
+}
+
+/// Nets of the pins of one symbol (part of [`SchematicNetsDto`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicPinNetsDto {
+    /// Net per pin, in the order of [`schematic_symbol_pins`].
+    pub pins: Vec<u32>,
+}
+
 /// Analysis of [`schematic_simulate`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SchematicAnalysis {
@@ -1057,6 +1080,31 @@ pub fn schematic_validate(schematic: SchematicDto) -> Vec<SchematicDiagnosticDto
     }
 }
 
+/// The net of every wire, pin and junction of `schematic` (`Schematic::nets`, the net
+/// extraction of `jouleon-io`), for highlighting a net in the editor. Works on a schematic
+/// with errors too. Errors only for a symbol that cannot be converted (bad rotation, missing
+/// parameter).
+#[flutter_rust_bridge::frb(sync)]
+pub fn schematic_nets(schematic: SchematicDto) -> Result<SchematicNetsDto, String> {
+    let n = to_io(&schematic)?.nets();
+    Ok(SchematicNetsDto {
+        count: index(n.count),
+        wires: n.wires.into_iter().map(index).collect(),
+        symbol_pins: n
+            .pins
+            .into_iter()
+            .map(|p| SchematicPinNetsDto {
+                pins: p.into_iter().map(index).collect(),
+            })
+            .collect(),
+        junctions: n
+            .junctions
+            .into_iter()
+            .map(|j| j.map_or(-1, |k| i32::try_from(k).unwrap_or(i32::MAX)))
+            .collect(),
+    })
+}
+
 /// Every symbol kind, in palette order.
 #[flutter_rust_bridge::frb(sync)]
 pub fn schematic_symbol_kinds() -> Vec<SchematicSymbolKind> {
@@ -1700,6 +1748,25 @@ mod tests {
     use jouleon_core::losses::MosfetParams;
 
     const BUCK: &str = include_str!("../../jouleon-io/tests/data/schematic_buck.jsch.json");
+
+    #[test]
+    fn nets_map_the_io_extraction() {
+        let d = schematic_from_json(BUCK.to_string()).unwrap();
+        let io = to_io(&d).unwrap().nets();
+        let n = schematic_nets(d.clone()).unwrap();
+        assert_eq!(n.count as usize, io.count);
+        assert_eq!(n.wires.len(), d.wires.len());
+        assert_eq!(n.symbol_pins.len(), d.symbols.len());
+        for (dto, io) in n.symbol_pins.iter().zip(&io.pins) {
+            let io: Vec<u32> = io.iter().map(|&k| k as u32).collect();
+            assert_eq!(dto.pins, io);
+        }
+        // A dot on nothing has no net.
+        let mut d = d;
+        d.junctions.push(GridPointDto { x: 999, y: 999 });
+        let n = schematic_nets(d).unwrap();
+        assert_eq!(n.junctions.last(), Some(&-1));
+    }
 
     /// A transformer symbol with `n` windings and optional core data, in the io model.
     fn transformer(n: usize, core: bool) -> Symbol {
