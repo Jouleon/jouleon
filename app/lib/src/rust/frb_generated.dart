@@ -76,7 +76,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2109420171;
+  int get rustContentHash => 320523666;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -597,6 +597,10 @@ abstract class RustLibApi extends BaseApi {
   SchematicDto crateSchematicSchematicFromJson({required String json});
 
   SchematicDto crateSchematicSchematicFromSpice({required String text});
+
+  SchematicNetsDto crateSchematicSchematicNets({
+    required SchematicDto schematic,
+  });
 
   SchematicDto crateSchematicSchematicNew();
 
@@ -4698,6 +4702,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  SchematicNetsDto crateSchematicSchematicNets({
+    required SchematicDto schematic,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_schematic_dto(schematic, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 123,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_schematic_nets_dto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateSchematicSchematicNetsConstMeta,
+        argValues: [schematic],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateSchematicSchematicNetsConstMeta =>
+      const TaskConstMeta(debugName: "schematic_nets", argNames: ["schematic"]);
+
+  @override
   SchematicDto crateSchematicSchematicNew() {
     return handler.executeSync(
       SyncTask(
@@ -4706,7 +4739,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 123,
+            funcId: 124,
           )!;
         },
         codec: SseCodec(
@@ -4741,7 +4774,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 124,
+            funcId: 125,
           )!;
         },
         codec: SseCodec(
@@ -4775,7 +4808,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 125,
+            funcId: 126,
           )!;
         },
         codec: SseCodec(
@@ -4807,7 +4840,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 126,
+            funcId: 127,
           )!;
         },
         codec: SseCodec(
@@ -4846,7 +4879,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 127,
+            funcId: 128,
             port: port_,
           );
         },
@@ -4879,7 +4912,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 128,
+            funcId: 129,
           )!;
         },
         codec: SseCodec(
@@ -4908,7 +4941,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 129,
+            funcId: 130,
           )!;
         },
         codec: SseCodec(
@@ -4945,7 +4978,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 130,
+            funcId: 131,
           )!;
         },
         codec: SseCodec(
@@ -4979,7 +5012,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 131,
+            funcId: 132,
           )!;
         },
         codec: SseCodec(
@@ -5009,7 +5042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 132,
+            funcId: 133,
           )!;
         },
         codec: SseCodec(
@@ -5039,7 +5072,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 133,
+            funcId: 134,
           )!;
         },
         codec: SseCodec(
@@ -5071,7 +5104,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 134,
+            funcId: 135,
           )!;
         },
         codec: SseCodec(
@@ -5100,7 +5133,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 135,
+            funcId: 136,
           )!;
         },
         codec: SseCodec(
@@ -5129,7 +5162,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 136,
+            funcId: 137,
             port: port_,
           );
         },
@@ -5159,7 +5192,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 137,
+            funcId: 138,
           )!;
         },
         codec: SseCodec(
@@ -5188,7 +5221,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 138,
+            funcId: 139,
           )!;
         },
         codec: SseCodec(
@@ -7330,6 +7363,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Int32List;
+  }
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint32List;
@@ -7417,6 +7456,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<SchematicPinDto> dco_decode_list_schematic_pin_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_schematic_pin_dto).toList();
+  }
+
+  @protected
+  List<SchematicPinNetsDto> dco_decode_list_schematic_pin_nets_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_schematic_pin_nets_dto)
+        .toList();
   }
 
   @protected
@@ -8437,6 +8486,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SchematicNetsDto dco_decode_schematic_nets_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SchematicNetsDto(
+      count: dco_decode_u_32(arr[0]),
+      wires: dco_decode_list_prim_u_32_strict(arr[1]),
+      symbolPins: dco_decode_list_schematic_pin_nets_dto(arr[2]),
+      junctions: dco_decode_list_prim_i_32_strict(arr[3]),
+    );
+  }
+
+  @protected
   SchematicParamDef dco_decode_schematic_param_def(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8473,6 +8536,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       x: dco_decode_i_32(arr[1]),
       y: dco_decode_i_32(arr[2]),
     );
+  }
+
+  @protected
+  SchematicPinNetsDto dco_decode_schematic_pin_nets_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return SchematicPinNetsDto(pins: dco_decode_list_prim_u_32_strict(arr[0]));
   }
 
   @protected
@@ -11893,6 +11965,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt32List(len_);
+  }
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -12049,6 +12128,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <SchematicPinDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_schematic_pin_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SchematicPinNetsDto> sse_decode_list_schematic_pin_nets_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SchematicPinNetsDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_schematic_pin_nets_dto(deserializer));
     }
     return ans_;
   }
@@ -13552,6 +13645,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SchematicNetsDto sse_decode_schematic_nets_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_count = sse_decode_u_32(deserializer);
+    var var_wires = sse_decode_list_prim_u_32_strict(deserializer);
+    var var_symbolPins = sse_decode_list_schematic_pin_nets_dto(deserializer);
+    var var_junctions = sse_decode_list_prim_i_32_strict(deserializer);
+    return SchematicNetsDto(
+      count: var_count,
+      wires: var_wires,
+      symbolPins: var_symbolPins,
+      junctions: var_junctions,
+    );
+  }
+
+  @protected
   SchematicParamDef sse_decode_schematic_param_def(
     SseDeserializer deserializer,
   ) {
@@ -13585,6 +13693,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_x = sse_decode_i_32(deserializer);
     var var_y = sse_decode_i_32(deserializer);
     return SchematicPinDto(name: var_name, x: var_x, y: var_y);
+  }
+
+  @protected
+  SchematicPinNetsDto sse_decode_schematic_pin_nets_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pins = sse_decode_list_prim_u_32_strict(deserializer);
+    return SchematicPinNetsDto(pins: var_pins);
   }
 
   @protected
@@ -16838,6 +16955,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt32List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_32_strict(
     Uint32List self,
     SseSerializer serializer,
@@ -16986,6 +17113,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_schematic_pin_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_schematic_pin_nets_dto(
+    List<SchematicPinNetsDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_schematic_pin_nets_dto(item, serializer);
     }
   }
 
@@ -18247,6 +18386,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_schematic_nets_dto(
+    SchematicNetsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.count, serializer);
+    sse_encode_list_prim_u_32_strict(self.wires, serializer);
+    sse_encode_list_schematic_pin_nets_dto(self.symbolPins, serializer);
+    sse_encode_list_prim_i_32_strict(self.junctions, serializer);
+  }
+
+  @protected
   void sse_encode_schematic_param_def(
     SchematicParamDef self,
     SseSerializer serializer,
@@ -18277,6 +18428,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_i_32(self.x, serializer);
     sse_encode_i_32(self.y, serializer);
+  }
+
+  @protected
+  void sse_encode_schematic_pin_nets_dto(
+    SchematicPinNetsDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_32_strict(self.pins, serializer);
   }
 
   @protected
