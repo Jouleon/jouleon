@@ -3171,7 +3171,7 @@ pub struct AssistantConfigDto {
     pub backend: AssistantBackendKind,
     /// Local backend: path of the `.gguf` model file.
     pub model_path: Option<String>,
-    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+    /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (12 288).
     pub n_ctx: u32,
     /// Local backend: CPU threads; 0 = number of available cores.
     pub n_threads: u32,

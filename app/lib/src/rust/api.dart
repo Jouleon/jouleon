@@ -950,7 +950,7 @@ class AssistantConfigDto {
   /// Local backend: path of the `.gguf` model file.
   final String? modelPath;
 
-  /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (8192).
+  /// Local backend: context window in tokens (prompt + reply), > 0; 0 = default (12 288).
   final int nCtx;
 
   /// Local backend: CPU threads; 0 = number of available cores.
