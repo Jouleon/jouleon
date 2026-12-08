@@ -146,7 +146,7 @@ fn base_specs() -> Vec<ToolSpec> {
                           conduction_w, switching_w, t_j_c, t_j_max_c (the part's maximum junction temperature in °C from the library, null if unknown), total_w, \
                           efficiency_switches_only and warnings (e.g. t_j_c above t_j_max_c, beyond the CCM boundary i_ripple/2 > i_out, or i_ripple = 0 \
                           assumed because neither l nor i_ripple was given) and \
-                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, e.g. {code: flux_density_above_saturation, b_max_t, b_sat_t}; text-only warnings have none). \
+                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, {code: buck_discontinuous_conduction, i_out_a, half_ripple_a} or {code: junction_temperature_above_maximum, t_j_c, t_j_max_c}; text-only warnings have none). \
                           Units: V, A, H, Hz, °C, K/W, W.",
             input_schema: json!({
                 "type": "object",
@@ -177,7 +177,7 @@ fn base_specs() -> Vec<ToolSpec> {
                           Also returns the output power, the efficiency counting only the switch \
                           losses, i_ripple_a, per switch t_j_max_c (the part's maximum junction temperature in °C from the library, null if unknown) and warnings (as buck_losses, \
                           including t_j_c above t_j_max_c) and \
-                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, e.g. {code: flux_density_above_saturation, b_max_t, b_sat_t}; text-only warnings have none). \
+                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, {code: buck_discontinuous_conduction, i_out_a, half_ripple_a} or {code: junction_temperature_above_maximum, t_j_c, t_j_max_c}; text-only warnings have none). \
                           Units: V, A, H, Hz, °C, K/W, Ω, J, W.",
             input_schema: json!({
                 "type": "object",
@@ -209,7 +209,7 @@ fn base_specs() -> Vec<ToolSpec> {
                           mode, with electro-thermal coupling. The sign of the inductor current at \
                           each commutation decides which switch switches hard. Per switch also \
                           t_j_max_c (the part's maximum junction temperature in °C from the library, null if unknown); warnings list junction temperatures above it, \
-                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, e.g. {code: flux_density_above_saturation, b_max_t, b_sat_t}; text-only warnings have none). \
+                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, {code: junction_temperature_above_maximum, t_j_c, t_j_max_c}; text-only warnings have none). \
                           Units: V, A, Hz, °C, K/W.",
             input_schema: json!({
                 "type": "object",
@@ -265,7 +265,7 @@ fn base_specs() -> Vec<ToolSpec> {
                           evaluate_project; for the diodes switching_w still repeats \
                           reverse_recovery_w (deprecated, removed after one release). Per device also \
                           t_j_max_c (the part's maximum junction temperature in °C from the library, null if unknown); warnings list junction temperatures above it, \
-                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, e.g. {code: flux_density_above_saturation, b_max_t, b_sat_t}; text-only warnings have none). \
+                          warning_details (one object per loss-model warning in warnings, same order: code plus the raw values with their unit in the key, {code: junction_temperature_above_maximum, t_j_c, t_j_max_c}; text-only warnings have none). \
                           Units: V, A, Hz, °C, K/W, W.",
             input_schema: json!({
                 "type": "object",
@@ -2938,6 +2938,44 @@ mod tests {
         );
         let r = call("buck_thermal", &buck_thermal_args()).unwrap();
         assert_eq!(r["warning_details"], json!([]));
+    }
+
+    /// v2.12.0 review finding 13: the `warning_details` clause of each tool names the codes
+    /// (and their keys) that tool can return, not the saturation example.
+    #[test]
+    fn warning_details_descriptions_name_the_codes_of_the_tool() {
+        let keys = |w: LossWarning| -> Vec<String> {
+            let v = jouleon_io::loss_warning_json(&w);
+            let o = v.as_object().unwrap();
+            let mut k: Vec<String> = o.keys().filter(|k| *k != "code").cloned().collect();
+            k.insert(0, v["code"].as_str().unwrap().to_string());
+            k
+        };
+        let dcm = keys(LossWarning::BuckDiscontinuousConduction {
+            i_out: 1.0,
+            half_ripple: 2.0,
+        });
+        let t_j = keys(LossWarning::JunctionTemperatureAboveMaximum {
+            t_j: 180.0,
+            t_j_max: 175.0,
+        });
+        let specs = specs();
+        let desc = |name: &str| specs.iter().find(|s| s.name == name).unwrap().description;
+        for (name, codes) in [
+            ("buck_losses", vec![&dcm, &t_j]),
+            ("buck_thermal", vec![&dcm, &t_j]),
+            ("half_bridge_losses", vec![&t_j]),
+            ("b6_thermal", vec![&t_j]),
+        ] {
+            let d = desc(name);
+            for k in codes.into_iter().flatten() {
+                assert!(d.contains(k.as_str()), "{name}: {k}");
+            }
+            assert!(!d.contains("flux_density_above_saturation"), "{name}");
+            if !name.starts_with("buck") {
+                assert!(!d.contains("buck_discontinuous_conduction"), "{name}");
+            }
+        }
     }
 
     fn buck_thermal_args() -> Value {
