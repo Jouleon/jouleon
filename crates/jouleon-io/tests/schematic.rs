@@ -246,6 +246,56 @@ fn connectivity_rules() {
 }
 
 #[test]
+fn nets_of_wires_pins_and_junctions() {
+    // Divider: wire 0 joins V1.a and R1.a; both grounds join V1.b and R1.b.
+    let n = divider().nets();
+    assert_eq!(n.wires.len(), 1);
+    let top = n.wires[0];
+    assert_eq!(n.pins[0][0], top);
+    assert_eq!(n.pins[1][0], top);
+    let gnd = n.pins[2][0];
+    assert_ne!(gnd, top);
+    assert_eq!(n.pins[0][1], gnd);
+    assert_eq!(n.pins[1][1], gnd);
+    assert_eq!(n.pins[3][0], gnd, "two ground symbols are one net");
+    assert_eq!(n.count, 2);
+    // Indices are dense and numbered from the wires first.
+    assert_eq!(top, 0);
+
+    // Crossing wires without a dot are two nets; a junction dot on the crossing joins them
+    // and carries their net. A dot on nothing has no net. An open wire has its own net.
+    let mut s = divider();
+    s.wires = vec![
+        wire(&[(0, 2), (0, 0), (8, 0)]),
+        wire(&[(4, 2), (4, -2)]),
+        wire(&[(20, 20), (22, 20)]),
+    ];
+    let n = s.nets();
+    assert_ne!(n.wires[0], n.wires[1]);
+    assert_eq!(n.pins[0][0], n.wires[0]);
+    assert_eq!(n.pins[1][0], n.wires[1]);
+    s.junctions = vec![p(4, 0), p(30, 30)];
+    let n = s.nets();
+    assert_eq!(n.wires[0], n.wires[1]);
+    assert_eq!(n.junctions, vec![Some(n.wires[0]), None]);
+    assert_ne!(n.wires[2], n.wires[0]);
+    assert_ne!(n.wires[2], n.pins[0][1]);
+    assert_eq!(n.count, 3);
+
+    // Net labels of the same name join two separate wires.
+    let mut s = divider();
+    s.wires = vec![wire(&[(0, 2), (0, 0)]), wire(&[(4, 2), (4, 0)])];
+    s.symbols
+        .push(sym("", SymbolData::NetLabel { net: "x".into() }, 0, 0));
+    let before = s.nets();
+    assert_ne!(before.wires[0], before.wires[1]);
+    s.symbols
+        .push(sym("", SymbolData::NetLabel { net: "x".into() }, 4, 0));
+    let after = s.nets();
+    assert_eq!(after.wires[0], after.wires[1]);
+}
+
+#[test]
 fn every_error_names_its_symbol_and_all_are_listed() {
     // Floating pin.
     let mut s = divider();
