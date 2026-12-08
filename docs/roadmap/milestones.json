@@ -201,7 +201,7 @@
       "title": "v2.9.0 – 2D-Feld in der App vollständig",
       "due_on": "2027-02-05",
       "state": "open",
-      "description": "Aus der Lückenliste vom 07.12.2026 (#203): F5-Transient auf eigener Geometrie, Leiter aus mehreren Formen, Rand-Editor, B-H-Kurve, axialsymmetrisches F5/F6 in der App, Materialzuordnung für Gmsh-Netze, Wärmestromdichte als Feldbild, DXF-Import.",
+      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.9.0.md). Aus der Lückenliste vom 07.12.2026 (#203): F5-Transient auf eigener Geometrie, Leiter aus mehreren Formen, Rand-Editor, B-H-Kurve, axialsymmetrisches F5/F6 in der App, Materialzuordnung für Gmsh-Netze, Wärmestromdichte als Feldbild, DXF-Import.",
       "issues": [
         279,
         280,

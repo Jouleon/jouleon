@@ -113,6 +113,10 @@ Owner: the `physics-verifier` role.
 | `field2d/f6-axisym-hollow-cylinder` | active | `field2d_thermal` | axisymmetric F6 hollow cylinder: log profile, mean, Q = 2πλHΔT/ln(r_o/r_i), 1e-3 (heat_w positive = leaving the domain) |
 | `field2d/f6-transient-slab-first-mode` | active | `field2d_thermal` (custom, `transient`) | transient F6 slab, CN: max and mean at τ1, 2τ1 vs. Fourier series, 1 % |
 | `field2d/f2-saturated-gapped-ring` | active | `field2d_extract_rl` (custom, `bh_currents`) | non-linear F2 gapped ring, atan B-H law: λ, L_app, L_diff vs. 1D radial-filament circuit, 2 % (slow) |
+| `field2d/axisym-solenoid-core-l` | active | `field2d_extract_rl` (custom axisymmetric) | ψ = r·A_φ F2: long solenoid on a μ_r 1000 core vs. the closed form, 0.1 % (v2.9.0) |
+| `field2d/axisym-solenoid-saturation` | active | `field2d_extract_rl` (custom axisymmetric, `bh_currents`) | non-linear axisymmetric F2: Ψ, L_app at three table points vs. the 1D magnetic circuit, 0.1 % (v2.9.0) |
+| `field2d/axisym-f5-rl-step` | active | `field2d_transient` (custom axisymmetric) | axisymmetric F5 in the MNA circuit: RL step i(t) vs. closed form, 0.5 % (v2.9.0) |
+| `field2d/custom-round-wire-rdc` | active | `field2d_extract_rl` (custom) | free-geometry round wire = template outline: R' vs. the exact polygon area 1e-6, L' 1 % (v2.9.0) |
 | `field2d/custom-coax-l` | active | `field2d_extract_rl` | free geometry model (template custom) of a coax: L', R'_dc vs. closed form 0.5 % |
 | `field2d/custom-coax-c` | active | `field2d_capacitance` | free geometry model of a coax: C' = 2πε/ln(b/a) 0.5 % |
 | `losses/steinmetz-ige-sine` | active | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
