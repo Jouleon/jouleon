@@ -1,0 +1,48 @@
+# Publishes docs/wiki/*.md to the GitHub wiki of this repository (approved by Lukas 2026-12-08).
+# Edit the wiki pages in docs/wiki/ only; this job overwrites the wiki with them.
+# Needs the wiki to exist: create the first page once in the GitHub UI (Wiki tab).
+name: wiki
+
+on:
+  push:
+    branches: [main, claude/project-thread-urxx6h]
+    paths:
+      - docs/wiki/**
+      - .github/workflows/wiki.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push docs/wiki to the wiki repository
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          if ! git clone --depth 1 "$url" wiki; then
+            echo "::error::Cannot clone the wiki. Create the first wiki page once in the GitHub UI (Wiki tab -> Create the first page), then re-run this workflow."
+            exit 1
+          fi
+          find wiki -maxdepth 1 -name '*.md' -delete
+          cp docs/wiki/*.md wiki/
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is up to date."
+            exit 0
+          fi
+          git commit -m "Sync wiki from ${GITHUB_SHA::7}"
+          git push origin HEAD
