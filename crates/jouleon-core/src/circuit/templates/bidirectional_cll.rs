@@ -137,6 +137,7 @@ impl BidirectionalCllTemplate {
             f_sw: op.f_sw,
             direction: op.direction,
             t_dead: self.t_dead,
+            c_oss: op.c_oss,
             k_snubber: self.k_snubber,
             devices: &self.devices,
             start: op.tank()?.start_state().ok(),

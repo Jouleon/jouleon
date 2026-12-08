@@ -908,3 +908,102 @@ fn reverse_cll_template_step_up_is_unsupported() {
     let t = BidirectionalCllTemplate::from_operating_point(&op, devices(&switches(&gan(), &si())));
     assert!(t.is_ok(), "{t:?}");
 }
+
+/// Generic example body diode (not a real part).
+fn body_diode() -> jouleon_core::losses::DiodeParams {
+    jouleon_core::losses::DiodeParams {
+        t_j_ref: 25.0,
+        v_f0_ref: 0.0,
+        v_f0_tc: 0.0,
+        r_f_ref: 1e-3,
+        r_f_tc: 0.0,
+        e_rec_ref: 0.0,
+        e_scaling: jouleon_core::losses::EnergyScaling::linear(10.0, 400.0, 25.0),
+    }
+}
+
+/// Mode 3 with dead time and C_oss (v2.11.0, plan §1.2): CLL 450 V → 30 V at 150 kHz (case
+/// `bidirectional-cll-time-domain`, exact turn-on current −5.7235 A), t_dead = 100 ns,
+/// C_oss = 1 nF on the driving bridge. In the circuit (no capacitances) the tank current
+/// commutates at once to the body diode, which carries Q_d ≈ 5.7 A·100 ns ≈ 0.57 µC until
+/// the switch turns on, against Q_req = 2·C_oss·450 V = 0.9 µC: the leg would have swung only
+/// Q_d/(2·C_oss) ≈ 285 V, so each driving switch turns on at V_r = 450 V − Q_d/(2·C_oss) and
+/// dissipates C_oss·V_r² per period. Here Q_d is integrated from the waveform of the body
+/// diode of each driving switch by the test itself (trapezoid over the recorded points in the
+/// dead time before the turn-on, from the gate timing of the template docs: P_a+ and P_b- turn
+/// on at t_dead after the period start, P_a- and P_b+ at T/2 + t_dead), and the added
+/// switching loss of the device model must be f_sw·C_oss·V_r² within 1 % (plan tolerance; the
+/// remaining difference is the location of the diode turn-on in the recorded points). The
+/// receiving bridge and the conduction losses are unchanged.
+#[test]
+fn mode3_dead_time_c_oss_turn_on_loss() {
+    use jouleon_core::circuit::losses::circuit_losses;
+    let (f, t_d, c_oss) = (150e3, 100e-9, 1e-9);
+    let o = BidirectionalCllOperatingPoint {
+        c_oss,
+        ..cll(30.0, f, PowerDirection::Forward)
+    };
+    let sw = switches(&gan(), &si());
+    let devs: Vec<TemplateDevice> = sw
+        .iter()
+        .map(|p| TemplateDevice::Mosfet {
+            params: p.clone(),
+            body_diode: Some(body_diode()),
+        })
+        .collect();
+    let mut t = BidirectionalCllTemplate::from_operating_point(&o, devs).unwrap();
+    t.t_dead = t_d;
+    let r = mode3(PeriodicTemplate::BidirectionalCll(t), f, 400.0);
+    let c = &r.template.circuit;
+    let w = &r.solution.waveforms;
+    let period = 1.0 / f;
+    let specs0: Vec<_> = r
+        .template
+        .devices
+        .iter()
+        .map(|d| {
+            let mut d = d.clone();
+            d.c_oss = 0.0;
+            d
+        })
+        .collect();
+    assert!(r.template.devices[..4].iter().all(|d| d.c_oss == c_oss));
+    let l0 = circuit_losses(c, w, (0.0, period), &specs0, &r.t_j).unwrap();
+    // Trapezoidal ∫ i dt of a recorded current over the segments inside [a, b], widened by
+    // 0.1 ns against the round-off of the event times (T/2 + t_d is not exactly
+    // representable); the diode current is ~0 (off-state leakage) outside its conduction.
+    let charge = |name: &str, a: f64, b: f64| {
+        let i = w.current(c, name).unwrap();
+        let ts = &w.times;
+        let eps = 1e-3 * t_d;
+        (1..ts.len())
+            .filter(|&k| ts[k - 1] >= a - eps && ts[k] <= b + eps)
+            .map(|k| 0.5 * (i[k] + i[k - 1]) * (ts[k] - ts[k - 1]))
+            .sum::<f64>()
+    };
+    let starts = [0.0, 0.5 * period, 0.5 * period, 0.0];
+    for (k, &t0) in starts.iter().enumerate() {
+        let name = RESONANT_SWITCH_NAMES[k];
+        let q_d = charge(&format!("{name}.body"), t0, t0 + t_d);
+        let v_r = 450.0 - q_d / (2.0 * c_oss);
+        let want = f * c_oss * v_r * v_r;
+        let got = r.losses.devices[k].losses.switching - l0.devices[k].losses.switching;
+        assert!(
+            rel(got, want) < 1e-2,
+            "{name}: {got} W vs {want} W (V_r {v_r} V)"
+        );
+        assert_eq!(
+            r.losses.devices[k].losses.conduction,
+            l0.devices[k].losses.conduction
+        );
+    }
+    for k in 4..8 {
+        assert_eq!(r.losses.devices[k].losses, l0.devices[k].losses, "{k}");
+    }
+    let mut bad = specs0.clone();
+    bad[0].c_oss = -1e-9;
+    assert!(matches!(
+        circuit_losses(c, w, (0.0, period), &bad, &r.t_j),
+        Err(jouleon_core::Error::InvalidParameter(_))
+    ));
+}

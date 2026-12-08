@@ -173,6 +173,7 @@ impl TemplateDevice {
                     switch: Some((name.into(), SwitchModel::Mosfet(m))),
                     diode: None,
                     v_commutation,
+                    c_oss: 0.0,
                 }
             }
             TemplateDevice::Mosfet { params, body_diode } => {
@@ -193,6 +194,7 @@ impl TemplateDevice {
                     switch: Some((name.into(), SwitchModel::Mosfet(params.clone()))),
                     diode,
                     v_commutation,
+                    c_oss: 0.0,
                 }
             }
             TemplateDevice::Igbt { igbt, diode } => {
@@ -209,6 +211,7 @@ impl TemplateDevice {
                     switch: Some((name.into(), SwitchModel::Igbt(igbt.clone()))),
                     diode,
                     v_commutation,
+                    c_oss: 0.0,
                 }
             }
             TemplateDevice::Diode(d) => DeviceSpec {
@@ -216,6 +219,7 @@ impl TemplateDevice {
                 switch: None,
                 diode: Some(body(c, d, name)?),
                 v_commutation,
+                c_oss: 0.0,
             },
         })
     }
