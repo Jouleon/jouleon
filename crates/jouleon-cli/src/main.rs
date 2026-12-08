@@ -448,6 +448,11 @@ enum Command {
         /// Project input only: target inductance in H for a turns / air-gap proposal.
         #[arg(long)]
         l_target: Option<f64>,
+        /// Project input only: evaluate its `transformer` section (tool `transformer_design`)
+        /// instead of the buck inductor. A file that is a transformer section itself (a JSON
+        /// object with `windings`) is evaluated without this flag.
+        #[arg(long)]
+        transformer: bool,
     },
     /// Simulation mode 4: junction temperatures of a project over its load profile (drive
     /// cycle), tool `load_profile_simulate`.
@@ -467,6 +472,25 @@ enum Command {
         /// Print the tool result as JSON instead of the summary.
         #[arg(long)]
         json: bool,
+        /// Rainflow hysteresis gate in K (reversals smaller than this are filtered).
+        #[arg(long)]
+        hysteresis: Option<f64>,
+        /// Lifetime model of the semiconductors: `lesit` (published coefficients) or
+        /// `bayerer` (needs `--t-on`, `--i-bond`, `--v-block`, `--d-bond`).
+        #[arg(long)]
+        lifetime: Option<String>,
+        /// Bayerer: heating time per cycle in s.
+        #[arg(long)]
+        t_on: Option<f64>,
+        /// Bayerer: current per bond wire in A.
+        #[arg(long)]
+        i_bond: Option<f64>,
+        /// Bayerer: blocking voltage class in V.
+        #[arg(long)]
+        v_block: Option<f64>,
+        /// Bayerer: bond wire diameter in m.
+        #[arg(long)]
+        d_bond: Option<f64>,
     },
     /// Optimizer or grid sweep of a project with its `optimizer` section, tool
     /// `optimize_design`.
@@ -797,10 +821,25 @@ fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
 }
 
 /// Runs `jouleon magnetics` and returns the process exit code (0 ok, 2 usage error).
-fn magnetics(input: &Path, json: bool, l_target: Option<f64>) -> u8 {
+fn magnetics(input: &Path, json: bool, l_target: Option<f64>, transformer: bool) -> u8 {
     let Some(args) = read_json(input) else {
         return 2;
     };
+    if transformer || args.get("windings").is_some() {
+        if l_target.is_some() {
+            eprintln!("error: --l-target applies to a buck inductor, not to a transformer");
+            return 2;
+        }
+        let a = if args.get("format_version").is_some() {
+            serde_json::json!({ "project": args })
+        } else if transformer {
+            eprintln!("error: --transformer needs a Jouleon project file as input");
+            return 2;
+        } else {
+            serde_json::json!({ "transformer": args })
+        };
+        return v2::transformer(a, json);
+    }
     if args.get("format_version").is_some() {
         return v2::magnetics_design(args, l_target, json);
     }
@@ -1155,19 +1194,55 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             input,
             json,
             l_target,
-        } => return Ok(ExitCode::from(magnetics(&input, json, l_target))),
+            transformer,
+        } => {
+            return Ok(ExitCode::from(magnetics(
+                &input,
+                json,
+                l_target,
+                transformer,
+            )))
+        }
         Command::Mission {
             input,
             csv,
             max_points,
             json,
+            hysteresis,
+            lifetime,
+            t_on,
+            i_bond,
+            v_block,
+            d_bond,
         } => {
+            let lifetime = match lifetime.as_deref() {
+                None => None,
+                Some("lesit") => Some(serde_json::json!({ "model": "lesit" })),
+                Some("bayerer") => match (t_on, i_bond, v_block, d_bond) {
+                    (Some(t_on), Some(i_bond), Some(v_block), Some(d_bond)) => {
+                        Some(serde_json::json!({ "model": "bayerer", "t_on": t_on,
+                            "i_bond": i_bond, "v_block": v_block, "d_bond": d_bond }))
+                    }
+                    _ => {
+                        eprintln!(
+                            "error: --lifetime bayerer needs --t-on, --i-bond, --v-block and --d-bond"
+                        );
+                        return Ok(ExitCode::from(2));
+                    }
+                },
+                Some(other) => {
+                    eprintln!("error: --lifetime must be lesit or bayerer, got {other:?}");
+                    return Ok(ExitCode::from(2));
+                }
+            };
             return Ok(ExitCode::from(v2::mission(
                 &input,
                 csv.as_deref(),
                 max_points,
                 json,
-            )))
+                hysteresis,
+                lifetime,
+            )));
         }
         Command::Optimize {
             input,

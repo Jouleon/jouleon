@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 11
+# Jouleon project format (`.jouleon`), version 12
 
-Version 11 is the project format of Jouleon 2.3; version 7 was the format of Jouleon 1.x.
+Version 12 is the project format of Jouleon 2.10 (version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -13,12 +13,12 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 11 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 12 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 11); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 12); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -51,7 +51,7 @@ in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `11` (files of versions 1 to 10 are read and migrated) |
+| `format_version` | integer | – | yes | `12` (files of versions 1 to 11 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -289,7 +289,7 @@ Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.m
 
 ## Version 11 additions (Jouleon 2.3)
 
-Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-11-current-jouleon-23).
+Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-11-jouleon-23).
 The authoritative list of every template's fields (key, SI unit, valid range, default, part
 roles, simulation modes, label keys) is the template registry `jouleon_io::registry`
 (`templates()`); the table below is its state in Jouleon 2.3.0. Physical validity (the ranges
@@ -336,6 +336,20 @@ ones apply to the new studies (`load_current` = `i_out`, `switching_frequency`, 
 CLLC `c_r1`, CLL `c_s`). The fields `flyback.v_clamp`, `cllc.l_r2` and `cllc.c_r2` have no
 parameter; the power `direction` is an enum and cannot be swept.
 
+## Version 12 additions (Jouleon 2.10)
+
+Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-12-current-jouleon-210).
+Every key is optional; a file of version 1 to 11 that uses one is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `transformer` | object | Multi-winding transformer on a library core and material (`jouleon_core::losses::TransformerDesign`): `core`, `material` (library ids), `gap` (m), `fringing`, `windings` (turns, conductor in m, `rho_20` in Ω·m, `alpha_t` in 1/K, signed `current_ratio` I_k/I_1, winding 0 = primary), `sections` (build from the core outwards: `winding`, `turns`, `layers`, `insulation` in m), `excitation` (`sine`: `f` Hz, `v_rms` V, `i_rms` A; `rectangular`: `f` Hz, `v` V, `i` A, `duty` 1), `overrides` (`ac_factor`: one F_R table or null per winding, `l_leak` H, e.g. from a 2D field), optional `t_ambient` (°C), `steinmetz_t` |
+| `load_profile.rainflow_hysteresis` | K | Rainflow hysteresis gate: reversals smaller than this are filtered before counting |
+| `load_profile.lifetime` | object | Lifetime model for the semiconductors: `{"model": "lesit", "a", "alpha", "e_a" (J)}` or `{"model": "bayerer", "t_on" (s), "i_bond" (A), "v_block" (V), "d_bond" (m)}`; Miner damage, repetitions and life per device |
+| `study.inductor.core.steinmetz_t`, `study.inductor.design.steinmetz_t` | `{ct0, ct1 (1/K), ct2 (1/K²)}` | Core-loss temperature factor c_T = ct0 − ct1·T + ct2·T² (T in °C) |
+| `study.inductor.design.mu_bias` | object | Permeability roll-off: `{"type": "rolloff", "h_half" (A/m), "exponent"}` or `{"type": "table", "h" (A/m), "ratio"}` |
+| `study.inductor.thermal.c_th` | J/K | Heat capacity of the inductor; the mission then treats it as a one-node RC model |
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -353,6 +367,7 @@ when the user saves.
 | 8 → 9 | Only the version (version 9 adds the `circuit` study) |
 | 9 → 10 | Only the version (version 10 adds `symbol.part`, `study.junction_temperature` and `study.sweep`); a file of version 1 to 9 that uses one of these keys is an error |
 | 10 → 11 | Only the version (version 11 adds the `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and `bidirectional_cll` studies and `study.schematic` on template studies); a file of version 1 to 10 that uses one of them is an error |
+| 11 → 12 | Only the version (version 12 adds `transformer`, `load_profile.rainflow_hysteresis` / `lifetime` and the inductor keys `steinmetz_t`, `mu_bias`, `c_th`); a file of version 1 to 11 that uses one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

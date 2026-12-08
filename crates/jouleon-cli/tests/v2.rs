@@ -89,6 +89,70 @@ fn mission_reads_a_csv_profile() {
 }
 
 #[test]
+fn mission_lifetime_and_hysteresis_options() {
+    let p = example("buck-drive-cycle.jouleon");
+    golden(
+        "mission-lifetime.txt",
+        &stdout(&["mission", "--lifetime", "lesit", "--hysteresis", "0.5", &p]),
+    );
+    let got: Value = serde_json::from_str(&stdout(&[
+        "mission",
+        "--json",
+        "--max-points",
+        "0",
+        "--lifetime",
+        "bayerer",
+        "--t-on",
+        "2",
+        "--i-bond",
+        "10",
+        "--v-block",
+        "1200",
+        "--d-bond",
+        "300e-6",
+        &p,
+    ]))
+    .unwrap();
+    let want = jouleon_ai::tools::call(
+        "load_profile_simulate",
+        &json!({ "project": read(&p), "max_points": 0, "lifetime": { "model": "bayerer",
+            "t_on": 2.0, "i_bond": 10.0, "v_block": 1200.0, "d_bond": 300e-6 } }),
+    )
+    .unwrap();
+    assert_eq!(got, want);
+    assert!(got["devices"][0]["lifetime"]["damage"].as_f64().unwrap() > 0.0);
+    let out = run(&["mission", "--lifetime", "bayerer", &p]);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run(&["mission", "--lifetime", "nope", &p]);
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn magnetics_transformer_section_and_project() {
+    let dir = std::env::temp_dir().join(format!("jouleon-cli-tr-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let t = jouleon_ai::tools::call("transformer_design", &json!({ "example": true })).unwrap()
+        ["design"]
+        .clone();
+    let file = dir.join("transformer.json");
+    std::fs::write(&file, t.to_string()).unwrap();
+    let f = file.to_str().unwrap();
+    golden("transformer.txt", &stdout(&["magnetics", f]));
+    let got: Value = serde_json::from_str(&stdout(&["magnetics", "--json", f])).unwrap();
+    let want = jouleon_ai::tools::call("transformer_design", &json!({ "transformer": t })).unwrap();
+    assert_eq!(got, want);
+    // A project with a transformer section and --transformer.
+    let mut p = read(&example("buck-inductor.jouleon"));
+    p["format_version"] = json!(12);
+    p["transformer"] = t;
+    let pf = dir.join("project.jouleon");
+    std::fs::write(&pf, p.to_string()).unwrap();
+    let out = stdout(&["magnetics", "--transformer", pf.to_str().unwrap()]);
+    assert!(out.starts_with("Transformer: L_m = "), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn optimize_summary_and_json() {
     let p = example("buck-optimizer.jouleon");
     golden("optimize.txt", &stdout(&["optimize", &p]));

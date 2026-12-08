@@ -1,0 +1,4 @@
+Transformer: L_m = 1.804123e-4 H, L_leak = 2.400176e-7 H, B_peak = 0.1446 T (margin 0.676)
+  winding 0: I_rms =    4.472 A  R_dc = 1.129685e-2 Ω  F_R =  2.313  P =   0.6125 W
+  winding 1: I_rms =    8.944 A  R_dc = 2.881850e-3 Ω  F_R =  2.760  P =   0.7428 W
+  P_core = 0.7463 W  P_winding = 1.3553 W  P_total = 2.1016 W  T = 57.83 °C (ΔT = 32.83 K)

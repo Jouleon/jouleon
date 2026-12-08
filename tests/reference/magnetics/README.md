@@ -116,3 +116,7 @@ temperature limit in `DesignTarget`; McLyman's model and the Steinmetz fit are f
 their range there), and B_sat(T) is held at the 100 °C value above the table, which is not
 conservative for ferrite (B_sat keeps falling towards the Curie temperature). The designer also
 reports no DC-bias or fit-range warning although B_dc = 10·ΔB/2 here.
+
+## Permeability roll-off (v2.10.0, #282)
+
+`mu-bias-toroid-powder`: ungapped example-toroid, example-powder, N = 40, μ(H) = μ_i/(1 + (H/8000 A/m)²), 10 A ± 1 A. Closed forms: H = N·i/l_e, B(H) = μ0·μ_i·H_h·atan(H/H_h), incremental L(I_dc) = N²·A_e·μ0·μ(H_dc)/l_e, secant L = N·A_e·ΔB/ΔI, μ(Ĥ)/μ_i (rel 1e-6). The c ≠ 2 quadrature, gapped cores, c_T, the bias-loss factor and DCM core loss are verified in `crates/jouleon-core/tests/magnetics_core_material.rs`.

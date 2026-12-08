@@ -1,0 +1,5 @@
+Mission: 1200 steps over 600.000 s, channels load_current, ambient_temperature
+  high_side      T_j,max =   46.995 °C  T_j,min =   25.000 °C  ΔT_j,max =  21.995 K  cycles =    3.0  E = 3.777284e3 J
+                 damage = 1.665955e-9 per mission, life = 3.601538e11 s (3.0 cycles outside the model range)
+  low_side       T_j,max =   40.412 °C  T_j,min =   25.000 °C  ΔT_j,max =  15.412 K  cycles =    2.0  E = 5.961986e2 J
+                 damage = 2.155103e-10 per mission, life = 2.784090e12 s (2.0 cycles outside the model range)
