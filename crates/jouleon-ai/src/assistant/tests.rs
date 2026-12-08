@@ -495,6 +495,19 @@ fn hints_for_missing_arguments_name_the_field_and_its_unit() {
         tool_error_hint(&spec("buck_losses"), "v_in must be > 0"),
         None
     );
+    // A project part id passed as a library id (v2.12.0 eval, project-eval).
+    let h = tool_error_hint(&spec("buck_losses"), "unknown component: high_side").unwrap();
+    assert!(
+        h.starts_with("\"high_side\" is not an id of the component library"),
+        "{h}"
+    );
+    assert!(h.contains("list_components"), "{h}");
+    assert!(
+        h.contains(
+            "call evaluate_project with that JSON unchanged as project instead of buck_losses"
+        ),
+        "{h}"
+    );
 }
 
 #[test]

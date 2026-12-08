@@ -713,8 +713,21 @@ fn contains_token(text: &str, token: &str) -> bool {
 ///
 /// - `<path>: missing number|object|string: <key>`: what `<path>.<key>` is (its description
 ///   from the input schema, with the unit) and how to add it;
-/// - `give [either] <a> or <b>, not both`: pass only one of the two.
+/// - `give [either] <a> or <b>, not both`: pass only one of the two;
+/// - `unknown component: <id>`: take a library id from `list_components`, or pass a Jouleon
+///   project from the user's message to `evaluate_project` (a 7B model copied the part ids of
+///   a pasted project into `buck_losses`, v2.12.0 eval, project-eval).
 pub fn tool_error_hint(spec: &ToolSpec, error: &str) -> Option<String> {
+    if let Some(at) = error.find("unknown component: ") {
+        let id = error[at + "unknown component: ".len()..].trim();
+        return Some(format!(
+            "\"{id}\" is not an id of the component library: take one from list_components or \
+             ask the user. If the user's message contains a Jouleon project (JSON with \
+             format_version, parts, thermal, study), call evaluate_project with that JSON \
+             unchanged as project instead of {tool}.",
+            tool = spec.name
+        ));
+    }
     for kind in ["missing number: ", "missing object: ", "missing string: "] {
         let Some(at) = error.find(kind) else { continue };
         let key: String = error[at + kind.len()..]

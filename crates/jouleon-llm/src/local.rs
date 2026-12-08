@@ -41,7 +41,7 @@ pub struct LocalOptions {
     /// with 8192 the 7B eval had about no margin (the inductor prompt needed 8 387 tokens
     /// before tool results were cut to 2 000 characters, `docs/assistant/model-eval.md`);
     /// since then the compact tool set gained `optimize_design`, `load_profile_simulate` and
-    /// `magnetics_design` (its description and schema text grew from 21 872 to 23 566 bytes)
+    /// `magnetics_design` (its description and schema text grew from 21 872 to 23 763 bytes)
     /// and tool results with warnings carry `warning_details` next to `warnings`, so they are
     /// longer before the 2 000-character cut. The measured `prompt_tokens_max` of the eval
     /// (`LlmBackend::last_prompt_tokens`) is recorded in `model-eval.md`. Must not exceed

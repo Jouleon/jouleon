@@ -48,7 +48,9 @@ struct CompactTool {
 ///   values).
 /// - `buck_losses`, `half_bridge_losses`, `b6_losses`: losses of the three standard topologies
 ///   at one operating point; their schemas are small.
-/// - `thermal_impedance`, `thermal_step_response`: Z_th(t) and T_j(t) of a Foster network.
+/// - `thermal_impedance`, `thermal_step_response`: Z_th(t) and T_j(t) of a Foster network;
+///   `thermal_step_response` requires `t_ambient` here so a given ambient is not replaced by
+///   the 25 °C default.
 /// - `evaluate_project`: everything a saved project describes (shared heat sinks, inductor);
 ///   replaces `buck_thermal` / `b6_thermal` whose inline thermal schemas are large, and the
 ///   seven other topology tools (`boost_losses` ... `bidirectional_cll_losses`).
@@ -90,6 +92,11 @@ pub const COMPACT_TOOLS: &[&str] = &[
 const PROJECT_DESCRIPTION: &str = "Jouleon project as JSON object (format_version, parts, \
                                    thermal, study), passed unchanged; numbers in SI units";
 
+/// Compact description of the switch ids of `buck_losses` and `half_bridge_losses`: a 7B model
+/// copied the part ids of a pasted project (`high_side`) into them (v2.12.0 eval, project-eval).
+const SWITCH_ID_DESCRIPTION: &str = "Library component id (list_components), never a part id \
+                                     of a project";
+
 const COMPACT: &[CompactTool] = &[
     CompactTool {
         name: "list_components",
@@ -118,7 +125,10 @@ const COMPACT: &[CompactTool] = &[
         drop: &[],
         drop_enum: &[],
         require: &[],
-        describe: &[],
+        describe: &[
+            ("high_side", SWITCH_ID_DESCRIPTION),
+            ("low_side", SWITCH_ID_DESCRIPTION),
+        ],
     },
     CompactTool {
         name: "half_bridge_losses",
@@ -128,13 +138,17 @@ const COMPACT: &[CompactTool] = &[
         drop: &[],
         drop_enum: &[],
         require: &[],
-        describe: &[],
+        describe: &[
+            ("high_side", SWITCH_ID_DESCRIPTION),
+            ("low_side", SWITCH_ID_DESCRIPTION),
+        ],
     },
     CompactTool {
         name: "b6_losses",
-        description: "Three-phase B6 inverter, sinusoidal PWM: conduction and switching losses \
-                      (W) of one IGBT and one diode at junction temperature t_j (°C) and the \
-                      bridge total. Library IGBT by device_id. Units: V, A, Hz, °C, W.",
+        description: "Three-phase B6 inverter, sinusoidal PWM, library IGBT by device_id, at \
+                      junction temperature t_j (°C). Losses (W) of one IGBT {conduction_w, \
+                      switching_w} and one diode {conduction_w, reverse_recovery_w; its \
+                      switching_w repeats it}; total_w = whole bridge. Units: V, A, Hz, °C, W.",
         drop: &["device"],
         drop_enum: &[],
         require: &[],
@@ -156,8 +170,13 @@ const COMPACT: &[CompactTool] = &[
                       K/W, s.",
         drop: &["cauer"],
         drop_enum: &[],
-        require: &[],
-        describe: &[],
+        // The full schema defaults to 25 °C: a 7B model left out the ambient the question
+        // gave (v2.12.0 eval, tj-step).
+        require: &["t_ambient"],
+        describe: &[(
+            "t_ambient",
+            "Ambient (initial) temperature in °C as the question gives it; 25 if it names none",
+        )],
     },
     CompactTool {
         name: "evaluate_project",
@@ -180,8 +199,8 @@ const COMPACT: &[CompactTool] = &[
                       (Schiene; geometry width, thickness, r_return = radius of the coaxial \
                       return), round_wire = solid round wire (radius, r_return), tube = hollow \
                       round conductor (r_inner, r_outer, r_return), two_wire (radius, distance), \
-                      coax, toroid_top_view, slot_conductor, foil_winding. frequencies: every \
-                      frequency the question names, 0 = DC. Units: m, S/m, Hz, Ω/m, H/m.",
+                      coax, toroid_top_view, slot_conductor, foil_winding. Units: m, S/m, Hz, \
+                      Ω/m, H/m.",
         drop: &[
             "formulation",
             "coils",
@@ -192,14 +211,26 @@ const COMPACT: &[CompactTool] = &[
         ],
         drop_enum: &[("template", "coaxial_coils"), ("template", "custom")],
         require: &["frequencies"],
-        describe: &[("template", "Geometry template, by the conductor's shape")],
+        // The full description ("f > 0 for ... busbar") read as "no DC for a busbar" to a 7B
+        // model, which then left out the DC point the question asked for (v2.12.0 eval,
+        // busbar-rl).
+        describe: &[
+            ("template", "Geometry template, by the conductor's shape"),
+            (
+                "frequencies",
+                "Frequencies in Hz, one result each, every template; 0 = DC. Every frequency \
+                 the question names: [0, 100000] for DC and 100 kHz; include 0 whenever DC \
+                 (Gleichstrom) is asked",
+            ),
+        ],
     },
     CompactTool {
         name: "magnetics_losses",
-        description: "Inductor/transformer losses: core loss (iGSE, Steinmetz k in W/m³, \
-                      alpha, beta; V_e in m³; flux sine {f, b_peak} or triangle {f, delta_b, \
-                      duty}, Hz and T) and winding loss (R_dc,20 in Ω, temperature in °C). \
-                      Units: W, W/m³, m³, T, Hz, Ω, °C.",
+        description: "Inductor/transformer losses: core loss (iGSE; given Steinmetz k in \
+                      W/m³, alpha, beta go to core.steinmetz, core.material only for a library \
+                      material the user names; V_e in m³; flux sine {f, b_peak} or triangle \
+                      {f, delta_b, duty}, Hz and T) and winding loss (R_dc,20 in Ω, temperature \
+                      in °C). Units: W, W/m³, m³, T, Hz, Ω, °C.",
         drop: &[
             "core/fit_range",
             "core/t_core",
@@ -214,7 +245,18 @@ const COMPACT: &[CompactTool] = &[
         ],
         drop_enum: &[("core/flux/kind", "piecewise_linear")],
         require: &[],
+        // A 7B model passed the library material from the example in the full description
+        // although the question gave k, alpha and beta (v2.12.0 eval, inductor-losses, #173).
         describe: &[
+            (
+                "core/steinmetz",
+                "Steinmetz k in W/m³ (f in Hz, B in T), alpha, beta: whenever the question \
+                 gives them",
+            ),
+            (
+                "core/material",
+                "Library material id, only if the user names one and gives no k, alpha, beta",
+            ),
             (
                 "core/flux",
                 "Flux density B(t) of one period: sine {f, b_peak}; triangle {f, delta_b, duty} \
@@ -596,6 +638,54 @@ mod tests {
         assert_eq!(required_at(&design.input_schema, ""), ["action"]);
         let full_design = full.iter().find(|s| s.name == "magnetics_design").unwrap();
         assert!(required_at(&full_design.input_schema, "").is_empty());
+        // v2.12.0 eval fix round: the ambient of a step response is required, the full
+        // schema keeps its 25 °C default (tj-step).
+        let step = compact
+            .iter()
+            .find(|s| s.name == "thermal_step_response")
+            .unwrap();
+        assert_eq!(
+            required_at(&step.input_schema, ""),
+            ["power_w", "times", "t_ambient"]
+        );
+        let full_step = full
+            .iter()
+            .find(|s| s.name == "thermal_step_response")
+            .unwrap();
+        assert_eq!(
+            full_step.input_schema["properties"]["t_ambient"]["default"],
+            25
+        );
+        assert!(!required_at(&full_step.input_schema, "").contains(&"t_ambient"));
+        // busbar-rl: the frequencies text asks for the DC point and no longer limits a
+        // busbar to f > 0.
+        let freq = rl.input_schema["properties"]["frequencies"]["description"]
+            .as_str()
+            .unwrap();
+        assert!(freq.contains("[0, 100000] for DC and 100 kHz"), "{freq}");
+        assert!(!freq.contains("f > 0"), "{freq}");
+        // inductor-losses (#173): given Steinmetz parameters go to core.steinmetz; the
+        // material text has no example id to copy.
+        let mag = compact
+            .iter()
+            .find(|s| s.name == "magnetics_losses")
+            .unwrap();
+        assert!(mag.description.contains("go to core.steinmetz"));
+        let material = property(&mag.input_schema, "core/material")["description"]
+            .as_str()
+            .unwrap();
+        assert!(!material.contains("example-"), "{material}");
+        assert!(material.contains("gives no k, alpha, beta"), "{material}");
+        // project-eval: switch ids are library ids, not project part ids.
+        for name in ["buck_losses", "half_bridge_losses"] {
+            let spec = compact.iter().find(|s| s.name == name).unwrap();
+            for side in ["high_side", "low_side"] {
+                assert_eq!(
+                    spec.input_schema["properties"][side]["description"], SWITCH_ID_DESCRIPTION,
+                    "{name}: {side}"
+                );
+            }
+        }
         assert!(!ToolSet::Compact.contains("transient_simulate"));
         assert!(ToolSet::Full.contains("transient_simulate"));
         assert!(!ToolSet::Full.contains("no_such_tool"));
