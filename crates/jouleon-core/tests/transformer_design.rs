@@ -120,16 +120,17 @@ fn dowell_non_interleaved_and_interleaved() {
     let w = || vec![foil(2, h, 0.02, 1.0), foil(2, h, 0.02, -1.0)];
     let d = design(w(), vec![sec(0, 2, 0.0), sec(1, 2, 0.0)]);
     let r = d.evaluate(&sine(10.0), 25.0, None).unwrap();
-    for k in 0..2 {
+    assert_eq!(r.windings.len(), 2);
+    for (k, wr) in r.windings.iter().enumerate() {
         assert!(
-            rel(r.windings[k].f_r_fundamental, p1 + 2.0 * p2) < 1e-9,
+            rel(wr.f_r_fundamental, p1 + 2.0 * p2) < 1e-9,
             "{k}: {}",
-            r.windings[k].f_r_fundamental
+            wr.f_r_fundamental
         );
         // R_dc = ρ·N·MLT/(t·w) at α_T = 0, loss = R_dc·I²·F_R.
         let r_dc = RHO * 2.0 * 0.05 / (h * 0.02);
-        assert!(rel(r.windings[k].r_dc, r_dc) < 1e-12);
-        assert!(rel(r.windings[k].p, r_dc * 100.0 * (p1 + 2.0 * p2)) < 1e-9);
+        assert!(rel(wr.r_dc, r_dc) < 1e-12);
+        assert!(rel(wr.p, r_dc * 100.0 * (p1 + 2.0 * p2)) < 1e-9);
     }
     let d = design(
         w(),
@@ -141,8 +142,9 @@ fn dowell_non_interleaved_and_interleaved() {
         ],
     );
     let r = d.evaluate(&sine(10.0), 25.0, None).unwrap();
-    for k in 0..2 {
-        assert!(rel(r.windings[k].f_r_fundamental, p1) < 1e-9);
+    assert_eq!(r.windings.len(), 2);
+    for wr in &r.windings {
+        assert!(rel(wr.f_r_fundamental, p1) < 1e-9);
     }
     assert_eq!(r.layers.len(), 4);
     // MMF 0 → 1 → 0 → 1 → 0: P layers m = 1, S layers m = 0, both m(m − 1) = 0.
