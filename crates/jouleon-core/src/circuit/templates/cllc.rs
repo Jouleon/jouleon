@@ -56,8 +56,8 @@ use crate::Result;
 /// scale at V_1 (primary) and V_2 (secondary). The operating point's `c_oss` goes to the
 /// [`crate::circuit::losses::DeviceSpec::c_oss`] of the driving bridge: with dead time, a
 /// turn-on after an incomplete swing (body-diode charge Q_d < 2·C_oss·V) costs C_oss·V_r²
-/// (the circuit uses this template's `t_dead`, which [`Self::from_operating_point`] takes
-/// from the operating point). States: C_r1, the two winding currents, C_r2,
+/// (the operating point's `t_dead` is for mode 1; the circuit uses this template's
+/// `t_dead`). States: C_r1, the two winding currents, C_r2,
 /// C_sn; the initial guess is the FHA solution at t = 0 (zero where the FHA has none).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CllcTemplate {
@@ -77,8 +77,7 @@ pub struct CllcTemplate {
 
 impl CllcTemplate {
     /// The template of the mode-1 operating point `op` with `devices` (one per switch
-    /// position): dead time = the operating point's `t_dead` (v2.11.0; 0 by default),
-    /// `k_snubber` = [`RESONANT_SNUBBER_REL`].
+    /// position): no dead time, `k_snubber` = [`RESONANT_SNUBBER_REL`].
     ///
     /// # Errors
     ///
@@ -89,7 +88,7 @@ impl CllcTemplate {
     ) -> Result<Self> {
         let t = Self {
             operating_point: *op,
-            t_dead: op.t_dead,
+            t_dead: 0.0,
             k_snubber: RESONANT_SNUBBER_REL,
             devices,
         };

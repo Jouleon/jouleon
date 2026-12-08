@@ -2874,6 +2874,7 @@ mod tests {
             .switching_transient(&SwitchingOptions::new(1.0 / f, 1e-3 / f), None)
             .unwrap();
         let p = res.average_power(&c, 1, 0.0, 1.0 / f).unwrap();
+        // 1e-5: time discretisation of the transient at h = T/1000 (the exact value is 10 W).
         assert!((p - 10.0).abs() < 1e-5 * 10.0, "{p} W");
     }
 }

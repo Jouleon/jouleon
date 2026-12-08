@@ -69,7 +69,8 @@ pub struct BidirectionalCllOperatingPoint {
 }
 
 impl BidirectionalCllOperatingPoint {
-    /// Checks that every field is finite and > 0, `c_oss` and `t_dead` finite and ≥ 0
+    /// Checks that every field is finite and > 0, `c_oss` and `t_dead` finite and ≥ 0,
+    /// `t_dead` < 1/(2·f_sw)
     /// ([`crate::Error::InvalidParameter`]).
     pub fn validate(&self) -> Result<()> {
         for (name, x, unit) in [
@@ -84,6 +85,15 @@ impl BidirectionalCllOperatingPoint {
             check_positive("bidirectional CLL", name, x, unit)?;
         }
         ZvsTransition::from_parts("bidirectional CLL", self.c_oss, self.t_dead)?;
+        // The back-swing of the ZVS model needs the dead time inside one half period; a dead
+        // time of T/2 or more is no valid gate pattern either (review v2.11.0).
+        if self.t_dead >= 0.5 / self.f_sw {
+            return Err(crate::Error::InvalidParameter(format!(
+                "bidirectional CLL: t_dead = {} s must be below half the switching period ({} s)",
+                self.t_dead,
+                0.5 / self.f_sw
+            )));
+        }
         Ok(())
     }
 

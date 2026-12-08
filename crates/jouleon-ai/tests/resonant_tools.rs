@@ -301,3 +301,16 @@ fn resonant_tools_report_the_zvs_transition_with_c_oss_and_dead_time() {
         assert!(rel(d, f_sw * c * v_r * v_r) < 1e-6, "{d}");
     }
 }
+
+/// Review v2.11.0: a dead time of half the period or more is rejected.
+#[test]
+fn resonant_tools_reject_a_dead_time_of_half_a_period() {
+    let mut a = cllc(380.0, 170e3, "forward");
+    a["c_oss"] = json!(100e-12);
+    a["t_dead"] = json!(0.5 / 170e3);
+    assert!(call("cllc_losses", &a).is_err());
+    let mut b = cll(36.0, 102e3, "forward");
+    b["c_oss"] = json!(100e-12);
+    b["t_dead"] = json!(0.6 / 102e3);
+    assert!(call("bidirectional_cll_losses", &b).is_err());
+}

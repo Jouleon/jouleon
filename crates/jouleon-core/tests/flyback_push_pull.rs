@@ -1040,14 +1040,17 @@ fn flyback_ccm_clamp_reset_mode3() {
     )
     .unwrap();
     let s = r.current_stats("S").unwrap();
-    assert_close(r.power("V_cl").unwrap(), w.p_clamp, 3e-3, 0.0);
-    assert_close(s.max, w.i_peak, 3e-3, 0.0);
-    assert_close(s.rms, w.i_switch_rms, 3e-3, 0.0);
-    assert_close(s.avg, w.i_switch_avg, 3e-3, 0.0);
+    // Tolerances from the review of v2.11.0: the ε = 1e-3 leakage share of the template and the
+    // output ripple (≈ 1.1e-4) bound P_clamp to ≈ 1e-3 and the currents to ≈ 2e-4 (measured:
+    // −5.3e-4 and ≤ 4.4e-5).
+    assert_close(r.power("V_cl").unwrap(), w.p_clamp, 1e-3, 0.0);
+    assert_close(s.max, w.i_peak, 2e-4, 0.0);
+    assert_close(s.rms, w.i_switch_rms, 2e-4, 0.0);
+    assert_close(s.avg, w.i_switch_avg, 2e-4, 0.0);
     assert_close(
         r.current_stats("D").unwrap().rms,
         w.i_rectifier_rms,
-        3e-3,
+        2e-4,
         0.0,
     );
     assert_close(r.current_stats("D").unwrap().avg, 4.0, 1e-4, 0.0);

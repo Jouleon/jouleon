@@ -268,7 +268,8 @@ const RESONANT_RESULT: &str = "First-harmonic approximation (FHA, an approximati
     no winding or core losses; dead time and output capacitance only with c_oss and t_dead > 0, \
     then the result has zvs_transition {q_required_c, q_available_c, zvs_margin, \
     t_transition_s (null: swing incomplete), v_residual_v, e_on_j} applied to the FHA current \
-    (a warning when the margin is within the FHA error). Units: V, A, Ω, H, F, J, s, \
+    (a warning when the margin is within the FHA error; for phi <= 0 e_on_j is informative only, \
+    the hard turn-on uses e_on_ref). t_dead must be below 1/(2·f_sw). Units: V, A, Ω, H, F, J, s, \
     Hz, rad, W, °C.";
 
 pub(super) fn cllc_description() -> String {
