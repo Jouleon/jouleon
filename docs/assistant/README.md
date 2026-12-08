@@ -48,6 +48,19 @@ under an open licence.
 You can also choose any other GGUF file with "Datei wählen …" ("Modelldatei (.gguf)"). "Kontextgröße
 (Token)" and "Threads" ("0 = alle Kerne", all cores) tune the local model.
 
+**Compact tool set.** A local model sees a compact subset of the tools (about 23 500 characters
+of tool text instead of about 70 000): the component library, buck, half-bridge and B6 losses,
+Z_th and T_j(t) of a Foster network, `evaluate_project`, `field2d_extract_rl`,
+`magnetics_losses`, the datasheet import, and since v2.12.0 also `optimize_design`,
+`load_profile_simulate` and `magnetics_design` (#287). Their descriptions are shorter and rarely
+used options are left out of their schemas (for example litz and foil conductors in the
+designer, lifetime models in the load profile, F_R models in `magnetics_losses`);
+`field2d_extract_rl` must name its frequencies (0 = DC). The tools themselves and the MCP
+schemas are unchanged. Projects of the other topologies go through `evaluate_project`; the
+schematic tools, mission and lifetime tools, `transformer_design` and the other field tools
+need a cloud model or `--tools full`. The local context window defaults to 12 288 tokens
+(`--n-ctx` on the command line).
+
 Data folder: `~/.local/share/jouleon` (Linux), `~/Library/Application Support/jouleon` (macOS),
 `%LOCALAPPDATA%\jouleon` (Windows).
 
