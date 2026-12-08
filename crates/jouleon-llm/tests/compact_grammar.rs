@@ -74,6 +74,11 @@ fn compact_grammar_admits_the_v2_example_calls() {
         format!(r#"{{"action":"propose",{c},"core":"example-ee-core",{excitation},{tail}}}"#)
     };
     assert!(accepts(&design, &args(conductor)));
+    // action is required in the compact set (v2.12.0 review finding 4), optional in the full
+    // schema (MCP contract, default evaluate).
+    let without_action = format!(r#"{{{conductor},"core":"example-ee-core",{excitation},{tail}}}"#);
+    assert!(!accepts(&design, &without_action));
+    assert!(accepts(&full("magnetics_design"), &without_action));
     // Variants the compact set leaves out: litz wire.
     assert!(!accepts(
         &design,

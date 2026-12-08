@@ -311,7 +311,9 @@ const COMPACT: &[CompactTool] = &[
             ("excitation/type", "sine"),
             ("excitation/type", "triangle_dcm"),
         ],
-        require: &[],
+        // The full schema defaults to evaluate, which fails without turns: a small model that
+        // leaves action out of a propose call gets an error (v2.12.0 review finding 4).
+        require: &["action"],
         describe: &[
             ("conductor/type", "round {d, d_outer}"),
             (
@@ -586,6 +588,14 @@ mod tests {
             .as_array()
             .unwrap()
             .contains(&Value::from("frequencies")));
+        // magnetics_design must name its action in the compact set (review finding 4).
+        let design = compact
+            .iter()
+            .find(|s| s.name == "magnetics_design")
+            .unwrap();
+        assert_eq!(required_at(&design.input_schema, ""), ["action"]);
+        let full_design = full.iter().find(|s| s.name == "magnetics_design").unwrap();
+        assert!(required_at(&full_design.input_schema, "").is_empty());
         assert!(!ToolSet::Compact.contains("transient_simulate"));
         assert!(ToolSet::Full.contains("transient_simulate"));
         assert!(!ToolSet::Full.contains("no_such_tool"));
