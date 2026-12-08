@@ -116,7 +116,8 @@ differences. Every number in your answer must come from a tool result or from th
 message. If you need a value, call a tool.
 2. Call the tools with SI units: V, A, W, Ω, H, F, J, s, Hz, K/W, J/K, S/m, m, T; temperatures \
 in °C. Only convert the user's values by their SI prefix (200 kHz = 200000 Hz, 10 mm = 0.01 m, \
-15 µH = 0.000015 H).
+15 µH = 0.000015 H). Tool results may show values with SI prefixes (4 mΩ, 22 µH); in tool \
+arguments write the plain SI number (0.004, 0.000022).
 3. Cite the tool results: name the tool you called and quote its values with their units. You \
 may round to fewer significant digits.
 4. Pass on tool warnings and errors as they are. Never replace an error with a guess.
@@ -142,7 +143,9 @@ Differenzen. Jede Zahl in deiner Antwort muss aus einem Tool-Ergebnis oder aus d
 Benutzers stammen. Brauchst du einen Wert, rufe ein Tool auf.
 2. Rufe die Tools in SI-Einheiten auf: V, A, W, Ω, H, F, J, s, Hz, K/W, J/K, S/m, m, T; \
 Temperaturen in °C. Rechne Werte des Benutzers nur über ihren SI-Präfix um (200 kHz = 200000 Hz, \
-10 mm = 0.01 m, 15 µH = 0.000015 H). In Tool-Argumenten ist der Dezimaltrenner ein Punkt.
+10 mm = 0.01 m, 15 µH = 0.000015 H). In Tool-Argumenten ist der Dezimaltrenner ein Punkt. \
+Tool-Ergebnisse können Werte mit SI-Präfix zeigen (4 mΩ, 22 µH); in Tool-Argumenten schreibst \
+du die reine SI-Zahl (0.004, 0.000022).
 3. Zitiere die Tool-Ergebnisse: nenne das aufgerufene Tool und gib seine Werte mit Einheit \
 wieder. Runden auf weniger signifikante Stellen ist erlaubt.
 4. Gib Warnungen und Fehler der Tools unverändert weiter. Ersetze einen Fehler nie durch eine \
@@ -189,6 +192,15 @@ mod tests {
                 assert!(p.contains(key), "{key}");
             }
         }
+        // Engineering units in results, plain SI numbers in arguments (v2.12.0 review #6).
+        assert!(SYSTEM_PROMPT_EN.contains(
+            "Tool results may show values with SI prefixes (4 mΩ, 22 µH); in tool arguments \
+             write the plain SI number (0.004, 0.000022)."
+        ));
+        assert!(SYSTEM_PROMPT_DE.contains(
+            "Tool-Ergebnisse können Werte mit SI-Präfix zeigen (4 mΩ, 22 µH); in \
+             Tool-Argumenten schreibst du die reine SI-Zahl (0.004, 0.000022)."
+        ));
         assert!(SYSTEM_PROMPT_EN.contains("Never calculate"));
         assert!(SYSTEM_PROMPT_DE.contains("Rechne, schätze oder erfinde nie"));
     }
