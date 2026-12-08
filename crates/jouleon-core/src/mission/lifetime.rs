@@ -47,7 +47,10 @@ pub enum LifetimeModel {
         #[serde(default = "lesit_e_a")]
         e_a: f64,
     },
-    /// Bayerer / CIPS 2008 with the published coefficients and these test conditions.
+    /// Bayerer / CIPS 2008 with the published coefficients and these test conditions. One
+    /// `t_on` applies to every counted cycle; rainflow cycles of a mission have their own
+    /// heating times, so their N_f is an extrapolation in t_on (flagged only through the fit
+    /// range of the other quantities).
     Bayerer {
         /// Heating time per cycle `t_on` in s (> 0; fit range 1…15 s).
         t_on: f64,
@@ -247,7 +250,7 @@ impl LifetimeModel {
     }
 }
 
-/// Miner damage per heat source of a mission result ([`super::MissionResult::cycles`]) over
+/// Miner damage per heat source of a mission result ([`super::MissionResult::cycles_repeating`]: one pass of the mission repeated until failure; `cycles` when that is empty) over
 /// the mission duration `duration` in s: one [`LifetimeResult`] per entry of `sources` (indices
 /// into the result's sources, e.g. only the semiconductors).
 ///
@@ -264,7 +267,14 @@ pub fn mission_lifetime(
     sources
         .iter()
         .map(|&k| {
-            let c = result.cycles.get(k).ok_or_else(|| {
+            // Life = repetitions of the mission: count one pass of the repeated history
+            // (residue closed), not the half cycles of a single pass.
+            let cycles = if result.cycles_repeating.is_empty() {
+                &result.cycles
+            } else {
+                &result.cycles_repeating
+            };
+            let c = cycles.get(k).ok_or_else(|| {
                 Error::InvalidParameter(format!(
                     "lifetime: source {k} out of range ({} sources)",
                     result.cycles.len()

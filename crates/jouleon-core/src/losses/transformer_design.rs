@@ -65,6 +65,14 @@
 //! McLyman's surface model as in [`super::MagneticDesign::evaluate`]:
 //! `T = T_amb + 0.2235·(P_Σ/A_t)^0.826` with all copper losses at ρ(T) and the core loss at
 //! c_T(T), solved as a fixed point.
+//!
+//! # Limitations
+//!
+//! The core is linear: a material's permeability roll-off (`mu_bias`) and DC-bias loss factor
+//! (`bias_loss`) are not used (a transformer carries no DC flux in these converters). The DC
+//! resistance of a layer uses the mean length of turn MLT, while the leakage integral uses
+//! the radius-dependent ℓ(x); the difference is second order for thin builds. Current ratios
+//! are ideal and in phase (no flyback), litz wire is not modelled (use an F_R override).
 
 use serde::{Deserialize, Serialize};
 
@@ -154,7 +162,10 @@ pub enum TransformerExcitation {
     },
     /// Bipolar rectangular voltage ±`v` on winding 0, applied for D·T/2 in each half period,
     /// with a current ±`i` flowing while the voltage is applied (full bridge with an output
-    /// inductor, ripple and magnetising current neglected).
+    /// inductor, ripple and magnetising current neglected). The current is zero outside the
+    /// voltage pulses; a phase-shifted bridge that circulates current in the freewheeling
+    /// interval has up to √(1/D) more RMS current (give `duty` = 1 with `v` scaled to keep
+    /// the volt-seconds, or an F_R override, until a waveform option exists).
     Rectangular {
         /// Switching frequency in Hz. Range: finite, > 0.
         f: f64,

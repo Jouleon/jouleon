@@ -233,11 +233,12 @@ fn bad_missions_are_errors() {
 }
 
 #[test]
-fn lesit_damage_of_a_step_is_one_half_cycle_by_hand() {
+fn lesit_damage_of_a_repeated_step_is_one_full_cycle_by_hand() {
     // Same setup as the step response: T_j rises monotonically from 40 °C to
-    // T_end = 40 + R·P·(1 − e^(−5)), so rainflow gives one half cycle (count 0.5) with
-    // ΔT = T_end − 40 and T_m = (40 + T_end)/2. LESIT by hand (Held et al. 1997):
-    // N_f = A·ΔT^α·exp(E_a/(k_B·(T_m + 273.15))), D = 0.5/N_f.
+    // T_end = 40 + R·P·(1 − e^(−5)). A single pass is one half cycle, but the life assumes
+    // the mission repeats (back to 40 °C at every restart), so each pass adds one full
+    // cycle with ΔT = T_end − 40 and T_m = (40 + T_end)/2. LESIT by hand (Held et al. 1997):
+    // N_f = A·ΔT^α·exp(E_a/(k_B·(T_m + 273.15))), D = 1/N_f per pass.
     let mut v: Value = serde_json::from_str(V8).unwrap();
     v["components"]["parts"][0]["electrical"]["r_ds_on_tc"] = 0.0.into();
     for d in v["thermal"]["devices"].as_array_mut().unwrap() {
@@ -261,14 +262,16 @@ fn lesit_damage_of_a_step_is_one_half_cycle_by_hand() {
         let range = p * (1.0 - (-5.0_f64).exp());
         let mean = 40.0 + 0.5 * range;
         let n_f = 302_500.0 * range.powf(-5.039) * (9.89e-20 / (k_b * (mean + 273.15))).exp();
-        let want = 0.5 / n_f;
+        let want = 1.0 / n_f;
         let l = m.lifetime[k].expect("semiconductor has a lifetime");
         assert!(
             (l.damage - want).abs() <= 1e-6 * want,
             "{k}: {} vs {want}",
             l.damage
         );
-        assert_eq!(l.cycles, 0.5);
+        assert_eq!(l.cycles, 1.0);
+        // The single-pass count stays the half cycle.
+        assert_eq!(m.result.cycles[k].iter().map(|c| c.count).sum::<f64>(), 0.5);
         // Life = mission duration / damage.
         assert!((l.life.unwrap() - 0.5 / want).abs() <= 1e-6 * 0.5 / want);
     }
@@ -276,10 +279,13 @@ fn lesit_damage_of_a_step_is_one_half_cycle_by_hand() {
 
 #[test]
 fn buck_inductor_is_an_attached_rc_node_that_ends_at_the_mode_1_temperature() {
-    // r_th = 15 K/W to ambient, c_th = 0.1 J/K: τ = 1.5 s; 20 s > 13 τ. The inductor's
-    // steady state is the mode-1 fixed point of the project (`evaluate_document`, a separate
-    // code path); with a heat capacity the temperature starts at ambient and rises
-    // monotonically, without one it is at the fixed point from the first step on.
+    // Consistency test (not an independent oracle: the exact RC update is verified against
+    // the closed form in jouleon-core `mission::verification::attached_node_rc_step_is_exact`).
+    // r_th = 15 K/W to ambient, c_th = 0.1 J/K: τ = 1.5 s; 20 s > 13 τ, so the residual of
+    // the rise is e^(−13) ≈ 2e-6 of it (< 1e-4 K here). The end temperature must equal the
+    // mode-1 fixed point of the project (`evaluate_document`, a separate code path);
+    // tolerance 0.05 K covers the residual plus the fixed-point tolerance of both paths.
+    // With a heat capacity the temperature starts at ambient and rises monotonically.
     let mut v: Value = serde_json::from_str(BUCK_INDUCTOR).unwrap();
     v["study"]["inductor"]["thermal"]["c_th"] = 0.1.into();
     let i_out = v["study"]["operating_point"]["i_out"].as_f64().unwrap();
@@ -295,13 +301,15 @@ fn buck_inductor_is_an_attached_rc_node_that_ends_at_the_mode_1_temperature() {
     assert_eq!(t[0], t_amb);
     assert!(t.windows(2).all(|w| w[1] >= w[0] - 1e-12));
     assert!((last(t) - t_l).abs() < 0.05, "{} vs {t_l}", last(t));
-    // After one τ the rise is near 1 − 1/e of the final rise (the loss grows with the copper
-    // temperature, so only within 10 %).
+    // After one τ the rise is near 1 − 1/e = 0.632 of the final rise. The winding loss grows
+    // with the copper temperature (α = 0.00393 1/K over a rise of a few tens of K: up to
+    // ~10 % of the loss), so the curve is not a pure exponential: 0.1 absolute.
     let s = m.result.time.iter().position(|&x| x >= 1.5).unwrap();
     let frac = (t[s] - t_amb) / (t_l - t_amb);
     assert!((frac - (1.0 - (-1.0_f64).exp())).abs() < 0.1, "{frac}");
 
-    // Quasi-static (no heat capacity).
+    // Quasi-static (no heat capacity): one fixed-point step per time step, converged long
+    // before the end of 1 s (100 steps).
     v["study"]["inductor"]["thermal"]
         .as_object_mut()
         .unwrap()

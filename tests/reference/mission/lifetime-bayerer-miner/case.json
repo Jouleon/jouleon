@@ -1,6 +1,6 @@
 {
   "id": "mission/lifetime-bayerer-miner",
-  "description": "Bayerer / CIPS 2008 lifetime (issue #284) of a T_j history 40, 120, 60, 100, 50, 110, 40 °C (t_on = 2 s, 10 A per bond, 1200 V class, 300 µm wire), rainflow-counted by the tool: N_f per cycle with T_j,min, Miner damage, repetitions and life over 60 s.",
+  "description": "Bayerer / CIPS 2008 lifetime (issue #284) of a T_j history 40, 120, 60, 100, 50, 110, 40 °C (t_on = 2 s, 10 A per bond, 1200 V class, 300 µm wire), rainflow-counted by the tool as one pass of the repeated history: N_f per cycle with T_j,min, Miner damage, repetitions and life over 60 s.",
   "source": "literature: Bayerer, Herrmann, Licht, Lutz, Feller, CIPS 2008; ASTM E1049-85 §5.4.4; Miner 1945",
   "status": "active",
   "tool": "lifetime_estimate",

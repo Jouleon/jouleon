@@ -33,8 +33,13 @@
 //! ```
 //!
 //! solved for H by bisection (monotone). The flux densities of the result (B_dc, ΔB = B(i_max)
-//! − B(i_min), B̂) come from this curve; the core loss uses ΔB, so the drop of L raises the
-//! loss of a current-driven design. [`MagneticDesignResult::l_dc`] is the incremental
+//! − B(i_min), B̂) come from this curve and the core loss uses ΔB. The excitation imposes the
+//! current, so a lower L lowers ΔB and the core loss of that current; in a converter the
+//! voltage is imposed and the ripple grows by L_0/L_secant instead, so a design whose
+//! [`MagneticDesignResult::l_secant`] is below the inductance its operating point assumes
+//! underestimates the core loss by about (L_secant/L)^β; the designer warns when μ at the
+//! peak current falls below half of μ_r ([`DesignWarning::PermeabilityDrop`]). The proposal requires
+//! `l_dc ≥ L_target` (gapped cores: the gap is re-solved). [`MagneticDesignResult::l_dc`] is the incremental
 //! inductance N·A_e·dB/di at I_dc (small-signal), [`MagneticDesignResult::l_secant`] the secant
 //! N·A_e·ΔB/ΔI over the swing; [`Reluctance::l`] stays the initial inductance. Limitation: the
 //! curve is the anhysteretic, reversible one of the catalogue (DC bias curves are measured with
@@ -1783,7 +1788,7 @@ pub fn propose_design_with_limits(
                 None => continue,
             }
         }
-        let result = match design.evaluate_or_runaway(
+        let mut result = match design.evaluate_or_runaway(
             excitation,
             target.t_ambient,
             limits.fit_range.as_ref(),
@@ -1792,9 +1797,34 @@ pub fn propose_design_with_limits(
             Ok(Err(_)) | Err(Error::NoConvergence { .. }) => continue,
             Err(e) => return Err(e),
         };
-        // With a permeability roll-off the ungapped design must reach L_target at its
-        // operating point (incremental inductance at I_dc), not only at zero current.
-        if !target.gapped && material.mu_bias.is_some() && result.l_dc < target.l_target {
+        // With a permeability roll-off a gapped design is re-solved until its incremental
+        // inductance at I_dc reaches L_target (the gap was solved for L(0) = L_target):
+        // fixed point on the zero-current target L_t ← L_t·L_target/L_dc.
+        if target.gapped && material.mu_bias.is_some() && design.gap.l_g > 0.0 {
+            let mut l_t = target.l_target;
+            for _ in 0..20 {
+                if result.l_dc >= target.l_target * (1.0 - 1e-4) || l_t >= l0 {
+                    break;
+                }
+                l_t = (l_t * target.l_target / result.l_dc).min(l0);
+                match solve_gap(&mut design, l_t)? {
+                    Some(l_g) => design.gap.l_g = l_g,
+                    None => break,
+                }
+                result = match design.evaluate_or_runaway(
+                    excitation,
+                    target.t_ambient,
+                    limits.fit_range.as_ref(),
+                ) {
+                    Ok(Ok(r)) => r,
+                    Ok(Err(_)) | Err(Error::NoConvergence { .. }) => break,
+                    Err(e) => return Err(e),
+                };
+            }
+        }
+        // With a permeability roll-off the design must reach L_target at its operating point
+        // (incremental inductance at I_dc), not only at zero current.
+        if material.mu_bias.is_some() && result.l_dc < target.l_target * (1.0 - 1e-4) {
             continue;
         }
         if result.b_peak >= target.k_sat * result.b_sat {

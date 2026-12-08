@@ -9,8 +9,8 @@
 
 use jouleon_core::circuit::waveform::decimate_min_max;
 use jouleon_core::mission::{
-    rainflow_hysteresis, reversals_hysteresis, simulate_mission, Ambient, Interpolation,
-    LifetimeModel, LoadProfile, MissionOptions, RainflowCycle,
+    rainflow_hysteresis, rainflow_repeating, reversals_hysteresis, simulate_mission, Ambient,
+    Interpolation, LifetimeModel, LoadProfile, MissionOptions, RainflowCycle,
 };
 use jouleon_core::thermal::{ThermalScheme, ThermalTransient};
 use serde_json::{json, Value};
@@ -456,7 +456,8 @@ pub(super) const LIFETIME_DESCRIPTION: &str = "Power-cycling lifetime of a semic
      junction-temperature cycles (Miner damage sum). Input: a lifetime model (lesit or \
      bayerer, see the schema), the cycles either as a list [{range in K, mean in °C, count 1 \
      or 0.5}] (e.g. from rainflow or load_profile_simulate) or as a T_j series in °C that is \
-     rainflow-counted here (optional hysteresis gate in K), and the duration in s of the \
+     rainflow-counted here (optional hysteresis gate in K; by default as one pass of the \
+     history repeated until failure, residue closed), and the duration in s of the \
      history the cycles come from. Returns damage (Miner sum of one pass, 1), repetitions \
      (passes to failure, null without damage), life_s (repetitions·duration_s), cycles (counted \
      cycle weight), cycles_outside_range (weight outside the model's fit range: \
@@ -476,6 +477,7 @@ pub(super) fn lifetime_schema() -> Value {
             }, "required": ["range", "mean", "count"] } },
             "series": { "type": "array", "description": "Junction temperature samples in °C in time order (alternative to cycles), at most 1000000", "items": { "type": "number", "description": "T_j in °C" } },
             "hysteresis": { "type": "number", "description": "series: rainflow hysteresis gate in K, >= 0", "default": 0.0 },
+            "repeating": { "type": "boolean", "description": "series: count one pass of the history repeated until failure (residue closed into full cycles, ASTM E1049-85 §5.4.5 idea), as life_s assumes; false counts the single pass (residue as half cycles)", "default": true },
             "duration_s": { "type": "number", "description": "Duration of the history in s, > 0" }
         },
         "required": ["model", "duration_s"]
@@ -504,7 +506,16 @@ pub(super) fn lifetime_estimate(args: &Value) -> Result<Value, String> {
                 .map(|v| v.as_f64().ok_or("series: every entry must be a number"))
                 .collect::<Result<_, _>>()?;
             let h = num(args, "hysteresis", Some(0.0))?;
-            rainflow_hysteresis(&x, h).map_err(|e| core_error(e, &[]))?
+            let rev = reversals_hysteresis(&x, h).map_err(|e| core_error(e, &[]))?;
+            if args
+                .get("repeating")
+                .and_then(Value::as_bool)
+                .unwrap_or(true)
+            {
+                rainflow_repeating(&rev)
+            } else {
+                rainflow_hysteresis(&x, h).map_err(|e| core_error(e, &[]))?
+            }
         }
         (None, None) => return Err("give the cycles or a T_j series".into()),
     };
@@ -782,13 +793,14 @@ pub(super) mod tests {
         assert!((r["life_s"].as_f64().unwrap() - 10.0 / d).abs() < 1e-6 * 10.0 / d);
         assert_eq!(r["cycles"], 1.5);
         assert!((r["n_f"][0].as_f64().unwrap() - n_f).abs() < 1e-6 * n_f);
-        // A series: rainflow counted here (a single rise 40 → 100 °C is one half cycle).
-        let r = call(
-            "lifetime_estimate",
-            &json!({ "model": { "model": "lesit" }, "series": [40.0, 100.0], "duration_s": 1.0 }),
-        )
-        .unwrap();
-        assert_eq!(r["cycles"], 0.5);
+        // A series: rainflow counted here. A single rise 40 → 100 °C is one half cycle of one
+        // pass, and one full cycle per pass when the history repeats (the default).
+        let a =
+            json!({ "model": { "model": "lesit" }, "series": [40.0, 100.0], "duration_s": 1.0 });
+        assert_eq!(call("lifetime_estimate", &a).unwrap()["cycles"], 1.0);
+        let mut b = a.clone();
+        b["repeating"] = json!(false);
+        assert_eq!(call("lifetime_estimate", &b).unwrap()["cycles"], 0.5);
         assert!(call(
             "lifetime_estimate",
             &json!({ "model": { "model": "lesit" }, "duration_s": 1.0 })

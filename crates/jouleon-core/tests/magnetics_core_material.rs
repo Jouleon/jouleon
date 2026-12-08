@@ -7,10 +7,11 @@
 use std::f64::consts::PI;
 
 use jouleon_core::losses::{
-    triangle_dcm_equivalent_frequencies, AirGap, BsatPoint, Conductor, CoreGeometry,
-    DcBiasLossFactor, DesignMaterial, DesignWarning, Excitation, FieldSolverOverrides, FitQuantity,
-    LossWarning, MagneticDesign, PermeabilityBias, SteinmetzFitRange, SteinmetzParams,
-    SteinmetzTemperature, WindingDesign, COPPER_RHO_20, COPPER_TC,
+    propose_design, triangle_dcm_equivalent_frequencies, AirGap, BsatPoint, Conductor,
+    CoreGeometry, DcBiasLossFactor, DesignMaterial, DesignTarget, DesignWarning, Excitation,
+    FieldSolverOverrides, FitQuantity, LossWarning, MagneticDesign, PermeabilityBias,
+    SteinmetzFitRange, SteinmetzParams, SteinmetzTemperature, WindingDesign, COPPER_RHO_20,
+    COPPER_TC,
 };
 
 /// μ0 in H/m (CODATA 2018), written out here.
@@ -350,4 +351,70 @@ fn dcm_triangle_core_loss_and_current() {
     let b_pk = l0 * 6.0 / (20.0 * 1e-4);
     assert!(rel(r.b_peak, b_pk) < 1e-12);
     assert!(rel(r.p_v_core, s.p_v_triangle_dcm(f, b_pk, d1, d2).unwrap()) < 1e-12);
+}
+
+/// Gapped proposal with a roll-off material (review finding 1): the gap is re-solved until the
+/// incremental inductance at I_dc reaches L_target. Each candidate is checked by hand: with
+/// F = 1, Ampère's law N·I = H·(l_e − l_g) + B(H)·l_g/μ0 with B = μ0·μ_i·H_h·atan(H/H_h)
+/// is solved by bisection here, and L_Δ = μ0·μ(H)·N²·A_e/((l_e − l_g) + μ(H)·l_g)
+/// (differentiate the law: N·di = dH·(l_e − l_g) + μ(H)·l_g·dH).
+#[test]
+fn gapped_rolloff_proposal_reaches_l_target_at_i_dc() {
+    let mat = powder(Some(PermeabilityBias::Rolloff {
+        h_half: 8000.0,
+        exponent: 2.0,
+    }));
+    let l_target = 20e-6;
+    let i_dc = 20.0;
+    let exc = Excitation::Triangle {
+        f: 100e3,
+        i_dc,
+        delta_i: 2.0,
+        duty: 0.5,
+    };
+    let target = DesignTarget {
+        l_target,
+        k_sat: 0.95,
+        fill_limit: 0.9,
+        n_max: 60,
+        gapped: true,
+        t_ambient: 25.0,
+    };
+    let w = design(mat.clone(), 1, 0.0).winding;
+    let p = propose_design(&toroid(), &mat, &w, false, None, &exc, &target).unwrap();
+    assert!(!p.candidates.is_empty());
+    let (a_e, l_e, mu_i, hh) = (1e-4, 0.1, 60.0, 8000.0);
+    let mut gapped = 0;
+    for c in &p.candidates {
+        let n = f64::from(c.turns);
+        let lg = c.l_g;
+        let f = |h: f64| h * (l_e - lg) + mu_i * hh * (h / hh).atan() * lg - n * i_dc;
+        let (mut lo, mut hi) = (0.0, n * i_dc / (l_e - lg));
+        for _ in 0..200 {
+            let mid = 0.5 * (lo + hi);
+            if f(mid) > 0.0 {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        let h = 0.5 * (lo + hi);
+        let mu = mu_i / (1.0 + (h / hh).powi(2));
+        let l_dc = MU0 * mu * n * n * a_e / ((l_e - lg) + mu * lg);
+        assert!(
+            rel(c.result.l_dc, l_dc) < 1e-6,
+            "N = {}: {} vs {l_dc}",
+            c.turns,
+            c.result.l_dc
+        );
+        assert!(
+            l_dc >= l_target * (1.0 - 1e-4),
+            "N = {}: L_dc {l_dc}",
+            c.turns
+        );
+        if lg > 0.0 {
+            gapped += 1;
+        }
+    }
+    assert!(gapped > 0, "no gapped candidate");
 }

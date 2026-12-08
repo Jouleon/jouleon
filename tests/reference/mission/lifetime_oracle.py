@@ -10,6 +10,9 @@ Independent of Jouleon; written from the publications, not from the code.
   β = (−4.416, 1285, −0.463, −0.716, −0.761, −0.5); I in A per bond foot, V in V/100,
   D in µm.
 - Miner (1945): D = Σ n_i/N_f,i; repetitions to failure 1/D; life = duration/D.
+- Repeated mission: the life assumes the history repeats, so one pass is counted with its
+  residue closed (rotate to the maximum and close; checked against "damage of pass 3 minus
+  damage of 2 passes" on random histories when written).
 - Rainflow hysteresis gate: a turning point is accepted only after the signal has moved back
   from it by at least h (standard "hysteresis filter"); the residue is counted with the
   three-point ASTM E1049-85 §5.4.4 step list.
@@ -73,6 +76,27 @@ def hysteresis_reversals(x, h):
     if cand is not None:
         pts.append(cand)
     return pts
+
+
+def reversals(x):
+    """Turning points of a sequence (plateaus merged), first and last point kept."""
+    out = [x[0]]
+    for v in x[1:]:
+        if v == out[-1]:
+            continue
+        if len(out) >= 2 and (out[-1] - out[-2]) * (v - out[-1]) > 0:
+            out[-1] = v
+        else:
+            out.append(v)
+    return out
+
+
+def rainflow_repeating(rev):
+    """One pass of a history repeated without end: start and close the sequence at its
+    largest value (ASTM E1049-85 §5.4.5 idea), then count; the half cycles pair into the
+    full cycles each repetition adds."""
+    k = max(range(len(rev)), key=lambda i: rev[i])
+    return rainflow(reversals(rev[k:] + rev[:k] + [rev[k]]))
 
 
 def rainflow(rev):

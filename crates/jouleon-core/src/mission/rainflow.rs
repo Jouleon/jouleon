@@ -154,6 +154,26 @@ pub fn rainflow_hysteresis(series: &[f64], h: f64) -> Result<Vec<RainflowCycle>>
     Ok(rainflow_reversals(&reversals_hysteresis(series, h)?))
 }
 
+/// Rainflow cycles of one pass of a history that repeats without end (ASTM E1049-85 §5.4.5
+/// idea for repeating histories): the reversal sequence `rev` (finite values, e.g. from
+/// [`reversals_hysteresis`]) is rotated to start at its largest value and closed with it, so
+/// the residue of a single pass closes into the cycles that every repetition produces. The
+/// Miner damage of the result equals the damage that each further pass adds to a long
+/// repeated history (half cycles of the closed sequence pair up; their counts sum to the full
+/// cycles). Fewer than two reversals give no cycle.
+pub fn rainflow_repeating(rev: &[f64]) -> Vec<RainflowCycle> {
+    let Some(k) = (0..rev.len()).max_by(|&a, &b| rev[a].total_cmp(&rev[b])) else {
+        return Vec::new();
+    };
+    let closed: Vec<f64> = rev[k..]
+        .iter()
+        .chain(&rev[..k])
+        .chain(std::iter::once(&rev[k]))
+        .copied()
+        .collect();
+    rainflow_reversals(&reversals(&closed))
+}
+
 fn cycle(a: f64, b: f64, count: f64) -> RainflowCycle {
     RainflowCycle {
         range: (a - b).abs(),
@@ -273,5 +293,28 @@ mod tests {
         assert!(rainflow_hysteresis(&s, 20.0).unwrap().is_empty());
         assert!(rainflow_hysteresis(&s, -1.0).is_err());
         assert!(rainflow_hysteresis(&s, f64::NAN).is_err());
+    }
+
+    /// Per-pass damage of a repeated history: the closed (rotated) count equals the damage
+    /// that the third pass adds to two passes, by hand for a heat-up/cool-down step history
+    /// and against the difference rule on the ASTM history (Miner with exponent 4).
+    #[test]
+    fn repeating_history_closes_the_residue() {
+        // One rise 40 → 100 (no cool-down in the pass): repeated, it is one full 60 K cycle.
+        // (Counted as two half cycles 100 → 40 → 100 of the closed sequence.)
+        let c = rainflow_repeating(&[40.0, 100.0]);
+        assert!(c.iter().all(|x| (x.range, x.mean) == (60.0, 70.0)));
+        let w: f64 = c.iter().map(|x| x.count).sum();
+        assert_eq!(w, 1.0);
+        let d = |cs: &[RainflowCycle]| cs.iter().map(|x| x.count * x.range.powi(4)).sum::<f64>();
+        let astm = [-2.0, 1.0, -3.0, 5.0, -1.0, 3.0, -4.0, 4.0, -2.0];
+        let one = reversals(&astm);
+        let rep = |n: usize| {
+            let s: Vec<f64> = (0..n).flat_map(|_| astm).collect();
+            rainflow_reversals(&reversals(&s))
+        };
+        let per_pass = d(&rep(3)) - d(&rep(2));
+        assert!((d(&rainflow_repeating(&one)) - per_pass).abs() < 1e-9 * per_pass);
+        assert!(rainflow_repeating(&[]).is_empty());
     }
 }

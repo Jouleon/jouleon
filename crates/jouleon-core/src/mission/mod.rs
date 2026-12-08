@@ -35,7 +35,10 @@ mod verification;
 
 pub use lifetime::{mission_lifetime, LifetimeModel, LifetimeResult};
 pub use profile::{Interpolation, LoadProfile};
-pub use rainflow::{rainflow, rainflow_hysteresis, reversals, reversals_hysteresis, RainflowCycle};
+pub use rainflow::{
+    rainflow, rainflow_hysteresis, rainflow_repeating, reversals, reversals_hysteresis,
+    RainflowCycle,
+};
 
 /// Where the ambient temperature of a mission comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -93,6 +96,15 @@ pub struct MissionOptions {
 /// `T₁ = T_ref + (T₀ − T_ref)·e^(−h/τ) + R·P·(1 − e^(−h/τ))`, τ = R·C; with `c_th = 0` (or
 /// `r_th = 0`) the node follows `T = T_ref + R·P`. It starts at the ambient temperature of the
 /// first step.
+///
+/// Accuracy: the update is exact for a loss and reference that are constant over the step.
+/// The loss is evaluated at the start-of-step temperatures and the reference is taken at the
+/// step end, so with a temperature-dependent loss or a moving reference the scheme is first
+/// order in h (as the electro-thermal coupling of the main network). With `c_th = 0` this is
+/// one fixed-point (Picard) step per time step: the node lags the converged
+/// `T = T_ref + R·P(T)` by one step. One-way coupling: with
+/// [`AttachedReference::Node`] on a heat sink, the sink (and the junctions on it) are cooler
+/// by `R_sa·P_attached` than with the attached loss included.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct AttachedThermal {
     /// Thermal resistance to the reference node in K/W (finite, ≥ 0).
@@ -170,6 +182,11 @@ pub struct MissionResult {
     pub energy: Vec<f64>,
     /// Rainflow cycles of `T_j(t)` per source over all steps (range ΔT_j in K, mean in °C).
     pub cycles: Vec<Vec<RainflowCycle>>,
+    /// Rainflow cycles per source of one pass of the mission repeated without end
+    /// ([`rainflow::rainflow_repeating`]: the residue of `cycles` closed into full cycles);
+    /// the basis of [`lifetime::mission_lifetime`].
+    #[serde(default)]
+    pub cycles_repeating: Vec<Vec<RainflowCycle>>,
     /// Number of time steps.
     pub steps: usize,
 }
@@ -335,6 +352,7 @@ where
         t_j_min: vec![f64::INFINITY; ns],
         energy: vec![0.0; ns],
         cycles: Vec::new(),
+        cycles_repeating: Vec::new(),
         steps: 0,
     };
     let mut revs = vec![rainflow::Reversals::default(); ns];
@@ -452,12 +470,17 @@ where
         }
     }
     res.steps = steps;
-    res.cycles = revs
+    let revs = revs
         .into_iter()
-        .map(|r| {
-            let rev = rainflow::reversals_hysteresis(&r.into_vec(), o.rainflow_hysteresis)?;
-            Ok(rainflow::rainflow_reversals(&rev))
-        })
-        .collect::<Result<_>>()?;
+        .map(|r| rainflow::reversals_hysteresis(&r.into_vec(), o.rainflow_hysteresis))
+        .collect::<Result<Vec<_>>>()?;
+    res.cycles = revs
+        .iter()
+        .map(|r| rainflow::rainflow_reversals(r))
+        .collect();
+    res.cycles_repeating = revs
+        .iter()
+        .map(|r| rainflow::rainflow_repeating(r))
+        .collect();
     Ok(res)
 }
