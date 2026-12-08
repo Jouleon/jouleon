@@ -366,6 +366,12 @@ One optional top-level section; a file of version 1 to 12 that uses it is an err
 The format-12 own-circuit `study.sweep` (`symbol`, `parameter`, `values`) moved here: it is read
 as a `sweep` with one `values` axis.
 
+The `cllc` and `bidirectional_cll` studies take two optional keys (default 0, written only when
+not 0): `c_oss` (F, charge-equivalent output capacitance per switch of the driving bridge) and
+`t_dead` (s, dead time of the driving bridge). With both > 0 the analytic mode adds the ZVS
+transition (residual voltage and turn-on loss C_oss·V_r²); modes 2/3 charge C_oss from the
+simulated body-diode current.
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed

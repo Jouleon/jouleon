@@ -223,7 +223,7 @@
       "title": "v2.11.0 – Schaltplan und Wandlermodelle",
       "due_on": "2027-03-12",
       "state": "open",
-      "description": "Aus der Lückenliste vom 07.12.2026 (#203, #246): Netz-Hervorhebung und mitgehende Drähte im Schaltplan-Editor, SPICE-Import für IGBT und STEP, Sweep und Optimierer vereinheitlicht, Modellgrenzen Flyback-CCM, Totzeit/C_oss bei CLLC/CLL, CLL rückwärts.",
+      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.11.0.md). Aus der Lückenliste vom 07.12.2026 (#203, #246): Netz-Hervorhebung und mitgehende Drähte im Schaltplan-Editor, SPICE-Import für IGBT und STEP, Sweep und Optimierer vereinheitlicht, Modellgrenzen Flyback-CCM, Totzeit/C_oss bei CLLC/CLL, CLL rückwärts.",
       "issues": [
         246,
         285,

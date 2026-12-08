@@ -67,7 +67,8 @@ fn default_secondary_leakage_rel() -> f64 {
 
 impl BidirectionalCllTemplate {
     /// The template of the mode-1 operating point `op` with `devices` (one per switch
-    /// position): no dead time, `k_snubber` = [`RESONANT_SNUBBER_REL`], `secondary_leakage_rel`
+    /// position): dead time = the operating point's `t_dead` (v2.11.0; 0 by default),
+    /// `k_snubber` = [`RESONANT_SNUBBER_REL`], `secondary_leakage_rel`
     /// = [`CLL_SECONDARY_LEAKAGE_REL`].
     ///
     /// # Errors
@@ -79,7 +80,7 @@ impl BidirectionalCllTemplate {
     ) -> Result<Self> {
         let t = Self {
             operating_point: *op,
-            t_dead: 0.0,
+            t_dead: op.t_dead,
             k_snubber: RESONANT_SNUBBER_REL,
             secondary_leakage_rel: CLL_SECONDARY_LEAKAGE_REL,
             devices,
