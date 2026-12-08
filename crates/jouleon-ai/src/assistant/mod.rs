@@ -26,12 +26,14 @@
 //!   ([`looks_like_invented_tool_result`]) is discarded ([`AssistantEvent::Retry`]); the model
 //!   is asked once more with a hint, then the turn fails with
 //!   [`AssistantError::InventedToolResult`].
-//! - If a successful `list_components` call of this message lists an id that the user's message
-//!   names (whole token, any case) but no call of this message passes as an argument, the loop
-//!   adds a hint ([`Language::fetch_component_hint`]) and forces the next turn to be a tool
-//!   call, at most [`MAX_FOLLOW_UPS`] times per message, so the model fetches the record with
-//!   `get_component` instead of answering from the list. Reporting no suitable tool in that
-//!   turn lets it answer from what it has.
+//! - If the model is about to answer (a turn without tool calls) after a successful
+//!   `list_components` call of this message listed an id that the user's message names (whole
+//!   token, any case) and no call of this message passes as an argument, the loop discards the
+//!   answer ([`AssistantEvent::Retry`]), adds a hint ([`Language::fetch_component_hint`]) and
+//!   forces the next turn to be a tool call, at most [`MAX_FOLLOW_UPS`] times per message, so
+//!   the model fetches the record with `get_component` instead of answering from the list. A
+//!   model that lists first and then calls another tool with the id is not interrupted.
+//!   Reporting no suitable tool in the forced turn lets it answer from what it has.
 //! - With [`AssistantConfig::engineering_units`] the model sees tool results with SI prefixes
 //!   ([`units::engineering`]); events and records keep the raw values.
 //!
@@ -74,8 +76,8 @@ use crate::{ChatMessage, GenerateOptions, LlmBackend, LlmError, Role, ToolCall, 
 pub const MAX_REPAIRS: usize = 2;
 
 /// With [`AssistantConfig::require_first_tool_call`], at most this many follow-up calls per
-/// user message are forced after `list_components` named a component of the user's message that
-/// was not fetched (see the [module docs](self)).
+/// user message are forced when the model answers after `list_components` named a component of
+/// the user's message that was not fetched or used (see the [module docs](self)).
 pub const MAX_FOLLOW_UPS: usize = 1;
 
 /// Default [`AssistantConfig::max_steps`]: model turns per user message.
@@ -236,7 +238,8 @@ pub enum AssistantEvent {
         unverified_numbers: Vec<UnverifiedNumber>,
     },
     /// The text streamed for the last model turn is discarded (it presented a tool result
-    /// without a tool call); the model is asked again. The UI should remove that text.
+    /// without a tool call, or answered from `list_components` without fetching the component
+    /// the user named); the model is asked again. The UI should remove that text.
     Retry {
         /// Why the text was discarded, for logs.
         reason: String,
@@ -513,6 +516,31 @@ impl Assistant {
                 require_tool = self.config.require_first_tool_call && !self.specs.is_empty();
                 continue;
             }
+            // The model is about to answer after it listed the components but neither fetched
+            // nor used the one the user named: discard the answer and ask it to call
+            // get_component, at most MAX_FOLLOW_UPS times. Only here, so a model that lists
+            // first and then calls the tool the question needs (buck_losses with the id) is
+            // never interrupted.
+            if turn.tool_calls.is_empty()
+                && !records.is_empty()
+                && follow_ups < MAX_FOLLOW_UPS
+                && self.config.require_first_tool_call
+            {
+                if let Some(id) = unfetched_component(user_text, &records) {
+                    follow_ups += 1;
+                    if !observer(AssistantEvent::Retry {
+                        reason: format!("answer without fetching the listed component {id}"),
+                    }) {
+                        return Err(AssistantError::Cancelled);
+                    }
+                    self.messages.push(ChatMessage::text(
+                        Role::User,
+                        self.config.language.fetch_component_hint(&id),
+                    ));
+                    require_tool = true;
+                    continue;
+                }
+            }
             self.messages.push(ChatMessage {
                 role: Role::Assistant,
                 content: turn.text.clone(),
@@ -564,18 +592,6 @@ impl Assistant {
             if failed && repairs < MAX_REPAIRS && self.config.require_first_tool_call {
                 repairs += 1;
                 require_tool = true;
-            }
-            // The model listed the components but did not fetch the one the user named: ask it
-            // to call get_component for it, at most MAX_FOLLOW_UPS times.
-            if follow_ups < MAX_FOLLOW_UPS && self.config.require_first_tool_call {
-                if let Some(id) = unfetched_component(user_text, &records) {
-                    follow_ups += 1;
-                    self.messages.push(ChatMessage::text(
-                        Role::User,
-                        self.config.language.fetch_component_hint(&id),
-                    ));
-                    require_tool = true;
-                }
             }
         }
         Err(AssistantError::StepLimit {

@@ -87,9 +87,9 @@ impl Language {
         }
     }
 
-    /// Message to the model after `list_components` listed `id`, which the user's message names,
-    /// and no call fetched or used it: fetch the record before answering. `id` is the library
-    /// id as the tool result spells it.
+    /// Message to the model when it was about to answer after `list_components` listed `id`,
+    /// which the user's message names, and no call fetched or used it: fetch the record before
+    /// answering. `id` is the library id as the tool result spells it.
     pub fn fetch_component_hint(self, id: &str) -> String {
         match self {
             Language::English => format!(

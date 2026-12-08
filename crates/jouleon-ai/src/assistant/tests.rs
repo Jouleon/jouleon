@@ -773,27 +773,41 @@ fn forced(log: &ScriptLog) -> Vec<bool> {
 fn listed_but_unfetched_component_is_fetched_with_a_forced_call() {
     let backend = ScriptedBackend::new(vec![
         ScriptedTurn::call("list_components", json!({})),
+        // About to answer from the list: discarded, hint, forced call.
+        ScriptedTurn::text("The list names example-si-100v."),
         ScriptedTurn::call("get_component", json!({ "id": "example-si-100v" })),
         ScriptedTurn::text("get_component gives the record."),
     ]);
     let log = backend.log();
+    let mut events = Vec::new();
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
     let answer = a
-        .run_turn("What is the R_DS(on) of the EXAMPLE-SI-100V?", &mut |_| {
-            true
-        })
+        .run_turn(
+            "What is the R_DS(on) of the EXAMPLE-SI-100V?",
+            &mut collect(&mut events),
+        )
         .unwrap();
-    assert_eq!(forced(&log), [true, true, false]);
+    assert_eq!(forced(&log), [true, false, true, false]);
     assert_eq!(answer.tool_calls.len(), 2);
-    // The forced turn saw the hint after the list result.
+    assert_eq!(answer.text, "get_component gives the record.");
+    assert!(events.iter().any(
+        |e| matches!(e, AssistantEvent::Retry { reason } if reason.contains("example-si-100v"))
+    ));
+    // The forced turn saw the hint right after the list result; the discarded answer is gone.
     let log = log.lock().unwrap();
-    let hint = log[1].messages.last().unwrap();
+    let msgs = &log[2].messages;
+    let hint = msgs.last().unwrap();
     assert_eq!(hint.role, Role::User);
     assert_eq!(
         hint.content,
         Language::English.fetch_component_hint("example-si-100v")
     );
     assert!(hint.content.contains("get_component"));
+    assert_eq!(msgs[msgs.len() - 2].role, Role::Tool);
+    assert!(a
+        .messages()
+        .iter()
+        .all(|m| m.content != "The list names example-si-100v."));
 }
 
 #[test]
@@ -820,6 +834,12 @@ fn no_follow_up_when_the_id_was_used_or_fetched() {
                 ("list_components", json!({})),
                 ("get_component", json!({ "id": "example-si-100v" })),
             ]),
+            ScriptedTurn::text("Done."),
+        ],
+        // Finding 2 of the v2.12.0 review: listed first, then the loss tool with the id.
+        vec![
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::call("buck_losses", buck_args()),
             ScriptedTurn::text("Done."),
         ],
     ];
@@ -855,31 +875,71 @@ fn no_follow_up_when_the_id_was_used_or_fetched() {
 fn follow_up_is_forced_at_most_once_per_message() {
     let backend = ScriptedBackend::new(vec![
         ScriptedTurn::call("list_components", json!({})),
-        // The model ignores the hint and lists again.
+        ScriptedTurn::text("Discarded."),
+        // The model ignores the hint and lists again, then answers: no second follow-up.
         ScriptedTurn::call("list_components", json!({})),
         ScriptedTurn::text("Here is the list."),
         // Next user message: the follow-up is available again.
         ScriptedTurn::call("list_components", json!({})),
+        ScriptedTurn::text("Discarded."),
         ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "none" })),
         ScriptedTurn::text("The list names it."),
     ]);
     let log = backend.log();
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::German));
-    a.run_turn("Daten von example-igbt-1200v?", &mut |_| true)
+    let answer = a
+        .run_turn("Daten von example-igbt-1200v?", &mut |_| true)
         .unwrap();
-    assert_eq!(forced(&log), [true, true, false]);
+    assert_eq!(answer.text, "Here is the list.");
+    assert_eq!(forced(&log), [true, false, true, false]);
     // NO_TOOL in the forced turn falls through to an answer.
     let answer = a
         .run_turn("Und example-igbt-1200v?", &mut |_| true)
         .unwrap();
     assert_eq!(answer.text, "The list names it.");
-    assert_eq!(forced(&log), [true, true, false, true, true, false]);
+    assert_eq!(
+        forced(&log),
+        [true, false, true, false, true, false, true, false]
+    );
     let hints = a
         .messages()
         .iter()
         .filter(|m| m.content == Language::German.fetch_component_hint("example-igbt-1200v"))
         .count();
     assert_eq!(hints, 2);
+    assert!(a.messages().iter().all(|m| m.content != "Discarded."));
+}
+
+#[test]
+fn loss_prompts_that_name_a_component_are_not_interrupted_after_a_list() {
+    // Finding 2 of the v2.12.0 review: list_components → loss tool → answer, for the built-in
+    // prompts that name a library component, gets no hint and no forced call.
+    let prompts = crate::assistant::eval::builtin_prompts().unwrap();
+    for id in ["buck-losses", "b6-losses"] {
+        let p = prompts.iter().find(|p| p.id == id).unwrap();
+        let calls: Vec<(&str, Value)> = p
+            .example_calls
+            .iter()
+            .map(|c| (c.name.as_str(), c.arguments.clone()))
+            .collect();
+        let backend = ScriptedBackend::new(vec![
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::calls(calls.clone()),
+            ScriptedTurn::text("Done."),
+        ]);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+        let answer = a.run_turn(&p.prompt, &mut |_| true).unwrap();
+        assert_eq!(forced(&log), [true, false, false], "{id}");
+        assert_eq!(answer.tool_calls.len(), 1 + calls.len(), "{id}");
+        assert!(answer.tool_calls.iter().all(|c| c.result.is_ok()), "{id}");
+        assert!(
+            a.messages()
+                .iter()
+                .all(|m| !m.content.contains("get_component with id")),
+            "{id}"
+        );
+    }
 }
 
 #[test]

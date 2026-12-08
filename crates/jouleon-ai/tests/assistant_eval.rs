@@ -135,6 +135,9 @@ fn a_wrong_tool_is_detected() {
         .collect();
     let mut a = assistant(vec![
         ScriptedTurn::call("list_components", json!({})),
+        // The prompt names example-si-100v: the first answer is discarded and the model is
+        // asked to fetch it (forced turn); it answers from the list again.
+        ScriptedTurn::dynamic(citing_answer),
         ScriptedTurn::dynamic(citing_answer),
     ]);
     let report = eval::run(&mut a, &ps, &mut |_, _| true);
