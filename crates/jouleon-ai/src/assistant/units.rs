@@ -1,0 +1,314 @@
+//! Engineering-unit display of tool results for small models (#173 item 2).
+//!
+//! A small model copies long decimals badly (`0.00086207` becomes `0.862` or loses a zero), but
+//! quotes `"862.1 µΩ/m"` reliably. [`engineering`] rewrites the numbers of a tool result whose
+//! key names one of the units in [`ENGINEERING_UNITS`] ([`guard::key_dimension`]) into a string
+//! with an SI prefix, before the result goes into the conversation. It is display formatting
+//! only, like the rounding prompt rule 3 allows: no physics, no arithmetic beyond scaling by a
+//! power of ten and rounding to four significant digits. The events and
+//! [`super::ToolCallRecord`] keep the raw result, and the [`guard`] reads the formatted strings
+//! as prose (value and unit), so an answer that quotes them stays traceable both to the
+//! formatted and to the raw value.
+
+use serde_json::Value;
+
+use super::guard;
+
+/// Units (as [`guard::key_dimension`] names them) whose values [`engineering`] formats with an
+/// SI prefix. Not converted: °C, K, K/W, J/K, m², m³, W/m³, F/m, dimensionless (`"1"`) and keys
+/// of unknown dimension.
+pub const ENGINEERING_UNITS: &[&str] = &[
+    "W", "V", "A", "Ω", "H", "F", "J", "s", "Hz", "m", "T", "Ω/m", "H/m", "Ω·m", "S/m",
+];
+
+/// SI prefixes used by [`format_engineering`]: power of ten and symbol (µ is U+00B5).
+const PREFIXES: &[(i32, &str)] = &[
+    (-12, "p"),
+    (-9, "n"),
+    (-6, "µ"),
+    (-3, "m"),
+    (0, ""),
+    (3, "k"),
+    (6, "M"),
+    (9, "G"),
+];
+
+/// Significant digits of a formatted value.
+const SIGNIFICANT_DIGITS: i32 = 4;
+
+/// `result` with every number under a key of a unit in [`ENGINEERING_UNITS`] (also the
+/// elements of an array under such a key) replaced by [`format_engineering`]'s string, when it
+/// gives one. Other numbers, strings, keys and the structure are unchanged; a number at the top
+/// level has no key and is unchanged.
+///
+/// Example: `{"r_ohm_per_m": 8.6207e-4, "duty": 0.25}` → `{"r_ohm_per_m": "862.1 µΩ/m",
+/// "duty": 0.25}`.
+pub fn engineering(result: &Value) -> Value {
+    convert(result, None)
+}
+
+/// `v` converted; `unit` is the unit of the enclosing key, if it is one of
+/// [`ENGINEERING_UNITS`].
+fn convert(v: &Value, unit: Option<&str>) -> Value {
+    match v {
+        Value::Number(n) => match (unit, n.as_f64()) {
+            (Some(u), Some(x)) => format_engineering(x, u).map_or_else(|| v.clone(), Value::String),
+            _ => v.clone(),
+        },
+        Value::Array(a) => Value::Array(a.iter().map(|x| convert(x, unit)).collect()),
+        Value::Object(o) => Value::Object(
+            o.iter()
+                .map(|(k, x)| {
+                    let unit = guard::key_dimension(k).filter(|d| ENGINEERING_UNITS.contains(d));
+                    (k.clone(), convert(x, unit))
+                })
+                .collect(),
+        ),
+        _ => v.clone(),
+    }
+}
+
+/// `x` (in the SI base unit `unit`) as `"<mantissa> <prefix><unit>"`, e.g. 8.6207e-4, `"Ω/m"`
+/// → `"862.1 µΩ/m"`, or `None` if it stays a plain number.
+///
+/// Formatted are finite values with 0 < |x| < 1 or |x| ≥ 1e4 (values from 1 to 9 999 are short
+/// already). The mantissa satisfies 1 ≤ |mantissa| < 1000, is rounded to at most four
+/// significant digits (round half to even on the binary value) and has no trailing zeros; the
+/// prefix is one of p, n, µ, m, k, M, G (no prefix only when rounding carries 0.99996 up to
+/// `"1 W"`). Values that would need a prefix outside that range (|x| below about 1e-12 or from
+/// about 1e12 on) give `None`. `unit` is not checked; [`engineering`] passes only
+/// [`ENGINEERING_UNITS`].
+pub fn format_engineering(x: f64, unit: &str) -> Option<String> {
+    let a = x.abs();
+    if !a.is_finite() || a == 0.0 || (1.0..1e4).contains(&a) {
+        return None;
+    }
+    let start = PREFIXES
+        .iter()
+        .position(|&(p, _)| (1.0..1000.0).contains(&scale(a, p)))?;
+    // Rounding can carry the mantissa to 1000 (999.96 µ → 1000 µ): then the next prefix.
+    for &(p, symbol) in &PREFIXES[start..(start + 2).min(PREFIXES.len())] {
+        // On a carry m is just below 1 and rounds to 1.000.
+        let m = scale(a, p);
+        let digits = if m < 10.0 {
+            SIGNIFICANT_DIGITS - 1
+        } else if m < 100.0 {
+            SIGNIFICANT_DIGITS - 2
+        } else {
+            SIGNIFICANT_DIGITS - 3
+        };
+        let text = format!("{:.*}", digits.max(0) as usize, m);
+        if text.parse::<f64>().is_ok_and(|r| r >= 1000.0) {
+            continue;
+        }
+        let text = if text.contains('.') {
+            text.trim_end_matches('0').trim_end_matches('.')
+        } else {
+            text.as_str()
+        };
+        let sign = if x < 0.0 { "-" } else { "" };
+        return Some(format!("{sign}{text} {symbol}{unit}"));
+    }
+    None
+}
+
+/// `a / 10^p` with one rounding (10^|p| is exact in f64 for |p| ≤ 22).
+fn scale(a: f64, p: i32) -> f64 {
+    if p < 0 {
+        a * 10f64.powi(-p)
+    } else {
+        a / 10f64.powi(p)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// Hand-written values of the plan (#173 item 2).
+    #[test]
+    fn formats_hand_values() {
+        let raw = json!({
+            "r_ohm_per_m": 8.6207e-4,
+            "l_h_per_m": 5.84e-7,
+            "r_ds_on_25": 0.05,
+            "f_hz": 2e5,
+            "core": { "p_core_w": 0.30631 },
+            "duty": 0.25,
+            "t_j_c": 0.5,
+            "t_j": 12345.0,
+        });
+        let v = engineering(&raw);
+        assert_eq!(v["r_ohm_per_m"], "862.1 µΩ/m");
+        assert_eq!(v["l_h_per_m"], "584 nH/m");
+        assert_eq!(v["r_ds_on_25"], "50 mΩ");
+        assert_eq!(v["f_hz"], "200 kHz");
+        assert_eq!(v["core"]["p_core_w"], "306.3 mW");
+        // Dimensionless and °C stay numbers.
+        assert_eq!(v["duty"], json!(0.25));
+        assert_eq!(v["t_j_c"], json!(0.5));
+        assert_eq!(v["t_j"], json!(12345.0));
+    }
+
+    #[test]
+    fn arrays_take_the_key_and_other_values_stay() {
+        let raw = json!({
+            "frequencies": [0, 50, 1e5, 2.5e6],
+            "points": [{ "f_hz": 1e6, "r_ohm": 0.0123 }],
+            "r_th_k_per_w": 0.35,
+            "c_th_j_per_k": 0.002,
+            "a_e_m2": 5e-5,
+            "v_e_m3": 5e-6,
+            "p_w_per_m3": 2e5,
+            "alpha_per_k": 0.0039,
+            "unknown": 0.001,
+            "total_w": 12.5,
+            "i_rms_a": 1e4,
+            "label": "0.001 W",
+        });
+        let v = engineering(&raw);
+        assert_eq!(v["frequencies"], json!([0, 50, "100 kHz", "2.5 MHz"]));
+        assert_eq!(v["points"][0]["f_hz"], "1 MHz");
+        assert_eq!(v["points"][0]["r_ohm"], "12.3 mΩ");
+        for key in [
+            "r_th_k_per_w",
+            "c_th_j_per_k",
+            "a_e_m2",
+            "v_e_m3",
+            "p_w_per_m3",
+            "alpha_per_k",
+            "unknown",
+            "total_w",
+            "label",
+        ] {
+            assert_eq!(v[key], raw[key], "{key}");
+        }
+        assert_eq!(v["i_rms_a"], "10 kA");
+        // A bare number has no key.
+        assert_eq!(engineering(&json!(0.5)), json!(0.5));
+    }
+
+    #[test]
+    fn mantissa_range_rounding_and_limits() {
+        let f = |x: f64| format_engineering(x, "W");
+        assert_eq!(f(-0.05).as_deref(), Some("-50 mW"));
+        assert_eq!(f(0.123456).as_deref(), Some("123.5 mW"));
+        assert_eq!(f(1.5e-12).as_deref(), Some("1.5 pW"));
+        assert_eq!(f(9.99996e-4).as_deref(), Some("1 mW"));
+        assert_eq!(f(0.999996).as_deref(), Some("1 W"));
+        assert_eq!(f(12_340.0).as_deref(), Some("12.34 kW"));
+        assert_eq!(f(9.99e11).as_deref(), Some("999 GW"));
+        // From 1 to 9 999, zero, non-finite and outside p … G: unchanged.
+        for x in [
+            1.0,
+            9999.0,
+            0.0,
+            f64::NAN,
+            f64::INFINITY,
+            9e-13,
+            1e12,
+            9.99996e11,
+        ] {
+            assert_eq!(f(x), None, "{x}");
+        }
+    }
+
+    /// Tool-result keys of each unit (`None`: [`guard::key_dimension`] gives the unit to no key;
+    /// those units are checked against a prose source).
+    const UNIT_KEYS: &[(&str, Option<&str>)] = &[
+        ("W", Some("p_core_w")),
+        ("V", Some("v_peak_v")),
+        ("A", Some("i_rms_a")),
+        ("Ω", Some("r_dc_ohm")),
+        ("H", Some("l_h")),
+        ("F", None),
+        ("J", Some("e_on_j")),
+        ("s", Some("t_on_s")),
+        ("Hz", Some("f_hz")),
+        ("m", Some("delta_skin_m")),
+        ("T", Some("b_peak_t")),
+        ("Ω/m", Some("r_ohm_per_m")),
+        ("H/m", Some("l_h_per_m")),
+        ("Ω·m", Some("rho_ohm_m")),
+        ("S/m", None),
+    ];
+
+    /// Every unit and prefix: the formatted string has the documented form, and the guard
+    /// traces it both to the raw tool value and to the formatted tool message.
+    #[test]
+    fn guard_traces_formatted_values_to_raw_values() {
+        assert_eq!(UNIT_KEYS.len(), ENGINEERING_UNITS.len());
+        let mantissas = [
+            1.0, 1.23456, 9.99949, 12.3456, 99.9951, 123.456, 999.94, 999.96,
+        ];
+        let mut prefixes_seen = std::collections::BTreeSet::new();
+        for &(unit, key) in UNIT_KEYS {
+            assert!(ENGINEERING_UNITS.contains(&unit), "{unit}");
+            if let Some(k) = key {
+                assert_eq!(guard::key_dimension(k), Some(unit), "{k}");
+            }
+            for &(p, _) in PREFIXES {
+                for m in mantissas {
+                    for raw in [m * 10f64.powi(p), -m * 10f64.powi(p)] {
+                        let Some(text) = format_engineering(raw, unit) else {
+                            continue;
+                        };
+                        // Form: "<mantissa> <prefix><unit>".
+                        let (num, token) = text.split_once(' ').unwrap();
+                        let prefix = token.strip_suffix(unit).unwrap();
+                        assert!(
+                            ["p", "n", "µ", "m", "", "k", "M", "G"].contains(&prefix),
+                            "{text}"
+                        );
+                        prefixes_seen.insert(prefix.to_string());
+                        let shown: f64 = num.parse().unwrap();
+                        assert!((1.0..1000.0).contains(&shown.abs()), "{text}");
+                        let digits = num.trim_start_matches('-').replace('.', "");
+                        assert!(digits.trim_start_matches('0').len() <= 4, "{text}");
+                        assert!(!(num.contains('.') && num.ends_with('0')), "{text}");
+                        // Traceable to the raw value ...
+                        let sources: Vec<String> = match key {
+                            Some(k) => {
+                                let raw_json = json!({ k: raw });
+                                assert_eq!(engineering(&raw_json)[k], json!(text));
+                                vec![raw_json.to_string(), engineering(&raw_json).to_string()]
+                            }
+                            None => vec![format!("{raw:e} {unit}")],
+                        };
+                        for src in &sources {
+                            let (tool, user): (Vec<&str>, Vec<&str>) = if key.is_some() {
+                                (vec![src.as_str()], vec![])
+                            } else {
+                                (vec![], vec![src.as_str()])
+                            };
+                            let flagged = guard::check(&text, &tool, &user);
+                            assert!(flagged.is_empty(), "{text} vs {src}: {flagged:?}");
+                        }
+                    }
+                }
+            }
+        }
+        for p in ["p", "n", "µ", "m", "k", "M", "G"] {
+            assert!(prefixes_seen.contains(p), "{p}");
+        }
+    }
+
+    /// A number the model misreads from the formatted value stays flagged.
+    #[test]
+    fn misread_values_stay_flagged() {
+        let raw = json!({ "r_ohm_per_m": 8.6207e-4 });
+        let shown = engineering(&raw);
+        assert_eq!(shown["r_ohm_per_m"], "862.1 µΩ/m");
+        for src in [raw.to_string(), shown.to_string()] {
+            let flagged = guard::check("R' = 0.862 Ω/m", &[&src], &[]);
+            assert_eq!(flagged.len(), 1, "{src}");
+            assert_eq!(flagged[0].text, "0.862 Ω/m");
+            // Correct readings pass.
+            for ok in ["862.1 µΩ/m", "0.8621 mΩ/m", "862 µΩ/m", "8.62e-4 Ω/m"] {
+                assert!(guard::check(ok, &[&src], &[]).is_empty(), "{ok} vs {src}");
+            }
+        }
+    }
+}

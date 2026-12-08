@@ -26,6 +26,8 @@
 //!   ([`looks_like_invented_tool_result`]) is discarded ([`AssistantEvent::Retry`]); the model
 //!   is asked once more with a hint, then the turn fails with
 //!   [`AssistantError::InventedToolResult`].
+//! - With [`AssistantConfig::engineering_units`] the model sees tool results with SI prefixes
+//!   ([`units::engineering`]); events and records keep the raw values.
 //!
 //! **Project context** ([`Assistant::set_project`], task V1-AI-01): a session can hold the
 //! project open in the app. `validate_project` / `evaluate_project` then use it when the model
@@ -46,6 +48,7 @@ mod prompts;
 mod schema;
 mod scripted;
 mod toolset;
+pub mod units;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -89,11 +92,17 @@ pub struct AssistantConfig {
     /// none fits); see the [module docs](self). True for [`AssistantConfig::local`]: small models
     /// otherwise tend to answer from memory with made-up numbers.
     pub require_first_tool_call: bool,
+    /// If true, numbers of tool results are shown to the model in engineering units
+    /// ([`units::engineering`]: `8.6207e-4` under `r_ohm_per_m` becomes `"862.1 µΩ/m"`), which
+    /// small models quote more reliably. Display only: the events and
+    /// [`AssistantAnswer::tool_calls`] carry the raw result. True for
+    /// [`AssistantConfig::local`], false for [`AssistantConfig::cloud`].
+    pub engineering_units: bool,
 }
 
 impl AssistantConfig {
-    /// For small local models: [`ToolSet::Compact`], tool results cut at 2 000 characters,
-    /// at most 1 024 tokens per turn, first turn must call a tool.
+    /// For small local models: [`ToolSet::Compact`], tool results cut at 2 000 characters and
+    /// shown in engineering units, at most 1 024 tokens per turn, first turn must call a tool.
     pub fn local(language: Language) -> Self {
         Self {
             language,
@@ -102,6 +111,7 @@ impl AssistantConfig {
             max_tool_result_chars: 2_000,
             generate: GenerateOptions::default(),
             require_first_tool_call: true,
+            engineering_units: true,
         }
     }
 
@@ -118,6 +128,7 @@ impl AssistantConfig {
                 ..GenerateOptions::default()
             },
             require_first_tool_call: false,
+            engineering_units: false,
         }
     }
 }
@@ -507,6 +518,11 @@ impl Assistant {
                         Some(hint) => json!({ "error": e, "hint": hint }),
                         None => json!({ "error": e }),
                     },
+                };
+                let content = if self.config.engineering_units {
+                    units::engineering(&content)
+                } else {
+                    content
                 };
                 self.messages.push(ChatMessage {
                     role: Role::Tool,

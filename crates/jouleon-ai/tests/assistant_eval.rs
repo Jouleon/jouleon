@@ -9,9 +9,14 @@ use jouleon_ai::assistant::{
 use jouleon_ai::{ChatMessage, ModelTurn, Role};
 use serde_json::{json, Value};
 
-/// First non-integer number in a JSON value (depth first), as JSON text.
+/// First non-integer number in a JSON value (depth first), as JSON text, or a number shown in
+/// engineering units (`"306.3 mW"`, `AssistantConfig::engineering_units`).
 fn first_fraction(v: &Value) -> Option<String> {
     match v {
+        Value::String(s) => s
+            .split_once(' ')
+            .filter(|(n, _)| n.parse::<f64>().is_ok())
+            .map(|_| s.clone()),
         Value::Number(n) => n
             .as_f64()
             .filter(|x| x.is_finite() && x.fract() != 0.0)

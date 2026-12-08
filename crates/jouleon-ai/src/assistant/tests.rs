@@ -755,3 +755,54 @@ fn v20_reference_case_inputs_satisfy_the_tool_schemas() {
         assert!(errors.is_empty(), "{id}: {errors:?}");
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Engineering units (#173 item 2)
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn model_sees_engineering_units_and_the_guard_traces_them() {
+    let args = json!({ "template": "busbar",
+        "geometry": { "width": 0.01, "thickness": 0.002, "r_return": 0.05 },
+        "materials": { "sigma": 5.8e7 }, "frequencies": [0] });
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("field2d_extract_rl", args.clone()),
+        ScriptedTurn::dynamic(|m| {
+            // Quote the first formatted string of the tool message.
+            let r = last_tool_result(m);
+            let s = r.to_string();
+            let at = s.find("Ω/m\"").unwrap();
+            let start = s[..at].rfind('"').unwrap() + 1;
+            ModelTurn {
+                text: format!(
+                    "field2d_extract_rl gives R' = {}.",
+                    &s[start..at + "Ω/m".len()]
+                ),
+                ..ModelTurn::default()
+            }
+        }),
+    ]);
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn("Busbar R and L at DC?", &mut collect(&mut events))
+        .unwrap();
+    let raw = tools::call("field2d_extract_rl", &args).unwrap();
+    // Events and records carry the raw result, the model saw the formatted one.
+    assert_eq!(answer.tool_calls[0].result, Ok(raw.clone()));
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, AssistantEvent::ToolCallFinished { result: Ok(v), .. } if *v == raw)));
+    let shown = last_tool_result(a.messages());
+    assert_eq!(shown, units::engineering(&raw));
+    assert_ne!(shown, raw);
+    assert!(answer.text.contains("Ω/m"), "{}", answer.text);
+    assert!(answer.unverified_numbers.is_empty(), "{answer:?}");
+    // The eval's citation check reads the raw results.
+    let raw_text = raw.to_string();
+    assert!(
+        guard::cited(&answer.text, &[&raw_text]) > 0,
+        "{}",
+        answer.text
+    );
+}
