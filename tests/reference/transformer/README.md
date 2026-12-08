@@ -11,6 +11,7 @@ Oracle: [`tests/oracle/v23_transformer.py`](../../oracle/v23_transformer.py).
 | `step-resistive-load` | DC step on winding 1, resistive load on winding 2: two time constants (leakage 0.39 µs, magnetizing 1.03 ms), current signs at the dots |
 | `sine-steady-state` | sinusoidal steady state from phasors, initial winding currents `i0` |
 | `centre-tap-sine` | three windings, centre-tapped secondary with two loads, 3-winding pin layout |
+| `designer-example-flux` | transformer designer (#283, tool `transformer_design`): L_m = μ0·μ_r·N²·A_e/l_e, B̂ = V·D/(4·f·N·A_e), winding RMS currents I·√D and 2·I·√D (rel 1e-6); Dowell and leakage closed forms are verified in `crates/jouleon-core/tests/transformer_design.rs` |
 
 ## Model (restated from the literature)
 
