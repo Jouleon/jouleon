@@ -555,7 +555,7 @@ pub fn simulate_circuit_project(
         circuit: r.circuit,
         ..netlist
     };
-    let run = CircuitRun::new(schematic, netlist, r.waveforms, t_end, r.window, residual);
+    let run = CircuitRun::new(schematic, netlist, r.waveforms, t_end, r.window, residual)?;
     Ok(CircuitProjectRun {
         run,
         devices: results,

@@ -236,7 +236,7 @@ fn prepare(
     for (j, e) in c.elements.iter().enumerate() {
         let v = res.element_voltage(c, j);
         let i = &res.element_currents[j];
-        let p = res.integrate(&v, Some(i), t_a, t_b) / period;
+        let p = res.average_power(c, j, t_a, t_b)?;
         match e.kind {
             ElementKind::VoltageSource(_) | ElementKind::CurrentSource(_) => p_src -= p,
             ElementKind::Resistor { .. }

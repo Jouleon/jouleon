@@ -679,16 +679,13 @@ pub fn simulate_periodic_observed(
         .elements
         .iter()
         .enumerate()
-        .map(|(j, e)| ElementPower {
-            name: e.name.clone(),
-            p: w.integrate(
-                &w.element_voltage(&tc.circuit, j),
-                Some(&w.element_currents[j]),
-                0.0,
-                tc.period,
-            ) / tc.period,
+        .map(|(j, e)| {
+            Ok(ElementPower {
+                name: e.name.clone(),
+                p: w.average_power(&tc.circuit, j, 0.0, tc.period)?,
+            })
         })
-        .collect();
+        .collect::<Result<Vec<_>>>()?;
     Ok(PeriodicResult {
         template: tc,
         solution,
