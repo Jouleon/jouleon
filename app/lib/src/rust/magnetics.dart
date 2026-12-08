@@ -15,7 +15,7 @@ import 'schematic.dart';
 import 'transformer.dart';
 
 // These functions are ignored because they are not marked as `pub`: `candidate_dto`, `conductor_from_io`, `conductor_to_io_at`, `conductor_to_io`, `design_from_io`, `design_to_io`, `mu_bias_from_io`, `mu_bias_to_io`, `proposal_dto`, `result_dto`, `steinmetz_t_from_io`, `steinmetz_t_to_io`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Core shapes of the built-in library.
 List<MagneticCoreInfo> listMagneticCores() =>
