@@ -595,8 +595,8 @@ fn attached_node_on_heatsink_reference() {
         r_sink_ambient: 0.4,
     };
     let mut th = ThermalTransient::shared_heatsink(&sink, 0.0, ThermalScheme::Exponential).unwrap();
-    // Node layout of the shared heat sink: the last node is the sink.
-    let sink_node = th.node_count() - 1;
+    // Node numbering of `SharedHeatsink::transient_network`: the sink is node 2n (n = 2).
+    let sink_node = 4;
     let att = [AttachedThermal {
         r_th: 8.0,
         c_th: 0.0,
@@ -654,7 +654,11 @@ fn rainflow_hysteresis_option() {
     let count = |c: &[RainflowCycle]| c.iter().map(|c| c.count).sum::<f64>();
     assert!(count(&plain.cycles[0]) > 40.0);
     // Five load periods: 4.5 big cycles in full + start/end half cycles.
-    assert!(count(&filtered.cycles[0]) <= 6.0, "{}", count(&filtered.cycles[0]));
+    assert!(
+        count(&filtered.cycles[0]) <= 6.0,
+        "{}",
+        count(&filtered.cycles[0])
+    );
     assert!(filtered.cycles[0].iter().all(|c| c.range >= 10.0));
     assert!(simulate_mission(
         &flat(1.0),

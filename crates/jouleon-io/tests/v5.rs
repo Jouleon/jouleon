@@ -65,6 +65,7 @@ fn table_inductor() -> Inductor {
         thermal: InductorThermal {
             r_th: 15.0,
             reference: ThermalReference::Ambient,
+            c_th: None,
         },
         design: None,
     }
@@ -99,6 +100,7 @@ fn dowell_inductor(reference: ThermalReference) -> Inductor {
         thermal: InductorThermal {
             r_th: 15.0,
             reference,
+            c_th: None,
         },
         ..table_inductor()
     }
@@ -178,7 +180,7 @@ fn expected_shooting() -> Project {
 
 #[test]
 fn stored_v5_files_open_and_round_trip_losslessly() {
-    assert_eq!(FORMAT_VERSION, 11);
+    assert_eq!(FORMAT_VERSION, 12);
     for (text, expected) in [
         (V5_TABLE, expected_table()),
         (V5_HEATSINK, expected_heatsink()),
@@ -192,7 +194,7 @@ fn stored_v5_files_open_and_round_trip_losslessly() {
         // (apart from the version: v5 → v6 → v7 → v8 adds only optional keys).
         let mut a: Value = serde_json::from_str(text).unwrap();
         assert_eq!(a["format_version"], 5);
-        a["format_version"] = 11.into();
+        a["format_version"] = 12.into();
         let b: Value = serde_json::from_str(&s).unwrap();
         assert_eq!(a, b);
         let q = Project::from_json(&s).unwrap();
@@ -237,6 +239,7 @@ fn every_inductor_element_round_trips() {
         thermal: InductorThermal {
             r_th: 0.0,
             reference: ThermalReference::Heatsink,
+            c_th: None,
         },
         ..dowell_inductor(ThermalReference::Ambient)
     };

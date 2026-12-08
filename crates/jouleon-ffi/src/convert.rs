@@ -394,6 +394,7 @@ pub(crate) fn to_project(d: &ProjectDto) -> Result<Project, String> {
         simulation: Simulation::default(),
         load_profile: d.load_profile.as_ref().map(crate::mission::profile_to_io),
         optimizer: d.optimizer.as_ref().map(crate::optimizer::settings_to_io),
+        transformer: None, // FFI-TODO v2.10
     })
 }
 
@@ -706,6 +707,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
         Topology::HalfBridge => Project {
             name: "Half bridge 800 V, D = 0.5".into(),
@@ -727,6 +729,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
         Topology::B6 => {
             let igbts = B6_POSITIONS.map(|p| format!("igbt_{p}"));
@@ -771,6 +774,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
                 simulation: Simulation::default(),
                 load_profile: None,
                 optimizer: None,
+                transformer: None,
             }
         }
         // The v2.3.0 templates: the registry's default project.
@@ -800,6 +804,7 @@ fn default_project_without_schematic(topology: Topology) -> Project {
             simulation: Simulation::default(),
             load_profile: None,
             optimizer: None,
+            transformer: None,
         },
     }
 }

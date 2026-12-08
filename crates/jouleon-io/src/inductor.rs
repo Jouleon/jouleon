@@ -134,6 +134,24 @@ impl InductorDesign {
             numbers.push((format!("b_sat[{k}].t"), p.t));
             numbers.push((format!("b_sat[{k}].b_sat"), p.b_sat));
         }
+        if let Some(st) = &self.steinmetz_t {
+            numbers.push(("steinmetz_t.ct0".into(), st.ct0));
+            numbers.push(("steinmetz_t.ct1".into(), st.ct1));
+            numbers.push(("steinmetz_t.ct2".into(), st.ct2));
+        }
+        match &self.mu_bias {
+            Some(PermeabilityBias::Rolloff { h_half, exponent }) => {
+                numbers.push(("mu_bias.h_half".into(), *h_half));
+                numbers.push(("mu_bias.exponent".into(), *exponent));
+            }
+            Some(PermeabilityBias::Table { h, ratio }) => {
+                for (k, (x, r)) in h.iter().zip(ratio).enumerate() {
+                    numbers.push((format!("mu_bias.h[{k}]"), *x));
+                    numbers.push((format!("mu_bias.ratio[{k}]"), *r));
+                }
+            }
+            None => {}
+        }
         match numbers.iter().find(|(_, x)| !x.is_finite()) {
             Some((name, x)) => bad(format!("{name} = {x} is not a finite number")),
             None => Ok(()),
@@ -251,6 +269,10 @@ pub struct InductorThermal {
     /// The reference node; absent means [`ThermalReference::Ambient`].
     #[serde(default)]
     pub reference: ThermalReference,
+    /// Heat capacity of the inductor in J/K (finite, ≥ 0; since format version 12), used by
+    /// the thermal long-term simulation (mode 4); absent: 0 (follows its loss instantly).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub c_th: Option<f64>,
 }
 
 /// Reference node of an [`InductorThermal`].
@@ -369,6 +391,9 @@ impl Inductor {
         }
         if let Some(d) = &self.design {
             d.validate()?;
+        }
+        if let Some(c) = self.thermal.c_th {
+            finite("thermal.c_th", c)?;
         }
         finite("thermal.r_th", self.thermal.r_th)
     }

@@ -55,6 +55,8 @@ pub(crate) fn profile_to_io(d: &LoadProfileDto) -> ProjectLoadProfile {
         h_max: d.h_max,
         c_sink: d.c_sink,
         record_every: d.record_every,
+        rainflow_hysteresis: None,
+        lifetime: None,
     }
 }
 

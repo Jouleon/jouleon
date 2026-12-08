@@ -191,6 +191,7 @@ pub(crate) fn to_io(d: &InductorDto) -> Result<Inductor, String> {
                 ThermalReferenceDto::Ambient => ThermalReference::Ambient,
                 ThermalReferenceDto::Heatsink => ThermalReference::Heatsink,
             },
+            c_th: None, // FFI-TODO v2.10
         },
         design: d
             .design
@@ -262,6 +263,7 @@ pub(crate) fn default_inductor() -> Inductor {
         thermal: InductorThermal {
             r_th: 15.0,
             reference: ThermalReference::Ambient,
+            c_th: None,
         },
         design: None,
     }
