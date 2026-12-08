@@ -15,7 +15,7 @@ Owner: the `physics-verifier` role.
 | `transformer/` | Multi-winding transformer element (V2.3 wave 0) through `schematic_simulate` (V23-VER-02) |
 | `field2d/` | Phase 5 FEM cases (Bessel, slot, coax, toroid, microstrip, …) |
 | `losses/` | Phase 5 magnetics losses (iGSE core loss, Dowell, copper TC, harmonic winding loss) |
-| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), magnetics designer (V20-VER-01, tool `magnetics_design`, actions evaluate and propose) |
+| `magnetics/` | Magnetics checks beyond `losses/`: Steinmetz fit range at the iGSE segment equivalent frequencies (P6-CORE-01), DC-bias warning of the buck inductor (V1-CORE-01), saturation warning against the B_sat(T) table and the structured `warning_details` (#170), magnetics designer (V20-VER-01, tool `magnetics_design`, actions evaluate and propose) |
 | `mission/` | Simulation mode 4: transient thermal integrator, periodic load, energy balance, ASTM E1049 rainflow (V20-VER-01, tools `simulate_mission`, `rainflow`) |
 | `optimize/` | Optimizer closed forms (V20-VER-01, tool `optimize_design`) |
 | `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
@@ -132,8 +132,11 @@ Owner: the `physics-verifier` role.
 | `losses/winding-harmonic-triangle` | active | `magnetics_losses` | harmonic copper loss of a buck triangle, F_R ∝ √f above a corner, Hurwitz-zeta series |
 | `magnetics/fit-range-triangle-symmetric` | active | `magnetics_losses` | triangle D = 0.5: both ramp f_eq = f = 100 kHz, inside the fit range, no warning; P_v by iGSE closed form |
 | `magnetics/fit-range-triangle-asymmetric` | active | `magnetics_losses` | triangle D = 0.2 at 250 kHz: rise f/(2D) = 625 kHz above f_max (one warning), fall 156.25 kHz inside |
-| `magnetics/dc-bias-buck-above` | active | `evaluate_project` | buck 20 A, L = 11.25 µH, N·A_e = 5e-4 m²: B_dc = 0.45 T > ΔB/2 = 0.045 T → DC-bias warning; P_core unchanged (V1-CORE-01) |
+| `magnetics/dc-bias-buck-above` | active | `evaluate_project` | buck 20 A, L = 11.25 µH, N·A_e = 5e-4 m²: B_dc = 0.45 T > ΔB/2 = 0.045 T → DC-bias warning, `warning_details` b_dc_t 0.45 T, delta_b_t 0.09 T; P_core unchanged (V1-CORE-01, #170) |
 | `magnetics/dc-bias-buck-at-threshold` | active | `evaluate_project` | same at I_out = ΔI/2 = 2 A: B_dc = ΔB/2 (strict threshold, CCM boundary) → no warning at all |
+| `magnetics/saturation-ferrite-above` | active | `magnetics_losses` | example-ferrite, sine 100 kHz, B̂ 0.2 T, b_dc 0.2 T at 100 °C: b_max 0.4 T > B_sat 0.39 T → saturation warning, `warning_details` b_max_t, b_sat_t (#170) |
+| `magnetics/saturation-ferrite-below` | active | `magnetics_losses` | same with b_dc 0.18 T: b_max 0.38 T < 0.39 T → no warning |
+| `magnetics/saturation-ferrite-interpolated` | active | `magnetics_losses` | 62.5 °C: B_sat = 0.49 − 0.10·37.5/75 = 0.44 T from the table, b_dc 0.25 T → b_max 0.45 T > 0.44 T (#170) |
 | `magnetics/design-ee-gapped-fringing` | active | `magnetics_design` | designer on buck-inductor-design.jouleon: McLyman F, L, B̂, iGSE, Dowell layout and loss, McLyman T fixed point, B_sat margin |
 | `magnetics/design-ee-gapped-no-fringing` | active | `magnetics_design` | same with F = 1 |
 | `magnetics/design-toroid-ungapped` | active | `magnetics_design` | ungapped toroid L = μ0μ_rN²A_e/l_e with IEC 60205 constants |
@@ -197,3 +200,9 @@ result's `/warnings` (list of strings); `[]` requires `/warnings` to be empty or
 numeric `expected` values are checked as usual. Used by `losses/steinmetz-fit-range-*`,
 `magnetics/*` and `examples/buck-inductor`;
 implemented in `jouleon_ai::reference` (BETA-AI-01).
+
+The numbers of a loss-model warning are checked through the structured list
+`/warning_details` that every tool returning such warnings carries next to `/warnings` (#170,
+v2.12.0): one object per loss-model warning, same order, e.g.
+`{"path": "/warning_details/0/b_sat_t", "value": 0.39, "rel_tol": 1e-12}`. Used by
+`magnetics/saturation-ferrite-*` and `magnetics/dc-bias-buck-above`.
