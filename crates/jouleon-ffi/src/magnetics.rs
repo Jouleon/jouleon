@@ -163,6 +163,8 @@ pub(crate) fn design_to_io(d: &InductorDesignDto) -> Result<InductorDesign, Stri
                 })
                 .collect()
         }),
+        mu_bias: None,     // FFI-TODO v2.10
+        steinmetz_t: None, // FFI-TODO v2.10
     })
 }
 

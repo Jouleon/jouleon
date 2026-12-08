@@ -26,6 +26,7 @@ use crate::circuit::Control;
 use crate::thermal::ThermalTransient;
 use crate::{Error, Result};
 
+pub mod lifetime;
 pub mod profile;
 pub mod rainflow;
 
@@ -33,7 +34,8 @@ pub mod rainflow;
 mod verification;
 
 pub use profile::{Interpolation, LoadProfile};
-pub use rainflow::{rainflow, reversals, RainflowCycle};
+pub use lifetime::{LifetimeModel, LifetimeResult};
+pub use rainflow::{rainflow, rainflow_hysteresis, reversals, reversals_hysteresis, RainflowCycle};
 
 /// Where the ambient temperature of a mission comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

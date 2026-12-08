@@ -295,6 +295,15 @@ fn standalone(
         },
         b_sat,
         steinmetz: m.steinmetz_params().map_err(|e| format!("library: {e}"))?,
+        mu_bias: match args.get("mu_bias") {
+            Some(_) => Some(from_arg(args, "mu_bias")?),
+            None => m.mu_bias.clone(),
+        },
+        steinmetz_t: match args.get("steinmetz_t") {
+            Some(_) => Some(from_arg(args, "steinmetz_t")?),
+            None => m.steinmetz_t,
+        },
+        bias_loss: m.bias_loss.clone(),
     };
     let conductor: Conductor = from_arg(args, "conductor")?;
     let int = |key: &str| -> Result<Option<u32>, String> {

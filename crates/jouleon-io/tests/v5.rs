@@ -89,6 +89,7 @@ fn dowell_inductor(reference: ThermalReference) -> Inductor {
                 beta: 2.5,
             },
             fit_range: None,
+            steinmetz_t: None,
         },
         winding: Winding {
             r_dc_20: 3e-3,
@@ -353,6 +354,7 @@ fn table_params_by_hand() -> InductorParams {
                 factors: vec![1.2, 2.5, 6.0],
             }),
         },
+        steinmetz_t: None,
     }
 }
 

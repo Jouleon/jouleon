@@ -7,7 +7,8 @@
 //! temperature formula lives in `jouleon-core` / `jouleon-fem2d`.
 
 use jouleon_core::losses::{
-    AcFactorTable, BsatPoint, Conductor, DowellWinding, SteinmetzFitRange, SteinmetzParams,
+    AcFactorTable, BsatPoint, Conductor, DowellWinding, PermeabilityBias, SteinmetzFitRange,
+    SteinmetzParams, SteinmetzTemperature,
 };
 use serde::{Deserialize, Serialize};
 
@@ -81,6 +82,14 @@ pub struct InductorDesign {
     /// material's table, required for an inline Steinmetz material.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub b_sat: Option<Vec<BsatPoint>>,
+    /// Permeability roll-off with the DC field strength (since format version 12; H in A/m,
+    /// `jouleon_core::losses::PermeabilityBias`); overrides the library material's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mu_bias: Option<PermeabilityBias>,
+    /// Core-loss temperature factor (since format version 12; T in °C); overrides the
+    /// material's, for the design and the mode-1 loss balance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steinmetz_t: Option<SteinmetzTemperature>,
 }
 
 impl InductorDesign {
@@ -147,6 +156,10 @@ pub enum CoreMaterial {
         /// computed and a warning is returned.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         fit_range: Option<SteinmetzFitRange>,
+        /// Core-loss temperature factor c_T(T) = ct0 − ct1·T + ct2·T² (since format version
+        /// 12; T in °C, `jouleon_core::losses::SteinmetzTemperature`); absent: c_T = 1.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        steinmetz_t: Option<SteinmetzTemperature>,
     },
     /// A material of the built-in `jouleon-library` (e.g. `"example-ferrite"`), resolved with
     /// `jouleon_library::find_magnetic_material` when evaluating.
@@ -282,7 +295,13 @@ impl Inductor {
             CoreMaterial::Steinmetz {
                 steinmetz: s,
                 fit_range,
+                steinmetz_t,
             } => {
+                if let Some(st) = steinmetz_t {
+                    finite("core.steinmetz_t.ct0", st.ct0)?;
+                    finite("core.steinmetz_t.ct1", st.ct1)?;
+                    finite("core.steinmetz_t.ct2", st.ct2)?;
+                }
                 finite("core.k", s.k)?;
                 finite("core.alpha", s.alpha)?;
                 finite("core.beta", s.beta)?;

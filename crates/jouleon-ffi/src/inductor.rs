@@ -29,6 +29,7 @@ fn core_to_io(c: &CoreMaterialDto) -> Result<CoreMaterial, String> {
                     t_min: r.t_min,
                     t_max: r.t_max,
                 }),
+                steinmetz_t: None, // FFI-TODO v2.10
             })
         }
         (CoreMaterialKind::Library, None, None, None, Some(m), None) => Ok(CoreMaterial::Library {
@@ -50,6 +51,7 @@ fn core_from_io(c: &CoreMaterial) -> CoreMaterialDto {
         CoreMaterial::Steinmetz {
             steinmetz: s,
             fit_range,
+            ..
         } => CoreMaterialDto {
             kind: CoreMaterialKind::Steinmetz,
             k: Some(s.k),
