@@ -59,11 +59,24 @@ fn num(v: &Value) -> f64 {
 }
 
 /// `jouleon mission`: `load_profile_simulate` of a project (`--csv` replaces its profile).
-pub fn mission(input: &Path, csv: Option<&Path>, max_points: usize, json_out: bool) -> u8 {
+pub fn mission(
+    input: &Path,
+    csv: Option<&Path>,
+    max_points: usize,
+    json_out: bool,
+    hysteresis: Option<f64>,
+    lifetime: Option<Value>,
+) -> u8 {
     let Some(project) = read_json(input) else {
         return 2;
     };
     let mut args = json!({ "project": project, "max_points": max_points });
+    if let Some(h) = hysteresis {
+        args["rainflow_hysteresis"] = json!(h);
+    }
+    if let Some(l) = lifetime {
+        args["lifetime"] = l;
+    }
     if let Some(path) = csv {
         let Some(text) = read_text(path) else {
             return 2;
@@ -101,6 +114,60 @@ pub fn mission_summary(r: &Value) -> String {
             num(&d["cycles_total"]),
             num(&d["energy_j"])
         );
+        if let Some(l) = d.get("lifetime") {
+            let _ = writeln!(
+                s,
+                "  {:<14} damage = {:.6e} per mission, life = {} ({} cycles outside the model range)",
+                "",
+                num(&l["damage"]),
+                l["life_s"]
+                    .as_f64()
+                    .map_or("no damage".to_string(), |t| format!("{t:.6e} s")),
+                l["cycles_outside_range"]
+            );
+        }
+    }
+    s
+}
+
+/// `jouleon magnetics --transformer` (a project) or a transformer section file:
+/// `transformer_design`.
+pub fn transformer(args: Value, json_out: bool) -> u8 {
+    run("transformer_design", &args, json_out, transformer_summary)
+}
+
+/// Summary of a `transformer_design` result.
+pub fn transformer_summary(r: &Value) -> String {
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        "Transformer: L_m = {:.6e} H, L_leak = {:.6e} H, B_peak = {:.4} T (margin {:.3})",
+        num(&r["l_m"]),
+        num(&r["l_leak"]),
+        num(&r["b_peak"]),
+        num(&r["saturation_margin"])
+    );
+    for (k, w) in r["windings"].as_array().into_iter().flatten().enumerate() {
+        let _ = writeln!(
+            s,
+            "  winding {k}: I_rms = {:8.3} A  R_dc = {:.6e} Ω  F_R = {:6.3}  P = {:8.4} W",
+            num(&w["i_rms"]),
+            num(&w["r_dc"]),
+            num(&w["f_r_fundamental"]),
+            num(&w["p"])
+        );
+    }
+    let _ = writeln!(
+        s,
+        "  P_core = {:.4} W  P_winding = {:.4} W  P_total = {:.4} W  T = {:.2} °C (ΔT = {:.2} K)",
+        num(&r["p_core"]),
+        num(&r["p_winding"]),
+        num(&r["p_total"]),
+        num(&r["t"]),
+        num(&r["delta_t"])
+    );
+    for w in r["warnings"].as_array().into_iter().flatten() {
+        let _ = writeln!(s, "  warning: {w}");
     }
     s
 }

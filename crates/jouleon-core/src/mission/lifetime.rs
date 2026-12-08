@@ -34,13 +34,17 @@ pub const K_BOLTZMANN: f64 = 1.380_649e-23;
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "model", rename_all = "snake_case")]
 pub enum LifetimeModel {
-    /// LESIT: `N_f = a · ΔT^alpha · exp(e_a / (k_B · T_m))`.
+    /// LESIT: `N_f = a · ΔT^alpha · exp(e_a / (k_B · T_m))`. A missing coefficient takes
+    /// the published value ([`LifetimeModel::lesit`]).
     Lesit {
         /// Scale factor `A` (cycles · K^−α).
+        #[serde(default = "lesit_a")]
         a: f64,
         /// Exponent `α` of ΔT_j (dimensionless, < 0).
+        #[serde(default = "lesit_alpha")]
         alpha: f64,
         /// Activation energy `E_a` in J.
+        #[serde(default = "lesit_e_a")]
         e_a: f64,
     },
     /// Bayerer / CIPS 2008 with the published coefficients and these test conditions.
@@ -56,13 +60,26 @@ pub enum LifetimeModel {
     },
 }
 
+/// Published LESIT scale factor (cycles · K^−α).
+fn lesit_a() -> f64 {
+    302_500.0
+}
+/// Published LESIT exponent (dimensionless).
+fn lesit_alpha() -> f64 {
+    -5.039
+}
+/// Published LESIT activation energy in J (0.617 eV).
+fn lesit_e_a() -> f64 {
+    9.89e-20
+}
+
 impl LifetimeModel {
     /// LESIT with the published coefficients (module docs).
     pub fn lesit() -> Self {
         LifetimeModel::Lesit {
-            a: 302_500.0,
-            alpha: -5.039,
-            e_a: 9.89e-20,
+            a: lesit_a(),
+            alpha: lesit_alpha(),
+            e_a: lesit_e_a(),
         }
     }
 
