@@ -8,9 +8,9 @@ use std::f64::consts::PI;
 
 use jouleon_core::losses::{
     triangle_dcm_equivalent_frequencies, AirGap, BsatPoint, Conductor, CoreGeometry,
-    DcBiasLossFactor, DesignMaterial, DesignWarning, Excitation, FieldSolverOverrides,
-    FitQuantity, LossWarning, MagneticDesign, PermeabilityBias, SteinmetzFitRange,
-    SteinmetzParams, SteinmetzTemperature, WindingDesign, COPPER_RHO_20, COPPER_TC,
+    DcBiasLossFactor, DesignMaterial, DesignWarning, Excitation, FieldSolverOverrides, FitQuantity,
+    LossWarning, MagneticDesign, PermeabilityBias, SteinmetzFitRange, SteinmetzParams,
+    SteinmetzTemperature, WindingDesign, COPPER_RHO_20, COPPER_TC,
 };
 
 /// μ0 in H/m (CODATA 2018), written out here.
@@ -197,7 +197,12 @@ fn table_rolloff_integral() {
     };
     t.validate().unwrap();
     let k = MU0 * 100.0;
-    assert!(rel(t.b(100.0, 4000.0), k * (4000.0 - 4000.0f64.powi(2) / 40000.0)) < 1e-12);
+    assert!(
+        rel(
+            t.b(100.0, 4000.0),
+            k * (4000.0 - 4000.0f64.powi(2) / 40000.0)
+        ) < 1e-12
+    );
     assert!(rel(t.b(100.0, 16_000.0), k * (7500.0 + 3000.0)) < 1e-12);
     assert!(rel(t.ratio(2500.0), 0.875) < 1e-15);
     assert!(PermeabilityBias::Table {
@@ -335,7 +340,11 @@ fn dcm_triangle_core_loss_and_current() {
         d_fall: d2,
     };
     let r = d.evaluate(&ex, 25.0).unwrap();
-    assert!(rel(r.i_rms, (36.0f64 * 0.5 / 3.0).sqrt()) < 1e-9, "{}", r.i_rms);
+    assert!(
+        rel(r.i_rms, (36.0f64 * 0.5 / 3.0).sqrt()) < 1e-9,
+        "{}",
+        r.i_rms
+    );
     assert!(rel(ex.i_dc(), 1.5) < 1e-15);
     let l0 = MU0 * 60.0 * 400.0 * 1e-4 / 0.1;
     let b_pk = l0 * 6.0 / (20.0 * 1e-4);

@@ -199,8 +199,8 @@ impl SteinmetzParams {
 
     /// Core-loss density in W/m³ with the iGSE for a discontinuous-conduction (DCM) triangle:
     /// B rises by `delta_b` in T (finite, ≥ 0) during `d_rise`·T, falls back during
-    /// `d_fall`·T and stays constant for the rest of the period T = 1/f (`f` in Hz, finite,
-    /// > 0; `d_rise`, `d_fall` dimensionless, > 0, `d_rise + d_fall ≤ 1`). The idle interval
+    /// `d_fall`·T and stays constant for the rest of the period T = 1/f (`f` in Hz, finite and
+    /// above 0; `d_rise`, `d_fall` dimensionless, above 0, `d_rise + d_fall ≤ 1`). The idle interval
     /// has dB/dt = 0 and adds no loss (iGSE, Venkatachalam 2002 eq. (11)), so
     ///
     /// ```text
@@ -527,7 +527,10 @@ fn check_duty(duty: f64) -> Result<()> {
 
 /// Checks the ramp fractions of a DCM triangle: both finite and > 0, sum ≤ 1 (+1e-12).
 pub(crate) fn check_dcm_fractions(d_rise: f64, d_fall: f64) -> Result<()> {
-    if d_rise.is_finite() && d_fall.is_finite() && d_rise > 0.0 && d_fall > 0.0
+    if d_rise.is_finite()
+        && d_fall.is_finite()
+        && d_rise > 0.0
+        && d_fall > 0.0
         && d_rise + d_fall <= 1.0 + 1e-12
     {
         Ok(())
@@ -845,10 +848,7 @@ pub fn dowell_layer_loss(f_a: f64, f_b: f64, delta: f64) -> Result<f64> {
     check_non_negative("Dowell Δ", delta)?;
     let (phi1, phi2) = dowell_phi(delta);
     let df = f_b - f_a;
-    finite(
-        "Dowell layer loss",
-        df * df * phi1 + 2.0 * f_a * f_b * phi2,
-    )
+    finite("Dowell layer loss", df * df * phi1 + 2.0 * f_a * f_b * phi2)
 }
 
 /// (φ1(Δ), φ2(Δ)) of Dowell 1966 for Δ ≥ 0.

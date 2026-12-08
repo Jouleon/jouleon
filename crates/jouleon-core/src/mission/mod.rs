@@ -33,8 +33,8 @@ pub mod rainflow;
 #[cfg(test)]
 mod verification;
 
-pub use profile::{Interpolation, LoadProfile};
 pub use lifetime::{LifetimeModel, LifetimeResult};
+pub use profile::{Interpolation, LoadProfile};
 pub use rainflow::{rainflow, rainflow_hysteresis, reversals, reversals_hysteresis, RainflowCycle};
 
 /// Where the ambient temperature of a mission comes from.

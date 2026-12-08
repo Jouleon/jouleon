@@ -1096,7 +1096,11 @@ impl Excitation {
                         DESIGN_HARMONICS,
                     )
                 } else {
-                    periodic_current_spectrum(&[0.0, t1, period], &[0.0, i_peak, 0.0], DESIGN_HARMONICS)
+                    periodic_current_spectrum(
+                        &[0.0, t1, period],
+                        &[0.0, i_peak, 0.0],
+                        DESIGN_HARMONICS,
+                    )
                 }
             }
         }
@@ -1385,11 +1389,7 @@ impl MagneticDesign {
                 steinmetz.p_v_triangle_dcm(f, delta_b, d_rise, d_fall)?,
             ),
         };
-        let k_bias = self
-            .material
-            .bias_loss
-            .as_ref()
-            .map_or(1.0, |k| k.at(h_dc));
+        let k_bias = self.material.bias_loss.as_ref().map_or(1.0, |k| k.at(h_dc));
         let p_v_ref = finite("core-loss density (W/m³)", p_v_ref * k_bias)?;
         let st = self.material.steinmetz_t.as_ref();
         let p_core_at = |t: f64| -> Result<(f64, f64)> {

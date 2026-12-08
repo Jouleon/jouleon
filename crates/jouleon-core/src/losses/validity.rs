@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use super::igbt::{check_finite, check_non_negative};
 use super::magnetics::{
-    check_closed_period, piecewise_linear_equivalent_frequencies, triangle_dcm_equivalent_frequencies,
-    triangle_equivalent_frequencies,
+    check_closed_period, piecewise_linear_equivalent_frequencies,
+    triangle_dcm_equivalent_frequencies, triangle_equivalent_frequencies,
 };
 use super::InductorLosses;
 #[cfg(doc)]

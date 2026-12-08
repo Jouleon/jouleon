@@ -258,7 +258,9 @@ mod tests {
     /// = 213 724.6.
     #[test]
     fn lesit_hand_value() {
-        let n = LifetimeModel::lesit().cycles_to_failure(60.0, 80.0).unwrap();
+        let n = LifetimeModel::lesit()
+            .cycles_to_failure(60.0, 80.0)
+            .unwrap();
         assert!(rel(n, 213_724.6) < 1e-6, "{n}");
         assert!(LifetimeModel::lesit().in_range(60.0, 80.0));
         assert!(!LifetimeModel::lesit().in_range(90.0, 80.0));
@@ -310,7 +312,9 @@ mod tests {
         assert!(LifetimeModel::bayerer(0.0, 10.0, 1200.0, 300e-6)
             .cycles_to_failure(50.0, 60.0)
             .is_err());
-        assert!(LifetimeModel::lesit().cycles_to_failure(-1.0, 60.0).is_err());
+        assert!(LifetimeModel::lesit()
+            .cycles_to_failure(-1.0, 60.0)
+            .is_err());
         assert_eq!(
             LifetimeModel::lesit().cycles_to_failure(0.0, 60.0).unwrap(),
             f64::INFINITY
