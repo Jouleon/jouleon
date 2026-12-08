@@ -1,17 +1,13 @@
-//! The grammar of the compact tool set (#287): `field2d_extract_rl` must name its frequencies
-//! (no silent DC default when the question names one), and the example calls of the prompt
-//! files fit the pruned schemas of the compact set.
+//! Unit tests: the grammar of the compact tool set (#287). `field2d_extract_rl` must name its
+//! frequencies (no silent DC default when the question names one), `magnetics_design` its
+//! action, and the example calls of the prompt files fit the pruned schemas of the compact set.
 
-// The GBNF recognizer of the crate's unit tests (test-only, not part of the public API).
-#[path = "../src/gbnf_match.rs"]
-#[allow(dead_code)]
-mod gbnf_match;
-
-use gbnf_match::Gbnf;
 use jouleon_ai::assistant::context::specs_with_project;
 use jouleon_ai::assistant::ToolSet;
 use jouleon_ai::tools::ToolSpec;
-use jouleon_llm::protocol::grammar_for;
+
+use crate::gbnf_match::Gbnf;
+use crate::protocol::grammar_for;
 
 fn compact(name: &str) -> ToolSpec {
     ToolSet::Compact
