@@ -173,7 +173,14 @@ pub fn transformer_summary(r: &Value) -> String {
 }
 
 /// `jouleon optimize`: `optimize_design` of a project with its optimizer section.
-pub fn optimize(input: &Path, sweep: bool, points: usize, log: bool, json_out: bool) -> u8 {
+pub fn optimize(
+    input: &Path,
+    sweep: bool,
+    points: usize,
+    log: bool,
+    outputs: &[String],
+    json_out: bool,
+) -> u8 {
     let Some(project) = read_json(input) else {
         return 2;
     };
@@ -182,6 +189,9 @@ pub fn optimize(input: &Path, sweep: bool, points: usize, log: bool, json_out: b
         args["mode"] = json!("sweep");
         args["points"] = json!(points);
         args["spacing"] = json!(if log { "log" } else { "linear" });
+        if !outputs.is_empty() {
+            args["outputs"] = json!(outputs);
+        }
     }
     run("optimize_design", &args, json_out, optimize_summary)
 }
@@ -242,6 +252,24 @@ pub fn optimize_summary(r: &Value) -> String {
                             " (infeasible)"
                         }
                     );
+                    if let Some(values) = p["values"].as_object() {
+                        let units = r["outputs"].as_array().cloned().unwrap_or_default();
+                        let parts: Vec<String> = values
+                            .iter()
+                            .map(|(k, v)| {
+                                let unit = units
+                                    .iter()
+                                    .find(|o| o["key"] == k.as_str())
+                                    .and_then(|o| o["unit"].as_str())
+                                    .unwrap_or_default();
+                                match v.as_f64() {
+                                    Some(x) => format!("{k} = {x:.6} {unit}"),
+                                    None => format!("{k} = -"),
+                                }
+                            })
+                            .collect();
+                        let _ = writeln!(s, "      {}", parts.join(", "));
+                    }
                 }
             }
         }

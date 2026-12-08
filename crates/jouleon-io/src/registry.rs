@@ -914,6 +914,7 @@ pub fn template_default_project(topology: TemplateTopology) -> Project {
         load_profile: None,
         optimizer: None,
         transformer: None,
+        sweep: None,
     }
 }
 
@@ -1169,7 +1170,6 @@ mod tests {
             schematic: Schematic::default(),
             analysis: Default::default(),
             junction_temperature: None,
-            sweep: None,
         };
         assert!(template_values(&c).is_empty());
         assert!(set_template_value(&mut c, "v_in", Some(1.0)).is_err());

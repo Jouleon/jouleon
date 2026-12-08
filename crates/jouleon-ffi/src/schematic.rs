@@ -1566,9 +1566,12 @@ pub fn project_circuit_simulate(
     })
 }
 
-/// Runs the study's parameter sweep (`jouleon_io::sweep_circuit_document`): one project run
-/// per value; a failing point records its error. Cancel through `control`. Async on the Dart
-/// side. Errors: no or an invalid sweep, the project's errors, "cancelled by the caller".
+/// Runs the project's one-axis own-circuit sweep (`jouleon_io::sweep_circuit_document`, a
+/// wrapper of the project sweep): one project run per value; a failing point records its
+/// error. Cancel through `control`. Kept for one release (the report uses its per-device
+/// results); new code runs any sweep with `project_sweep_grid_controlled`. Async on the Dart
+/// side. Errors: no, an invalid or a multi-axis sweep, the project's errors, "cancelled by the
+/// caller".
 pub fn project_circuit_sweep(
     file: crate::api::ProjectFileDto,
     control: &RunControl,
@@ -1616,20 +1619,44 @@ pub fn schematic_sweep_parameters(symbol: SchematicSymbolDto) -> Result<Vec<Stri
         .collect())
 }
 
-/// Checks the study's sweep against the project (symbol and parameter exist, 1 to 200 finite
-/// values); `None` when it is fine or there is no sweep, else the message.
+/// Checks the project's one-axis own-circuit sweep (`jouleon_io::circuit_sweep_of`) against
+/// the project (symbol and parameter exist, 1 to 200 finite values); `None` when it is fine or
+/// there is no sweep, else the message. Kept for one release; new code checks any sweep with
+/// `project_sweep_check`.
 #[flutter_rust_bridge::frb(sync)]
 pub fn project_circuit_sweep_check(file: crate::api::ProjectFileDto) -> Option<String> {
     let doc = match circuit_document(&file) {
         Ok(d) => d,
         Err(e) => return Some(e),
     };
-    match &doc.project.study {
-        jouleon_io::Study::Circuit { sweep: Some(w), .. } => {
-            jouleon_io::check_circuit_sweep(&doc.project, w).err()
-        }
-        _ => None,
+    match jouleon_io::circuit_sweep_of(&doc.project) {
+        Ok(Some(w)) => jouleon_io::check_circuit_sweep(&doc.project, &w).err(),
+        Ok(None) => None,
+        Err(e) => Some(e),
     }
+}
+
+/// SI unit of the own-circuit sweep key `symbol`.`key` of `project` (°C for the project-level
+/// `t_ambient` / `t_j`); empty when the symbol or key is unknown or dimensionless.
+pub(crate) fn circuit_key_unit(project: &jouleon_io::Project, symbol: &str, key: &str) -> String {
+    if symbol.trim().is_empty() {
+        return "°C".into();
+    }
+    let jouleon_io::Study::Circuit { schematic, .. } = &project.study else {
+        return String::new();
+    };
+    schematic
+        .symbols
+        .iter()
+        .find(|s| s.name == symbol)
+        .map(|s| {
+            let d = symbol_from_io(s);
+            defs(d.kind, d.waveform)
+                .into_iter()
+                .find(|(k, ..)| *k == key)
+                .map_or_else(String::new, |(_, unit, ..)| unit.to_string())
+        })
+        .unwrap_or_default()
 }
 
 /// [`SchematicSimDto`] → the project's `jouleon_io::CircuitAnalysis` (same fields).
@@ -2106,7 +2133,6 @@ mod tests {
             schematic: schematic.clone(),
             analysis: analysis.clone(),
             junction_temperature: None,
-            sweep: None,
         });
         let json = project_file_to_json(f.clone()).unwrap();
         assert!(json.contains("\"type\": \"circuit\""));
