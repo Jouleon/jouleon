@@ -158,6 +158,31 @@ fn flux_frequency_100_khz_fails_only_the_values_check() {
 }
 
 #[test]
+fn busbar_values_check_accepts_any_frequency_order_but_needs_the_dc_point() {
+    // Finding 1 of the v2.12.0 review: the tool keeps the caller's frequency order, so the
+    // DC point may be results[1]. R'_dc = 1/(58e6 S/m · 2e-5 m²) = 8.6207e-4 Ω/m must still
+    // be produced; the 100 kHz value alone (5.7× higher) fails.
+    let p = v1("busbar-rl");
+    assert_eq!(p.expected_results[0].path, "/results/*/r_ohm_per_m");
+    let run = |freqs: Value| {
+        let mut a = local(script(&p, |args| args["frequencies"] = freqs.clone()));
+        eval::run(&mut a, std::slice::from_ref(&p), &mut |_, _| true)
+    };
+    let report = run(json!([100000, 0]));
+    let r = &report.results[0];
+    assert_eq!(r.calls[0].arguments["frequencies"], json!([100000, 0]));
+    assert_eq!(r.values_match, Some(true), "{}", report.to_text());
+    let report = run(json!([100000]));
+    let r = &report.results[0];
+    assert!(r.args_valid, "{}", report.to_text());
+    assert_eq!(r.values_match, Some(false), "{}", report.to_text());
+    assert!(r
+        .problems
+        .iter()
+        .any(|l| l.starts_with("values:") && l.contains("/results/*/r_ohm_per_m")));
+}
+
+#[test]
 fn a_failed_tool_call_or_missing_tool_fails_values() {
     let p = v1("inductor-losses");
     // Wrong tool: no magnetics_losses result at all.

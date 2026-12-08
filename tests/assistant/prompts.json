@@ -216,10 +216,10 @@
       "expected_results": [
         {
           "tool": "field2d_extract_rl",
-          "path": "/results/0/r_ohm_per_m",
+          "path": "/results/*/r_ohm_per_m",
           "value": 0.00086207,
           "rel_tol": 0.01,
-          "source": "closed form R'_dc = 1/(sigma*A) = 1/(58e6 S/m * 10 mm * 2 mm) = 8.6207e-4 Ohm/m; results[0] is the f = 0 point (frequencies are increasing)"
+          "source": "closed form R'_dc = 1/(sigma*A) = 1/(58e6 S/m * 10 mm * 2 mm) = 8.6207e-4 Ohm/m; the f = 0 point may be any entry of results (the tool keeps the caller's frequency order), the 100 kHz value is 5.7x away"
         }
       ],
       "example_calls": [

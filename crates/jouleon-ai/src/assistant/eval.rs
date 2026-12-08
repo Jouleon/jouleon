@@ -15,7 +15,8 @@
 //!
 //! A prompt with `expected_results` gets a fifth check, `values`: for every entry some
 //! successful call of its tool has the value at its JSON pointer within the relative tolerance
-//! (the expected values come from reference cases or closed forms, not from this code). It
+//! (a pointer segment `*` matches any array element; the expected values come from reference
+//! cases or closed forms, not from this code). It
 //! catches a call with wrong arguments that passes the other four checks.
 //!
 //! A prompt with a project ([`EvalPrompt::project`]) is asked with that project open
@@ -56,7 +57,9 @@ pub struct ExampleCall {
 pub struct ExpectedResult {
     /// Tool whose result holds the value.
     pub tool: String,
-    /// JSON pointer (RFC 6901) into the tool result, e.g. `"/core/p_core_w"`.
+    /// JSON pointer (RFC 6901) into the tool result, e.g. `"/core/p_core_w"`; a segment `*`
+    /// matches any array element (`"/results/*/r_ohm_per_m"`), the check then passes if any
+    /// of the matched values is within the tolerance.
     pub path: String,
     /// Expected value in the unit of the result field (SI, as the tool returns it).
     pub value: f64,
@@ -670,7 +673,8 @@ fn check_values(
             .iter()
             .filter(|c| c.name == e.tool)
             .filter_map(|c| c.result.as_ref().ok())
-            .filter_map(|v| v.pointer(&e.path).and_then(Value::as_f64))
+            .flat_map(|v| pointer_all(v, &e.path))
+            .filter_map(Value::as_f64)
             .collect();
         if got.iter().any(|&x| e.matches(x)) {
             continue;
@@ -688,6 +692,38 @@ fn check_values(
         ));
     }
     all
+}
+
+/// Every value reached by the JSON pointer `path` (RFC 6901, `~1` = `/`, `~0` = `~`) in `v`,
+/// where a segment `*` stands for any element of an array (e.g. `"/results/*/r_ohm_per_m"`
+/// for a tool that keeps the caller's order of a list). Without `*` this is
+/// [`Value::pointer`]: at most one value.
+fn pointer_all<'a>(v: &'a Value, path: &str) -> Vec<&'a Value> {
+    let mut found = vec![v];
+    if path.is_empty() {
+        return found;
+    }
+    for raw in path.split('/').skip(1) {
+        let seg = raw.replace("~1", "/").replace("~0", "~");
+        found = found
+            .into_iter()
+            .flat_map(|x| -> Vec<&'a Value> {
+                match x {
+                    Value::Array(a) if seg == "*" => a.iter().collect(),
+                    Value::Array(a) => seg
+                        .parse::<usize>()
+                        .ok()
+                        .filter(|_| !seg.starts_with('+') && (seg == "0" || !seg.starts_with('0')))
+                        .and_then(|i| a.get(i))
+                        .into_iter()
+                        .collect(),
+                    Value::Object(o) => o.get(&seg).into_iter().collect(),
+                    _ => Vec::new(),
+                }
+            })
+            .collect();
+    }
+    found
 }
 
 /// Result of [`run_repeated`]: one [`EvalReport`] per sampler seed.
@@ -929,4 +965,54 @@ pub fn run_repeated_with(
     }
     assistant.set_seed(previous);
     report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pointer_all_is_the_json_pointer_plus_an_array_wildcard() {
+        let v = json!({"a": [{"v": 5.0}, {"w": 2.0}, {"v": 2.0}], "b/c": {"~d": 1}, "n": 3});
+        let nums = |p: &str| -> Vec<f64> {
+            pointer_all(&v, p)
+                .into_iter()
+                .filter_map(Value::as_f64)
+                .collect()
+        };
+        assert_eq!(nums("/a/*/v"), [5.0, 2.0]);
+        assert_eq!(nums("/a/2/v"), [2.0]);
+        assert_eq!(nums("/b~1c/~0d"), [1.0]);
+        assert_eq!(nums("/n"), [3.0]);
+        assert!(nums("/a/3/v").is_empty() && nums("/a/01/w").is_empty());
+        assert!(nums("/n/*").is_empty() && nums("/x/*/v").is_empty());
+        assert_eq!(pointer_all(&v, ""), [&v]);
+        // Without `*` it agrees with serde_json's pointer.
+        for p in ["/a/0/v", "/a/1/w", "/b~1c/~0d", "/a/9", "/n"] {
+            assert_eq!(pointer_all(&v, p).first().copied(), v.pointer(p), "{p}");
+        }
+    }
+
+    #[test]
+    fn check_values_passes_if_any_wildcard_match_is_in_tolerance() {
+        let e = [ExpectedResult {
+            tool: "t".into(),
+            path: "/a/*/v".into(),
+            value: 2.0,
+            rel_tol: 0.01,
+        }];
+        let call = |result: Value| ToolCallRecord {
+            id: "1".into(),
+            name: "t".into(),
+            arguments: json!({}),
+            result: Ok(result),
+        };
+        let mut problems = Vec::new();
+        let hit = call(json!({"a": [{"v": 5.0}, {"v": 2.01}]}));
+        assert!(check_values(&e, &[hit], &mut problems));
+        assert!(problems.is_empty());
+        let miss = call(json!({"a": [{"v": 5.0}, {"v": 2.1}]}));
+        assert!(!check_values(&e, &[miss], &mut problems));
+        assert!(problems[0].contains("got 5, 2.1"), "{}", problems[0]);
+    }
 }

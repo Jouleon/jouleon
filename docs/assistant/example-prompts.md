@@ -45,7 +45,8 @@ All expected tools are in the compact tool set (`ToolSet::Compact`) for small lo
   and whose arguments contain every key of `required_args`.
 - `expected_results` (optional): values that some successful call of `tool` must return at the
   JSON pointer `path` (RFC 6901), within `rel_tol` relative to `|value|` (SI units, as the tool
-  returns them). The values come from a reference case or a closed form, never from running the
+  returns them). A segment `*` matches any array element (`/results/*/r_ohm_per_m`): some
+  matched value must be within the tolerance. The values come from a reference case or a closed form, never from running the
   code under test; `source` says which (not read by the code). A prompt without the key has no
   `values` check.
 - `example_calls`: one correct call sequence with full SI arguments. The scripted tests replay
@@ -59,7 +60,7 @@ Expected results of the built-in prompts:
 
 | prompt | tool, path | value | rel_tol | source |
 |---|---|---|---|---|
-| `busbar-rl` | `field2d_extract_rl`, `/results/0/r_ohm_per_m` | 8.6207e-4 Ω/m | 1e-2 | R'_dc = 1/(σ·A) = 1/(58 MS/m · 10 mm · 2 mm); `results[0]` is the f = 0 point |
+| `busbar-rl` | `field2d_extract_rl`, `/results/*/r_ohm_per_m` | 8.6207e-4 Ω/m | 1e-2 | R'_dc = 1/(σ·A) = 1/(58 MS/m · 10 mm · 2 mm); the f = 0 point may be any entry of `results` (the tool keeps the caller's frequency order) |
 | `inductor-losses` | `magnetics_losses`, `/core/p_core_w` | 0.306310637 W | 1e-6 | reference case `losses/igse-triangle` (same core and flux) |
 | `inductor-losses` | `magnetics_losses`, `/winding/p_winding_w` | 1.2523 W | 1e-3 | R_dc,20·(1 + 0.00393/K · 60 K)·(I_dc² + ΔI²/12) = 0.01 Ω · 1.2358 · 101.33 A² |
 
