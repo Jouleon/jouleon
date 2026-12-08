@@ -43,6 +43,16 @@ tests/reference/topology/buck-48v-12v-20a-si/
 | `rel_tol` / `abs_tol` | Pass if `|got − want| ≤ max(abs_tol, rel_tol·|want|)`. At least one is required. |
 | `slow` | `true` for cases over ~2 s in a debug build (FEM convergence studies, fine meshes); see [Slow cases](#slow-cases) |
 
+## Warnings
+
+`"expect_warnings": ["saturates", …]` lists substrings that must each occur in some entry of
+the result's `/warnings` (display texts); `[]` requires no warning at all. The numbers of a
+loss-model warning are compared like any other value through `/warning_details`, the
+structured list next to `/warnings` (#170): one object per loss-model warning in the same
+order, with a `code` and the raw values whose keys carry the unit
+(`jouleon_io::loss_warning_json`), e.g. `{"path": "/warning_details/0/b_max_t", "value": 0.4,
+"rel_tol": 1e-12}`. Text-only warnings (no loss model behind them) have no entry.
+
 ## Slow cases
 
 A case with `"slow": true` runs in one place only: the release-mode `jouleon check tests/reference`

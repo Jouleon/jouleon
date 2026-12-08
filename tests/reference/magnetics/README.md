@@ -1,7 +1,8 @@
 # Magnetics reference cases
 
 Cases for the magnetics loss models beyond those in [`../losses/`](../losses/README.md): the
-Steinmetz fit range for triangular flux and the DC-bias warning of the buck inductor.
+Steinmetz fit range for triangular flux, the DC-bias warning of the buck inductor and the
+saturation warning against the material's B_sat(T) table.
 
 ## Steinmetz fit range for triangular flux (P6-CORE-01)
 
@@ -81,6 +82,47 @@ so the warning appears at every CCM point away from the CCM/DCM boundary I_out =
 Both have P_core = 0.0515881 W (iGSE triangle, independent of B_dc). Oracle:
 [`dc_bias_oracle.py`](dc_bias_oracle.py) (standard library only; it also predicts the exact
 warning list and asserts `expect_warnings`). Tolerance P_core rel 1e-9 as above.
+
+## Saturation against B_sat(T) and structured warnings (#170, v2.12.0)
+
+Every tool result that lists loss-model warnings as texts (`warnings`) also returns
+`warning_details`: one object per loss-model warning, same order, with a `code` and the core's
+raw values (keys carry the SI unit, e.g. `{"code": "flux_density_above_saturation",
+"b_max_t", "b_sat_t"}`; `jouleon_io::loss_warning_json`). The cases below check those numbers
+directly instead of through the rounded text.
+
+Tool `magnetics_losses`, core block `material: example-ferrite`, V_e = 5 cm³, sine flux
+f = 100 kHz, B̂ = 0.2 T plus a DC flux `b_dc`. Material values from the library table
+(`crates/jouleon-library/src/magnetics.rs`, `example-ferrite`, generic example values, no
+datasheet; checked there for this case): k = 1.5 W/m³, α = 1.4, β = 2.5; fit range
+f 20 … 500 kHz, B̂ 0.02 … 0.3 T (no temperature bounds), so no fit-range warning;
+B_sat = 0.49 T at 25 °C and 0.39 T at 100 °C, linear between, end value held outside.
+
+```text
+b_max = |b_dc| + B̂                                   (largest |B(t)| of the sine)
+B_sat(T) = 0.49 T − 0.10 T·(T − 25 °C)/75 K          (25 °C ≤ T ≤ 100 °C)
+warning when b_max > B_sat(t_core)                   (strict)
+P_core = k·f^α·B̂^β·V_e = 1.5·10⁷·0.2^2.5·5·10⁻⁶ W = 3·√0.2 W = 1.3416408 W
+```
+
+The core loss of a sine is the original Steinmetz equation (iGSE identity,
+`losses/steinmetz-ige-sine`) and does not contain b_dc, so all three cases have the same
+P_core.
+
+| Case | t_core, b_dc | b_max, B_sat | Warnings |
+|------|--------------|--------------|----------|
+| `saturation-ferrite-above` | 100 °C, 0.2 T | 0.4 T, 0.39 T (table end) | saturation, details 0.4 / 0.39 |
+| `saturation-ferrite-below` | 100 °C, 0.18 T | 0.38 T, 0.39 T | none |
+| `saturation-ferrite-interpolated` | 62.5 °C, 0.25 T | 0.45 T, 0.44 T (interpolated) | saturation, details 0.45 / 0.44 |
+
+Oracle: [`saturation_oracle.py`](saturation_oracle.py) (standard library only; predicts the
+exact warning list and asserts `expect_warnings`). Tolerances: b_max and B_sat rel 1e-12 (one
+addition, one linear interpolation in the tool); P_core rel 1e-9 (closed-form powers, as in
+`losses/steinmetz-ige-sine`).
+
+`dc-bias-buck-above` also checks `warning_details` of the DC-bias warning (top level and
+inductor): b_dc_t = B_dc = L·I_out/(N·A_e) = 0.45 T and delta_b_t = ΔB = L·ΔI/(N·A_e) = 0.09 T
+(peak to peak), rel 1e-12.
 
 ## Magnetics designer (V20-CORE-02, issue #192; written in V20-VER-01, #201)
 
