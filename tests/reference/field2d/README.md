@@ -133,7 +133,7 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
 
 | Id | Status | Checks | Expected | Tolerance |
 |----|--------|--------|----------|-----------|
-| `field2d/custom-axisym-loop-l` | active, slow | axisymmetric custom F2 (static): one-turn loop, R = 20 mm, wire a = 2 mm, uniform J, A = 0 on a box r ≤ 120 mm, \|z\| ≤ 120 mm, h_max = 1.1 mm | Rosa/Grover ring formula μ0R[(1 + a²/8R²)ln(8R/a) − 7/4 + a²/24R²] = 66.2982 nH; the oracle's filament quadrature (Maxwell's elliptic M averaged over both cross-sections) agrees to 1.9e-7 | rel 1 %. Budget from a study in V20-VER-01: box truncation at 6R ≈ −0.25 % (6R vs. 8R vs. 4R at h = 2 mm, ∝ (R/D)³), discretisation at h = 1.1 mm ≈ −0.3 % (h = 2, 1.1, 0.8 mm at 4R, observed order ≈ 1.4); extrapolated limit within 0.06 % of the formula. Observed −0.70 % (65.834 nH). About 40 s in a debug build: slow |
+| `field2d/custom-axisym-loop-l` | active, slow | axisymmetric custom F2 (static): one-turn loop, R = 20 mm, wire a = 2 mm, uniform J, A = 0 on a box r ≤ 120 mm, \|z\| ≤ 120 mm, h_max = 1.1 mm | Rosa/Grover ring formula μ0R[(1 + a²/8R²)ln(8R/a) − 7/4 + a²/24R²] = 66.2982 nH; the oracle's filament quadrature (Maxwell's elliptic M averaged over both cross-sections) agrees to 1.9e-7 | rel 1 %. Budget from a study in V20-VER-01: box truncation at 6R ≈ −0.25 % (6R vs. 8R vs. 4R at h = 2 mm, ∝ (R/D)³), discretisation at h = 1.1 mm ≈ −0.3 % (h = 2, 1.1, 0.8 mm at 4R; the "observed order ≈ 1.4" of that study is a mesh-family artefact, since max_element_size meshes are not self-similar; with uniform refinement of one mesh the order is ≈ 1.8–2, `crates/jouleon-fem2d/tests/axisymmetric_convergence.rs`, v2.9.0); extrapolated limit within 0.06 % of the formula. Observed −0.70 % (65.834 nH) with the A_φ kernel, −0.72 % (65.821 nH) with the ψ = r·A_φ kernel of v2.9.0. About 40 s in a debug build: slow |
 | `field2d/f6-axisym-hollow-cylinder` | active (`field2d_thermal`, template custom with an axisymmetric model; `heat_w` positive = leaving) | axisymmetric F6, r_i 10 mm, r_o 30 mm, H 10 mm, λ 50, T_i 100 °C, T_o 20 °C | T(r) = T_i + (T_o − T_i)·ln(r/r_i)/ln(r_o/r_i) at 12, 17.32 (60 °C), 25 mm; volume mean ∫T r dr/∫r dr = 46.41 °C; Q = 2πλHΔT/ln(r_o/r_i) = 228.77 W (inner −Q, outer +Q) | 1e-3 of the 80 K span; Q rel 1e-3 (issue #195 acceptance 1) |
 | `field2d/f6-transient-slab-first-mode` | active (`field2d_thermal`, template custom, `transient` {dt, steps, method, t_initial, max_points}) | slab L 10 mm between faces at 20 °C, start 30 °C, a = λ/ρc = 1.25e-5 m²/s, CN, dt = τ1/100, 200 steps | Fourier series Σ_odd 4θ0/(nπ)·sin(nπx/L)·e^(−n²t/τ1), τ1 = L²/(π²a) = 0.81057 s: mid-plane max and slab mean at τ1, 2τ1 | 1 % of the rise (issue #195 acceptance 2); P1 eigenvalue error (πh/L)²/12 ≈ 5e-4, CN (λdt)²/12 ≈ 1e-5 |
 | `field2d/f2-saturated-gapped-ring` | active, slow (`field2d_extract_rl`, template custom, `bh_currents`, material `bh_curve`) | ring core 10–12 mm, wedge gap 10 µm at 11 mm, 2 × 100 turns, atan B-H law μ_ri 3000, J_s 1.6 T as 200 points | 1D radial-filament circuit N·I = H(B)(2π − θ_g)r + Bθ_g r/μ0 per radius, winding-area linkage by quadrature of A_z(r): λ, L_app at 0.1, 2, 20 A; L_diff at 20 A | 2 % (issue #194 acceptance 2; gap fringing ≈ 0.7 %); L_diff 3 % |
@@ -162,3 +162,25 @@ How the V2.0 cases run (V20-REF):
   heat flows use the sign of every F6 case (positive = leaving the domain, like `f6-slab`):
   inner wall −Q, outer +Q; the first draft stored heat entering, case and oracle were flipped
   (integration, 01.12.2026). Observed |Q| 5.2e-5 from the closed form.
+
+## V2.9 field cases (milestone v2.9.0, issues #279, #280)
+
+| Id | Status | Checks | Expected | Tolerance |
+|----|--------|--------|----------|-----------|
+| `field2d/axisym-solenoid-core-l` | active (`field2d_extract_rl`, custom axisymmetric) | ψ = r·A_φ F2: long solenoid, core r ≤ 5 mm μ_r 1000, stranded winding 5–7 mm N = 100, air to 12 mm, H = 10 mm, no Dirichlet boundary (natural ∂ψ/∂n = 0 = infinite solenoid) | Ampère H0 = N·I/H, flux linkage by integration over the winding (`axisym_solenoid.py`): L = 98.725 mH | rel 0.1 %; observed −3.0e-6 |
+| `field2d/axisym-solenoid-saturation` | active (`field2d_extract_rl`, `bh_currents`) | same solenoid, core B-H table, currents 0.01 / 0.04 / 0.1 A put H0 on the table points 100 / 400 / 1000 A/m | 1D magnetic circuit: B_core = B(H0) read at the table point, Ψ and L_app | rel 0.1 %; observed −0.7e-6 … −2.3e-6, 12 Newton iterations |
+| `field2d/axisym-f5-rl-step` | active (`field2d_transient`, custom axisymmetric, `voltage_step`) | same solenoid with μ_r 1000 behind 10 Ω, 10 V step, h = 50 µs | i(t) = V/R·(1 − e^(−tR/L)) at 5 and 10 ms, τ = 9.87 ms | rel 0.5 % (backward Euler lag ≈ 0.2 %); observed −0.19 %, −0.15 % |
+| `field2d/custom-round-wire-rdc` | active (`field2d_extract_rl`, custom planar) | round wire a = 1 mm as a 256-gon (the template's outline), coaxial return 10 mm, f = 0 | R' = 1/(σ·S_256), S_256 = 128·a²·sin(2π/256) (P1 exact for uniform J; template `round_wire` gives the same value); L' = μ0/(8π) + μ0/(2π)·ln 10 | R' rel 1e-6 (observed 5e-16), L' rel 1 % (observed −0.35 %, coarse mesh) |
+
+Notes:
+
+- A wound toroid (ring core with a toroidal winding) is **not** an axisymmetric A_φ case: its
+  current flows in the r–z plane and its field is B_φ. Its inductance stays the planar
+  `toroid-l` case; the axisymmetric core cases use a solenoid on a core instead, whose closed
+  form is exact for the natural boundary used here.
+- The solenoid cases have no Dirichlet boundary: the axis is ψ = 0 by the formulation, and the
+  natural condition on the other faces is exact for the infinite solenoid. The first ψ kernel
+  tests (`crates/jouleon-fem2d/src/axisymmetric.rs`) show the same field on structured meshes;
+  the A_φ P1 kernel before v2.9.0 lost about 35 % of L in a pot core at μ_r 2000 (locking).
+- In the saturation case the core H is uniform, so B_core is exactly the table value whatever the
+  interpolation between table points (PCHIP, Fritsch–Butland tangents since v2.9.0).
