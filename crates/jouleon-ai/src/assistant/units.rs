@@ -36,13 +36,19 @@ const PREFIXES: &[(i32, &str)] = &[
 /// Significant digits of a formatted value.
 const SIGNIFICANT_DIGITS: i32 = 4;
 
-/// `result` with every number under a key of a unit in [`ENGINEERING_UNITS`] (also the
-/// elements of an array under such a key) replaced by [`format_engineering`]'s string, when it
-/// gives one. Other numbers, strings, keys and the structure are unchanged; a number at the top
-/// level has no key and is unchanged.
+/// `result` with every number under a key of a unit in [`ENGINEERING_UNITS`] replaced by
+/// [`format_engineering`]'s string, when it gives one. Other numbers, strings, keys and the
+/// structure are unchanged; a number at the top level has no key and is unchanged.
+///
+/// An array of numbers under such a key is formatted as a whole, so it never mixes numbers and
+/// strings: if [`format_engineering`] formats some element, every non-zero element is
+/// formatted (those from 1 to 9 999 without a prefix, four significant digits, e.g. `"50 Hz"`)
+/// and zeros stay `0`; otherwise, or if some element cannot be formatted (outside p … G, not
+/// finite), the whole array stays raw.
 ///
 /// Example: `{"r_ohm_per_m": 8.6207e-4, "duty": 0.25}` → `{"r_ohm_per_m": "862.1 µΩ/m",
-/// "duty": 0.25}`.
+/// "duty": 0.25}`; `{"frequencies": [0, 50, 1e5]}` → `{"frequencies": [0, "50 Hz",
+/// "100 kHz"]}`.
 pub fn engineering(result: &Value) -> Value {
     convert(result, None)
 }
@@ -55,7 +61,12 @@ fn convert(v: &Value, unit: Option<&str>) -> Value {
             (Some(u), Some(x)) => format_engineering(x, u).map_or_else(|| v.clone(), Value::String),
             _ => v.clone(),
         },
-        Value::Array(a) => Value::Array(a.iter().map(|x| convert(x, unit)).collect()),
+        Value::Array(a) => match unit {
+            Some(u) if !a.is_empty() && a.iter().all(Value::is_number) => {
+                convert_numbers(a, u).unwrap_or_else(|| v.clone())
+            }
+            _ => Value::Array(a.iter().map(|x| convert(x, unit)).collect()),
+        },
         Value::Object(o) => Value::Object(
             o.iter()
                 .map(|(k, x)| {
@@ -66,6 +77,54 @@ fn convert(v: &Value, unit: Option<&str>) -> Value {
         ),
         _ => v.clone(),
     }
+}
+
+/// An array of numbers in `unit`, formatted as a whole (see [`engineering`]); `None` if it
+/// stays raw.
+fn convert_numbers(a: &[Value], unit: &str) -> Option<Value> {
+    let xs: Vec<f64> = a.iter().map(Value::as_f64).collect::<Option<_>>()?;
+    if !xs.iter().any(|&x| format_engineering(x, unit).is_some()) {
+        return None;
+    }
+    xs.iter()
+        .zip(a)
+        .map(|(&x, raw)| {
+            if x == 0.0 {
+                Some(raw.clone())
+            } else {
+                format_engineering(x, unit)
+                    .or_else(|| format_plain(x, unit))
+                    .map(Value::String)
+            }
+        })
+        .collect::<Option<Vec<_>>>()
+        .map(Value::Array)
+}
+
+/// `x` with 1 ≤ |x| < 1e4 as `"<x> <unit>"` with four significant digits and no trailing
+/// zeros (e.g. 50 → `"50 Hz"`, 1234.56 → `"1235 Hz"`); `None` outside that range.
+fn format_plain(x: f64, unit: &str) -> Option<String> {
+    let a = x.abs();
+    if !(1.0..1e4).contains(&a) {
+        return None;
+    }
+    let int_digits = if a < 10.0 {
+        1
+    } else if a < 100.0 {
+        2
+    } else if a < 1000.0 {
+        3
+    } else {
+        4
+    };
+    let text = format!("{:.*}", (SIGNIFICANT_DIGITS - int_digits) as usize, a);
+    let text = if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        text.as_str()
+    };
+    let sign = if x < 0.0 { "-" } else { "" };
+    Some(format!("{sign}{text} {unit}"))
 }
 
 /// `x` (in the SI base unit `unit`) as `"<mantissa> <prefix><unit>"`, e.g. 8.6207e-4, `"Ω/m"`
@@ -233,7 +292,8 @@ mod tests {
             "label": "0.001 W",
         });
         let v = engineering(&raw);
-        assert_eq!(v["frequencies"], json!([0, 50, "100 kHz", "2.5 MHz"]));
+        // An array is formatted as a whole: no mix of numbers and strings (review #7).
+        assert_eq!(v["frequencies"], json!([0, "50 Hz", "100 kHz", "2.5 MHz"]));
         assert_eq!(v["points"][0]["f_hz"], "1 MHz");
         assert_eq!(v["points"][0]["r_ohm"], "12.3 mΩ");
         for key in [
@@ -252,6 +312,44 @@ mod tests {
         assert_eq!(v["i_rms_a"], "10 kA");
         // A bare number has no key.
         assert_eq!(engineering(&json!(0.5)), json!(0.5));
+    }
+
+    /// v2.12.0 review finding 7: arrays of numbers are formatted as a whole or stay raw.
+    #[test]
+    fn number_arrays_are_formatted_as_a_whole() {
+        let raw = json!({
+            "time_s": [0.0, 5e-4, 1.5, 1234.56, -2.0],
+            "f_hz": [0, 50, 100],
+            "p_w": [1e-3, 1e13],
+            "currents": [0.5, 2.0],
+            "i_a": [[0.5, 2.0], [3.0, 4.0]],
+            "frequencies": [],
+        });
+        let v = engineering(&raw);
+        assert_eq!(
+            v["time_s"],
+            json!([0.0, "500 µs", "1.5 s", "1235 s", "-2 s"])
+        );
+        // Nothing needs a prefix, or one element cannot get one: the array stays raw.
+        assert_eq!(v["f_hz"], raw["f_hz"]);
+        assert_eq!(v["p_w"], raw["p_w"]);
+        // Unknown key: raw.
+        assert_eq!(v["currents"], raw["currents"]);
+        // Nested arrays are formatted row by row.
+        assert_eq!(v["i_a"], json!([["500 mA", "2 A"], [3.0, 4.0]]));
+        assert_eq!(v["frequencies"], json!([]));
+        assert_eq!(format_plain(9.99996, "V").as_deref(), Some("10 V"));
+        assert_eq!(format_plain(-12.345, "V").as_deref(), Some("-12.35 V"));
+        assert_eq!(format_plain(0.5, "V"), None);
+        // Mixed arrays stay traceable through the guard.
+        let src = v.to_string();
+        for quote in ["500 µs", "1235 s", "1.5 s", "0.0005 s"] {
+            assert!(guard::check(quote, &[&src], &[]).is_empty(), "{quote}");
+            assert!(
+                guard::check(quote, &[&raw.to_string()], &[]).is_empty(),
+                "{quote}"
+            );
+        }
     }
 
     #[test]
