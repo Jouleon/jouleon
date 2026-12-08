@@ -54,6 +54,7 @@ Owner: the `physics-verifier` role.
 | `topology/flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), D = 1/3, magnetizing ripple |
 | `topology/flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, D = 0.228218 |
 | `topology/flyback-dcm-rcd-clamp` | active | `flyback_losses` | L_lk = 1 µH, RCD clamp 60 V: P_cl = 0.100671 W, D = 0.231272 |
+| `topology/flyback-ccm-clamp-reset` | active | `flyback_losses` | CCM, L_lk = 1 µH, V_cl = 60 V, 4 A: exact reset and commutation, D = 0.338672, P_cl = 1.231045 W (v2.11.0) |
 | `topology/push-pull-diode` | active | `push_pull_losses` | V_out = 2DV_in/n, freewheeling split in the centre-tapped rectifier |
 | `topology/push-pull-sync` | active | `push_pull_losses` | synchronous rectifier, negative drain → source current |
 | `topology/bidirectional-cll-fha` | active | `bidirectional_cll_losses` | FHA of the Hillers/Christen/Biela 2012 tank, 450 V → 30 V, 150 kHz: 2272.3 W (V23-AI-03) |

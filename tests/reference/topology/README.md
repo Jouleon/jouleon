@@ -27,6 +27,7 @@ is V23-VER-02 part 2.
 | `flyback-ccm` | active | `flyback_losses` | M = D/(n(1 − D)), magnetizing ripple, switch and rectifier currents |
 | `flyback-dcm` | active | `flyback_losses` | DCM: M = D/√K, triangular currents |
 | `flyback-dcm-rcd-clamp` | active | `flyback_losses` | leakage energy and part of the magnetizing energy go to the RCD clamp |
+| `flyback-ccm-clamp-reset` | active | `flyback_losses` | CCM exact for the ideal circuit: leakage reset and turn-on commutation in the charge balance, P_in = P_out + P_clamp (v2.11.0) |
 | `push-pull-diode` | active | `push_pull_losses` | V_out = 2D·V_in/n, freewheeling current split in the centre-tapped rectifier |
 | `push-pull-sync` | active | `push_pull_losses` | synchronous rectifier (negative drain → source current), low duty |
 | `bidirectional-cll-fha` | pending | `bidirectional_cll_losses` | LLC/CLL FHA gain with the tank of Hillers/Christen/Biela 2012 |
