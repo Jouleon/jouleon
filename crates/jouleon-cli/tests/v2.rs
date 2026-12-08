@@ -168,6 +168,33 @@ fn optimize_summary_and_json() {
 }
 
 #[test]
+fn optimize_sweep_with_outputs() {
+    let p = example("buck-optimizer.jouleon");
+    let args = [
+        "optimize",
+        "--sweep",
+        "--points",
+        "3",
+        "--outputs",
+        "total_loss,p_out",
+    ];
+    let mut with_json: Vec<&str> = args.to_vec();
+    with_json.extend(["--json", &p]);
+    let got: Value = serde_json::from_str(&stdout(&with_json)).unwrap();
+    let want = jouleon_ai::tools::call(
+        "optimize_design",
+        &json!({ "project": read(&p), "mode": "sweep", "points": 3, "spacing": "linear",
+                 "outputs": ["total_loss", "p_out"] }),
+    )
+    .unwrap();
+    assert_eq!(got, want);
+    let mut summary: Vec<&str> = args.to_vec();
+    summary.push(&p);
+    let out = stdout(&summary);
+    assert!(out.contains("p_out = 360.000000 W"), "{out}");
+}
+
+#[test]
 fn magnetics_design_summary_and_json() {
     let p = example("buck-inductor-design.jouleon");
     golden("magnetics-design.txt", &stdout(&["magnetics", &p]));

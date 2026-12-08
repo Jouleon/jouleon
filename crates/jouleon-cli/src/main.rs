@@ -509,6 +509,10 @@ enum Command {
         /// Sweep: logarithmic spacing (bounds > 0).
         #[arg(long)]
         log: bool,
+        /// Sweep: extra outputs per point, comma separated (total_loss W, efficiency 1,
+        /// p_out W, t_j_max °C, t_sink °C, loss:<device> W, t_j:<device> °C, or all).
+        #[arg(long, value_delimiter = ',')]
+        outputs: Vec<String>,
         /// Print the tool result as JSON instead of the summary.
         #[arg(long)]
         json: bool,
@@ -1249,10 +1253,11 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             sweep,
             points,
             log,
+            outputs,
             json,
         } => {
             return Ok(ExitCode::from(v2::optimize(
-                &input, sweep, points, log, json,
+                &input, sweep, points, log, &outputs, json,
             )))
         }
         Command::Schematic {

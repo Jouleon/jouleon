@@ -1,11 +1,13 @@
-# Jouleon project format (`.jouleon`), version 12
+# Jouleon project format (`.jouleon`), version 13
 
-Version 12 is the project format of Jouleon 2.10 (version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 13 is the project format of Jouleon 2.11 (version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
 version 11 (Jouleon 2.3) seven new converter templates and a stored schematic on every
-template study (see [Version 11 additions](#version-11-additions-jouleon-23)).
+template study (see [Version 11 additions](#version-11-additions-jouleon-23)),
+version 12 (Jouleon 2.10) the transformer and lifetime keys and version 13 (Jouleon 2.11) the
+multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -350,6 +352,26 @@ Every key is optional; a file of version 1 to 11 that uses one is an error.
 | `study.inductor.design.mu_bias` | object | Permeability roll-off: `{"type": "rolloff", "h_half" (A/m), "exponent"}` or `{"type": "table", "h" (A/m), "ratio"}` |
 | `study.inductor.thermal.c_th` | J/K | Heat capacity of the inductor; the mission then treats it as a one-node RC model |
 
+## Version 13 additions (Jouleon 2.11)
+
+One optional top-level section; a file of version 1 to 12 that uses it is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `sweep.axes` | array, 1 to 3 | Each axis: `target` and `range`. Evaluated on the full grid, row-major (last axis fastest), at most 1 000 000 points |
+| `sweep.axes[].target` | object | `{"project": "<parameter>"}` (a project parameter as in `optimizer.parameters`, its SI unit) or `{"circuit": {"symbol": "R1", "parameter": "r"}}` (own circuit: a symbol key in its SI unit; empty `symbol` with `t_ambient` or `t_j` in °C) |
+| `sweep.axes[].range` | object | `{"grid": {"lower", "upper", "points", "spacing": "linear" \| "log"}}` (target's unit) or `{"values": [ … ]}` (explicit values, run in this order) |
+| `sweep.outputs` | array of strings | Optional: the output keys selected for display (`total_loss`, `efficiency`, `p_out`, `t_j_max`, `loss:<device>`, `t_j:<device>`, …); does not change what is computed |
+
+The format-12 own-circuit `study.sweep` (`symbol`, `parameter`, `values`) moved here: it is read
+as a `sweep` with one `values` axis.
+
+The `cllc` and `bidirectional_cll` studies take two optional keys (default 0, written only when
+not 0): `c_oss` (F, charge-equivalent output capacitance per switch of the driving bridge) and
+`t_dead` (s, dead time of the driving bridge). With both > 0 the analytic mode adds the ZVS
+transition (residual voltage and turn-on loss C_oss·V_r²); `t_dead` < 1/(2·`f_sw`). Modes 2/3
+of a project do not use them yet (no body-diode model of the project devices).
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -368,6 +390,7 @@ when the user saves.
 | 9 → 10 | Only the version (version 10 adds `symbol.part`, `study.junction_temperature` and `study.sweep`); a file of version 1 to 9 that uses one of these keys is an error |
 | 10 → 11 | Only the version (version 11 adds the `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and `bidirectional_cll` studies and `study.schematic` on template studies); a file of version 1 to 10 that uses one of them is an error |
 | 11 → 12 | Only the version (version 12 adds `transformer`, `load_profile.rainflow_hysteresis` / `lifetime` and the inductor keys `steinmetz_t`, `mu_bias`, `c_th`); a file of version 1 to 11 that uses one of them is an error |
+| 12 → 13 | An own-circuit `study.sweep` becomes the top-level `sweep` with one `values` axis (`tests/data/v12_circuit_sweep.jouleon`, `tests/sweep.rs`); a file of version 1 to 12 with a top-level `sweep` is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
