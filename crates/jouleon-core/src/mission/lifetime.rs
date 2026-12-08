@@ -18,7 +18,7 @@
 //!
 //! **Miner sum:** `D = Σ n_i / N_f,i` over the counted cycles (half cycles count 0.5). Per
 //! cycle `T_m` is the cycle mean and `T_j,min = mean − range/2`. The profile is consumed when
-//! `D = 1`, so the profile can be repeated `1/D` times. Cycles outside the validity range are
+//! `D = 1`, so the profile can be repeated `1/D` times (time to failure `duration/D`). Cycles outside the validity range are
 //! still evaluated (extrapolated) and counted in [`LifetimeResult::cycles_outside_range`].
 //! Cycles with a zero range cause no damage.
 
@@ -196,9 +196,15 @@ impl LifetimeModel {
         }
     }
 
-    /// Palmgren–Miner damage of one pass of `cycles` (module docs).
-    pub fn miner_damage(&self, cycles: &[RainflowCycle]) -> Result<LifetimeResult> {
+    /// Palmgren–Miner damage of one pass of `cycles` (module docs) that lasts `duration` s
+    /// (finite, > 0; the mission duration including its repetitions).
+    pub fn miner_damage(&self, cycles: &[RainflowCycle], duration: f64) -> Result<LifetimeResult> {
         self.validate()?;
+        if !(duration.is_finite() && duration > 0.0) {
+            return Err(Error::InvalidParameter(format!(
+                "lifetime: duration = {duration} s must be finite and > 0"
+            )));
+        }
         let mut damage = 0.0;
         let mut outside = 0.0;
         let mut counted = 0.0;
@@ -213,17 +219,43 @@ impl LifetimeModel {
                 outside += c.count;
             }
         }
+        let repetitions = (damage > 0.0).then(|| 1.0 / damage);
         Ok(LifetimeResult {
             damage,
-            repetitions: if damage > 0.0 {
-                1.0 / damage
-            } else {
-                f64::INFINITY
-            },
+            repetitions,
+            life: repetitions.map(|r| r * duration),
             cycles: counted,
             cycles_outside_range: outside,
         })
     }
+}
+
+/// Miner damage per heat source of a mission result ([`super::MissionResult::cycles`]) over
+/// the mission duration `duration` in s: one [`LifetimeResult`] per entry of `sources` (indices
+/// into the result's sources, e.g. only the semiconductors).
+///
+/// # Errors
+///
+/// [`Error::InvalidParameter`] for an invalid model or duration or a source index out of
+/// range; the errors of [`LifetimeModel::miner_damage`].
+pub fn mission_lifetime(
+    model: &LifetimeModel,
+    result: &super::MissionResult,
+    sources: &[usize],
+    duration: f64,
+) -> Result<Vec<LifetimeResult>> {
+    sources
+        .iter()
+        .map(|&k| {
+            let c = result.cycles.get(k).ok_or_else(|| {
+                Error::InvalidParameter(format!(
+                    "lifetime: source {k} out of range ({} sources)",
+                    result.cycles.len()
+                ))
+            })?;
+            model.miner_damage(c, duration)
+        })
+        .collect()
 }
 
 /// Scale factor `K` of Bayerer / CIPS 2008 (cycles).
@@ -236,9 +268,10 @@ const BAYERER_BETA: [f64; 6] = [-4.416, 1285.0, -0.463, -0.716, -0.761, -0.5];
 pub struct LifetimeResult {
     /// Miner damage sum `D = Σ n_i / N_f,i` of one pass (dimensionless, ≥ 0).
     pub damage: f64,
-    /// Passes to failure `1 / D` (∞ when `D = 0`). Multiply with the pass duration for a
-    /// lifetime in s.
-    pub repetitions: f64,
+    /// Passes to failure `1 / D`; `None` when `D = 0` (no damaging cycle).
+    pub repetitions: Option<f64>,
+    /// Time to failure `duration / D` in s; `None` when `D = 0`.
+    pub life: Option<f64>,
     /// Number of counted cycles with a non-zero range (half cycles count 0.5).
     pub cycles: f64,
     /// Cycles (half cycles count 0.5) outside the test range of the fit (extrapolated).
@@ -299,10 +332,11 @@ mod tests {
                 count: 1.0,
             },
         ];
-        let r = m.miner_damage(&cycles).unwrap();
+        let r = m.miner_damage(&cycles, 3600.0).unwrap();
         // D = 1000.5/270526.17 + 5000/2155773.50 = 3.698359e-3 + 2.319342e-3.
         assert!(rel(r.damage, 6.017701e-3) < 1e-6, "{}", r.damage);
-        assert!(rel(r.repetitions, 166.1764) < 1e-6);
+        assert!(rel(r.repetitions.unwrap(), 166.1764) < 1e-6);
+        assert!(rel(r.life.unwrap(), 166.1764 * 3600.0) < 1e-6);
         assert_eq!(r.cycles, 6000.5);
         assert_eq!(r.cycles_outside_range, 0.0);
     }
@@ -319,8 +353,9 @@ mod tests {
             LifetimeModel::lesit().cycles_to_failure(0.0, 60.0).unwrap(),
             f64::INFINITY
         );
-        let r = LifetimeModel::lesit().miner_damage(&[]).unwrap();
+        let r = LifetimeModel::lesit().miner_damage(&[], 1.0).unwrap();
         assert_eq!(r.damage, 0.0);
-        assert_eq!(r.repetitions, f64::INFINITY);
+        assert_eq!(r.repetitions, None);
+        assert!(LifetimeModel::lesit().miner_damage(&[], 0.0).is_err());
     }
 }
