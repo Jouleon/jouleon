@@ -47,7 +47,8 @@ pub struct LocalOptions {
     pub n_gpu_layers: u32,
     /// Tokens evaluated per batch during prompt processing. Default 512.
     pub n_batch: u32,
-    /// Seed of the random sampler (used when `temperature > 0`).
+    /// Seed of the random sampler (used when `temperature > 0`) for turns whose
+    /// [`GenerateOptions::seed`] is `None`. Default [`jouleon_ai::DEFAULT_SEED`].
     pub seed: u32,
     /// Chat template to use instead of the one in the GGUF metadata: a llama.cpp template name
     /// such as `"chatml"` or `"llama3"`, or a template string.
@@ -67,7 +68,7 @@ impl Default for LocalOptions {
             n_threads: 0,
             n_gpu_layers: 0,
             n_batch: 512,
-            seed: 0x4A4F_554C,
+            seed: jouleon_ai::DEFAULT_SEED,
             chat_template: None,
             repeat_penalty: 1.1,
             stop_on_loop: true,
@@ -113,6 +114,8 @@ pub struct LocalBackend {
     template: Option<LlamaChatTemplate>,
     options: LocalOptions,
     name: String,
+    /// Token count of the last prompt ([`LlmBackend::last_prompt_tokens`]).
+    last_prompt_tokens: Option<usize>,
 }
 
 impl std::fmt::Debug for LocalBackend {
@@ -163,6 +166,7 @@ impl LocalBackend {
             template,
             options,
             name: format!("local: {stem}"),
+            last_prompt_tokens: None,
         })
     }
 
@@ -229,6 +233,10 @@ impl LlmBackend for LocalBackend {
         }
         result
     }
+
+    fn last_prompt_tokens(&self) -> Option<usize> {
+        self.last_prompt_tokens
+    }
 }
 
 impl LocalBackend {
@@ -270,6 +278,7 @@ impl LocalBackend {
     ) -> Result<ModelTurn, LlmError> {
         let prompt = self.prompt(messages, tools);
         let tokens = self.model.vocab().tokenize(prompt.as_bytes(), true, true);
+        self.last_prompt_tokens = Some(tokens.len());
         let n_ctx = self.options.n_ctx as usize;
         let max_tokens = options.max_tokens as usize;
         let needed = tokens.len() + max_tokens;
@@ -306,7 +315,7 @@ impl LocalBackend {
                 LlamaSampler::top_k(40),
                 LlamaSampler::top_p(0.95, 1),
                 LlamaSampler::temp(options.temperature),
-                LlamaSampler::dist(self.options.seed),
+                LlamaSampler::dist(options.seed.unwrap_or(self.options.seed)),
             ])
         };
         let n_batch = self.options.n_batch.max(1) as usize;

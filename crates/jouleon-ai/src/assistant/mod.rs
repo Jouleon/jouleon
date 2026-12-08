@@ -370,6 +370,20 @@ impl Assistant {
         self.reset();
     }
 
+    /// Sets the sampler seed of later model turns ([`GenerateOptions::seed`]; `None` = the
+    /// backend's own seed). The conversation is kept. Used by [`eval::run_repeated`].
+    pub fn set_seed(&mut self, seed: Option<u32>) {
+        self.config.generate.seed = seed;
+    }
+
+    /// Prompt length in tokens of the backend's last model turn
+    /// ([`LlmBackend::last_prompt_tokens`]); `None` if the backend does not count tokens.
+    /// Within one [`Assistant::run_turn`] the conversation only grows, so after the turn this is
+    /// its longest prompt.
+    pub fn last_prompt_tokens(&self) -> Option<usize> {
+        self.backend.last_prompt_tokens()
+    }
+
     /// Answers one user message; see the [module docs](self) for the loop.
     ///
     /// `observer` receives every [`AssistantEvent`]; returning `false` from it cancels the turn
