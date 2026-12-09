@@ -15,7 +15,7 @@ import 'params.dart';
 import 'schematic.dart';
 
 // These functions are ignored because they are not marked as `pub`: `excitation_from_io`, `excitation_to_io`, `from_io`, `layer_dto`, `result_dto`, `to_io`, `winding_result_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The example transformer of `jouleon_io::example_transformer` (`example-ee-core`,
 /// `example-ferrite`, 8 : 4 turns, P | S, 100 kHz rectangular): the starting point of the
