@@ -3224,9 +3224,11 @@ pub enum AssistantEventKind {
     Error,
     /// The turn was cancelled ([`assistant_cancel`]). Last event of a cancelled turn.
     Cancelled,
-    /// The text streamed so far for this turn is discarded (the model presented a tool result
-    /// without calling a tool) and the model is asked again: `text` = reason. The UI removes the
-    /// streamed text.
+    /// The text streamed for the last model turn is discarded and the model is asked again:
+    /// `text` = reason, for logs. Causes: the model presented a tool result without calling a
+    /// tool, answered from `list_components` without fetching the component the user named,
+    /// or reported that no tool fits while naming an offered tool (local models only for the
+    /// last two). The UI removes the streamed text.
     Retry,
 }
 
