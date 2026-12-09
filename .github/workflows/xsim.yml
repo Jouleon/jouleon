@@ -1,8 +1,10 @@
 name: Cross-simulator benchmark
 
 # Jouleon kernel vs. ngspice, OpenModelica and Julia/ModelingToolkit (benchmarks/xsim).
-# Linux only and never automatic (CI budget, Lukas 2026-11-28): start it by hand under
-# Actions -> "Cross-simulator benchmark" -> Run workflow, or label a PR `ci:xsim`.
+# Linux only and never on push (CI budget, Lukas 2026-11-28): start it by hand under
+# Actions -> "Cross-simulator benchmark" -> Run workflow, or label a PR `ci:xsim`. The release
+# workflow calls it on every `v*` tag (workflow_call, `soft-gate: true`) and puts the report into
+# the web demo (page benchmark/, scripts/web/add_benchmark.py).
 # With benchmarks/xsim/baselines/ubuntu-latest.json present, Jouleon run times more than 1.5x above it fail the job.
 # Cost: about 25 min of ubuntu-latest (most of it Julia package install and precompile).
 on:
@@ -18,13 +20,31 @@ on:
         default: "5"
   pull_request:
     types: [labeled]
+  workflow_call:
+    inputs:
+      cases:
+        description: "Case ids, space separated (empty = all)"
+        type: string
+        required: false
+        default: ""
+      repeat:
+        description: "Timed repetitions per run"
+        type: string
+        required: false
+        default: "5"
+      soft-gate:
+        description: "Report accuracy or performance failures as a warning instead of failing the job"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   xsim:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ci:xsim'
+    # In a workflow_call the event is the caller's (the release tag push).
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci:xsim'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -41,8 +61,9 @@ jobs:
           echo "$HOME/.juliaup/bin" >> "$GITHUB_PATH"
       - name: Run the comparison
         env:
-          CASES: ${{ github.event.inputs.cases }}
-          REPEAT: ${{ github.event.inputs.repeat || '5' }}
+          CASES: ${{ inputs.cases }}
+          REPEAT: ${{ inputs.repeat || '5' }}
+          SOFT_GATE: ${{ inputs.soft-gate && '1' || '' }}
         run: |
           export PATH="$HOME/.juliaup/bin:$PATH"
           # Julia/MTK is best effort: a missing or broken Julia install must not stop the other tools,
@@ -61,9 +82,16 @@ jobs:
           # Unbuffered output and a memory line per minute, so a killed runner still shows the last
           # case; 10 min per tool command keeps a stalled Julia/OpenModelica case from eating the job.
           (while sleep 60; do echo "[mem] $(free -m | awk '/Mem:/ {print $3 " MB used of " $2}')"; done) &
+          status=0
           python3 -u benchmarks/xsim/run.py --tools $tools "${baseline[@]}" --timeout 600 \
             --tool-max-elements julia-mtk=300 \
-            --repeat "$REPEAT" --out xsim-results ${CASES:+--cases $CASES}
+            --repeat "$REPEAT" --out xsim-results ${CASES:+--cases $CASES} || status=$?
+          if [ "$status" -ne 0 ] && [ -n "$SOFT_GATE" ] && [ -f xsim-results/report.html ]; then
+            # Release run: the report (with the failures in it) still goes into the web demo.
+            echo "::warning title=xsim::accuracy or performance gate failed (exit $status), see the report"
+            status=0
+          fi
+          exit "$status"
       - name: Report in the job summary
         if: always()
         run: cat xsim-results/report.md >> "$GITHUB_STEP_SUMMARY" || true

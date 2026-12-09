@@ -353,6 +353,12 @@ packages do not install, `julia-mtk` is skipped or its cases are listed under *E
 (and performance regressions) fail the job. Start the workflow by hand once per release before the tag
 ([docs/releasing.md](../../docs/releasing.md)).
 
+On every `v*` tag the release workflow (`release.yml`, job `xsim`) calls this workflow with
+`soft-gate: true` (a failed gate becomes a warning, the report is kept) and its web job adds the
+report to the web demo as the page `benchmark/` (`scripts/web/add_benchmark.py`: report.html with a
+version bar, report.md, results.json), published on GitHub Pages at
+`https://lki1354.github.io/Jouleon/benchmark/` and linked from the demo's banner.
+
 ## Known limits
 
 - Translators cover R, C, L, V/I sources (dc, step, pulse, sine), PWM switches, diodes, IGBTs (with

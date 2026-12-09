@@ -105,6 +105,8 @@ parameter sweep, open/save via upload/download and the PDF report. Everything is
 the browser and nothing is sent anywhere. Schematic editor, field page, magnetics designer, load
 profiles, optimizer, assistant and MCP server are desktop and Android only.
 
+[Open the web demo](https://lki1354.github.io/Jouleon/) (latest release, GitHub Pages).
+
 ## AI features
 
 - **The AI never calculates.** The assistant only chooses tools and their inputs; every number
@@ -180,7 +182,8 @@ permissively licensed dependencies are linked into the product.
   Dowell, coaxial capacitance, …) run in CI.
 - Python (NumPy/SciPy) oracles for single models.
 - A cross-simulator benchmark compares the transient kernel with ngspice, OpenModelica and
-  Julia/ModelingToolkit (`benchmarks/xsim`).
+  Julia/ModelingToolkit (`benchmarks/xsim`). Every release runs it and publishes the report
+  with the web demo: [benchmark report](https://lki1354.github.io/Jouleon/benchmark/).
 - Every pull request that changes physics needs a review by a verification role before merge.
 
 ## Platforms and distribution
@@ -190,7 +193,7 @@ permissively licensed dependencies are linked into the product.
 | Windows 10/11 (x86-64) | MSI installer and portable ZIP; unsigned for now (signing and Microsoft Store is a separate milestone, on hold) |
 | Linux (x86-64) | AppImage and tar.gz |
 | Android 9+ | APK and AAB; Play Store closed test pending |
-| Web | Demo on GitHub Pages and as `jouleon-<version>-web.zip` |
+| Web | [Demo on GitHub Pages](https://lki1354.github.io/Jouleon/) (with the [benchmark report](https://lki1354.github.io/Jouleon/benchmark/) of the release) and as `jouleon-<version>-web.zip` |
 | Python | Wheels from the release workflow |
 | macOS, iOS | After the desktop application is finished (v3.0.0, on hold) |
 

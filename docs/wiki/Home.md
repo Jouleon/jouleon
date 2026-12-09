@@ -10,6 +10,30 @@ inductors and transformers, junction and heat-sink temperatures, and 2D finite-e
 solutions for conductors, windings and PCB cross-sections. It runs locally on Windows, Linux and
 Android, with a browser demo, a local AI assistant and an MCP server for AI agents.
 
+## Try it in the browser
+
+**[Open the web demo](https://lki1354.github.io/Jouleon/)**: Jouleon's calculation core runs as
+WebAssembly directly in your browser. Nothing is installed and nothing is sent anywhere; every
+number is calculated on your own computer.
+
+- Pick a converter template (File › New) or open your own `.jouleon` project, change the
+  operating point and press *Calculate*: you get the loss balance of every component, junction
+  and heat-sink temperatures and the efficiency.
+- Run a parameter sweep (e.g. efficiency over load current), save the project as a download and
+  export the PDF report.
+- The schematic editor, 2D field page, magnetics designer, load profiles, optimizer, assistant
+  and MCP server need the [desktop or Android app](https://github.com/lki1354/jouleon/releases).
+- A recent Chrome, Edge or Firefox is needed (threaded WebAssembly). The demo always shows the
+  latest release.
+
+**[Benchmark report](https://lki1354.github.io/Jouleon/benchmark/)**: every release runs the
+cross-simulator benchmark and publishes its report next to the demo (also linked from the
+demo's banner). It compares Jouleon's transient kernel with ngspice, OpenModelica and
+Julia/ModelingToolkit on the same circuits: expected vs. simulated values, every time signal as
+an interactive chart (each simulator can be shown or hidden) and the run times. Method and cases:
+[`benchmarks/xsim`](https://github.com/lki1354/jouleon/blob/main/benchmarks/xsim/README.md).
+The report exists from the first release after v2.12.0 on.
+
 ## Pages
 
 | Page | Content |
