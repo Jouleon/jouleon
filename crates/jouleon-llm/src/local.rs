@@ -43,8 +43,11 @@ pub struct LocalOptions {
     /// since then the compact tool set gained `optimize_design`, `load_profile_simulate` and
     /// `magnetics_design` (its description and schema text grew from 21 872 to 23 763 bytes)
     /// and tool results with warnings carry `warning_details` next to `warnings`, so they are
-    /// longer before the 2 000-character cut. The measured `prompt_tokens_max` of the eval
-    /// (`LlmBackend::last_prompt_tokens`) is recorded in `model-eval.md`. Must not exceed
+    /// longer before the 2 000-character cut. Measured in the v2.12.0 eval (Qwen2.5-7B,
+    /// compact set, 11 prompts × 3 seeds, `docs/assistant/model-eval.md`, fourth run): the
+    /// largest prompt (`prompt_tokens_max`, `LlmBackend::last_prompt_tokens`) was 7 746
+    /// tokens; with the 1 024-token reply budget (`GenerateOptions::max_tokens`) 13 of 42
+    /// runs needed more than 8192, and 12 288 leaves 3 518 tokens of margin. Must not exceed
     /// what the model was trained for to give useful output.
     pub n_ctx: u32,
     /// CPU threads for generation and prompt evaluation; 0 = number of available cores.
