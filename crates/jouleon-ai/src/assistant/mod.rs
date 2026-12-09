@@ -21,14 +21,20 @@
 //! - If that "no tool fits" reply names, as a whole word (any case), a tool the model is
 //!   offered ([`named_tool`]), the reply is discarded once per user message
 //!   ([`AssistantEvent::Retry`]), a hint ([`Language::named_tool_hint`]) is added and the next
-//!   turn must call a tool. A second refusal is answered as above. This one-shot re-ask has
+//!   turn must again be a tool call or [`crate::NO_TOOL`]. The hint is a question with an
+//!   exit (call the tool if it answers the question, otherwise report again that no tool
+//!   fits), because a correct refusal can name a tool too ("buck_losses only models a buck,
+//!   not a flyback"); the forced grammar of a local backend still admits `no_tool`, so the
+//!   exit stays reachable. A second refusal is answered as above. This one-shot re-ask has
 //!   its own budget, separate from [`MAX_FOLLOW_UPS`]: it needs a turn before any tool record
 //!   of the message, the `list_components` follow-up one after, so together they add at most
 //!   two turns per message.
-//! - If the user message contains a Jouleon project as JSON ([`contains_project_json`]) and
-//!   `evaluate_project` is offered, a hint ([`Language::pasted_project_hint`]) follows the user
-//!   message before the first model turn, so the model passes the project unchanged instead of
-//!   copying its values into another tool. The model's calls are never rewritten. A hint up
+//! - If the user message contains a Jouleon project as JSON ([`contains_project_json`]) and a
+//!   tool of [`context::PROJECT_TOOLS`] is offered, a hint ([`Language::pasted_project_hint`])
+//!   follows the user message before the first model turn: pass the project unchanged as
+//!   `project` to the offered project tool that fits the question (it lists them with their
+//!   purpose and orders none), instead of copying its values into a tool without `project`.
+//!   The model's calls are never rewritten. A hint up
 //!   front costs no extra model turn, unlike discarding a wrong first call, and the model
 //!   would see the same hint in that second turn.
 //! - After a failed tool call the next turn must again be a tool call (at most [`MAX_REPAIRS`]
@@ -461,14 +467,11 @@ impl Assistant {
     ) -> Result<AssistantAnswer, AssistantError> {
         self.messages
             .push(ChatMessage::text(Role::User, user_text.to_string()));
-        if self.config.require_first_tool_call
-            && self.specs.iter().any(|s| s.name == "evaluate_project")
-            && contains_project_json(user_text)
-        {
-            self.messages.push(ChatMessage::text(
-                Role::User,
-                self.config.language.pasted_project_hint(),
-            ));
+        if self.config.require_first_tool_call && contains_project_json(user_text) {
+            let offered: Vec<&str> = self.specs.iter().map(|s| s.name).collect();
+            if let Some(hint) = self.config.language.pasted_project_hint(&offered) {
+                self.messages.push(ChatMessage::text(Role::User, hint));
+            }
         }
         let mut records = Vec::new();
         let mut require_tool = self.config.require_first_tool_call && !self.specs.is_empty();
@@ -510,7 +513,9 @@ impl Assistant {
                 }
                 let reason = no_tool.arguments["reason"].as_str().unwrap_or_default();
                 // "No tool fits ... we can use the thermal_step_response tool": the model
-                // named a tool it is offered. Ask once more, forced, before accepting it.
+                // named a tool it is offered. Ask once more before accepting the refusal. The
+                // turn is forced, and a forced turn admits NO_TOOL, so the model can still
+                // refuse ("buck_losses only models a buck, not a flyback").
                 if self.config.require_first_tool_call && !named_tool_retried {
                     if let Some(tool) = named_tool(reason, &self.specs) {
                         named_tool_retried = true;

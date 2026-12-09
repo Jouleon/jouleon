@@ -106,40 +106,90 @@ impl Language {
     }
 
     /// Message to the model after it reported that no tool fits ([`crate::NO_TOOL`]) although
-    /// its reason names `tool`, a tool it is offered: call that tool. A 7B model refused with
-    /// "... we can use the thermal_step_response tool to approximate ..." (v2.12.0 eval,
-    /// tj-step).
+    /// its reason names `tool`, a tool it is offered: call that tool if it answers the
+    /// question, otherwise report again that no tool fits. A 7B model refused with "... we can
+    /// use the thermal_step_response tool to approximate ..." (v2.12.0 eval, tj-step); a
+    /// correct refusal can name a tool too ("buck_losses only models a buck, not a flyback"),
+    /// so the hint is a question with an exit, never an order to call the tool.
     pub fn named_tool_hint(self, tool: &str) -> String {
         match self {
             Language::English => format!(
-                "Jouleon: you named the tool {tool}. Call {tool} now with the values from my \
-                 message."
+                "Jouleon: you named the tool {tool}. If {tool} can answer my question, call it \
+                 now with the values from my message; if it cannot, report again that no tool \
+                 fits."
             ),
             Language::German => format!(
-                "Jouleon: Du hast das Tool {tool} genannt. Rufe {tool} jetzt mit den Werten aus \
-                 meiner Nachricht auf."
+                "Jouleon: Du hast das Tool {tool} genannt. Wenn {tool} meine Frage beantworten \
+                 kann, rufe es jetzt mit den Werten aus meiner Nachricht auf; wenn nicht, melde \
+                 erneut, dass kein Tool passt."
             ),
         }
     }
 
     /// Message to the model, right after a user message that contains a Jouleon project as
-    /// JSON: evaluate it with `evaluate_project` and pass it unchanged. A 7B model copied the
-    /// project's values into `buck_losses` instead (v2.12.0 eval, project-eval).
-    pub fn pasted_project_hint(self) -> &'static str {
-        match self {
-            Language::English => {
-                "Jouleon: my message contains a Jouleon project (JSON with format_version and \
-                 study). Evaluate it with evaluate_project and pass the JSON object unchanged \
-                 as project; do not copy its values into another tool."
-            }
-            Language::German => {
-                "Jouleon: Meine Nachricht enthält ein Jouleon-Projekt (JSON mit format_version \
-                 und study). Werte es mit evaluate_project aus und übergib das JSON-Objekt \
-                 unverändert als project; übertrage seine Werte nicht in ein anderes Tool."
-            }
+    /// JSON: pass it unchanged as `project` to the project tool that fits the question.
+    /// `offered` are the names of the tools the model is offered; the hint lists, with their
+    /// purpose, those that take a project ([`PROJECT_TOOL_PURPOSES`], `evaluate_project`
+    /// first), so it never names a tool the model cannot call and never orders one tool
+    /// whatever the user asks (an optimisation goes to `optimize_design`, system prompt
+    /// rule 8). A 7B model copied a pasted project's values into `buck_losses` (v2.12.0
+    /// eval, project-eval). `None` if no offered tool takes a project.
+    pub fn pasted_project_hint(self, offered: &[&str]) -> Option<String> {
+        let tools: Vec<String> = PROJECT_TOOL_PURPOSES
+            .iter()
+            .filter(|(name, _, _)| offered.contains(name))
+            .map(|(name, en, de)| match self {
+                Language::English => format!("{name} {en}"),
+                Language::German => format!("{name} {de}"),
+            })
+            .collect();
+        if tools.is_empty() {
+            return None;
         }
+        let tools = tools.join(", ");
+        Some(match self {
+            Language::English => format!(
+                "Jouleon: my message contains a Jouleon project (JSON with format_version and \
+                 study). Pass the JSON object unchanged as project to the project tool that \
+                 fits my question ({tools}); do not copy its values into a tool without \
+                 project."
+            ),
+            Language::German => format!(
+                "Jouleon: Meine Nachricht enthält ein Jouleon-Projekt (JSON mit format_version \
+                 und study). Übergib das JSON-Objekt unverändert als project an das \
+                 Projekt-Tool, das zu meiner Frage passt ({tools}); übertrage seine Werte nicht \
+                 in ein Tool ohne project."
+            ),
+        })
     }
 }
+
+/// The tools that take a Jouleon project as `project` ([`super::context::PROJECT_TOOLS`]),
+/// in the order [`Language::pasted_project_hint`] lists them, with their purpose in English
+/// and German.
+pub(crate) const PROJECT_TOOL_PURPOSES: [(&str, &str, &str); 5] = [
+    (
+        "evaluate_project",
+        "to evaluate losses and temperatures",
+        "zum Auswerten von Verlusten und Temperaturen",
+    ),
+    ("optimize_design", "to optimise", "zum Optimieren"),
+    (
+        "load_profile_simulate",
+        "for a load profile or drive cycle",
+        "für ein Lastprofil oder einen Fahrzyklus",
+    ),
+    (
+        "magnetics_design",
+        "to design the inductor",
+        "zum Auslegen der Drossel",
+    ),
+    (
+        "validate_project",
+        "to check the project",
+        "zum Prüfen des Projekts",
+    ),
+];
 
 /// English system prompt.
 pub const SYSTEM_PROMPT_EN: &str = "\
@@ -277,15 +327,46 @@ mod tests {
 
     #[test]
     fn named_tool_and_pasted_project_hints() {
+        let all = super::super::context::PROJECT_TOOLS;
+        // Every tool that takes a project has a purpose, and only those.
+        let mut named: Vec<&str> = PROJECT_TOOL_PURPOSES.iter().map(|(n, _, _)| *n).collect();
+        let mut expected = all.to_vec();
+        named.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(named, expected);
         for l in [Language::English, Language::German] {
             let h = l.named_tool_hint("thermal_step_response");
             assert!(h.starts_with("Jouleon: "), "{h}");
             assert_eq!(h.matches("thermal_step_response").count(), 2, "{h}");
-            let p = l.pasted_project_hint();
+            // A question with an exit, not an order: the model may refuse again.
+            let exit = match l {
+                Language::English => "if it cannot, report again that no tool fits",
+                Language::German => "wenn nicht, melde erneut, dass kein Tool passt",
+            };
+            assert!(h.contains(exit), "{h}");
+            let p = l.pasted_project_hint(&all).unwrap();
             assert!(p.starts_with("Jouleon: "), "{p}");
-            for key in ["evaluate_project", "project", "format_version", "study"] {
+            for key in ["project", "format_version", "study"] {
                 assert!(p.contains(key), "{key}: {p}");
             }
+            for name in all {
+                assert!(p.contains(name), "{name}: {p}");
+            }
+            // The hint is about the argument; it orders no tool.
+            assert!(!p.contains("Evaluate it") && !p.contains("Werte es"), "{p}");
+            // Only offered tools are named, evaluate_project first.
+            let p = l
+                .pasted_project_hint(&["buck_losses", "optimize_design", "evaluate_project"])
+                .unwrap();
+            assert!(
+                p.find("evaluate_project").unwrap() < p.find("optimize_design").unwrap(),
+                "{p}"
+            );
+            for name in ["buck_losses", "validate_project", "magnetics_design"] {
+                assert!(!p.contains(name), "{name}: {p}");
+            }
+            assert_eq!(l.pasted_project_hint(&["buck_losses"]), None);
+            assert_eq!(l.pasted_project_hint(&[]), None);
             // Hints carry no numbers (the guard reads user-role messages as a source).
             assert!(!h.chars().chain(p.chars()).any(|c| c.is_ascii_digit()));
         }

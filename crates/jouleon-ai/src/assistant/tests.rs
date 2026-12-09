@@ -1169,6 +1169,45 @@ fn cloud_config_accepts_a_refusal_that_names_a_tool() {
 }
 
 #[test]
+fn negated_tool_mention_is_asked_once_and_a_second_refusal_is_the_answer() {
+    const REASON: &str = "buck_losses only models a buck, not a flyback";
+    let second = "No offered tool models a flyback converter.";
+    for language in [Language::English, Language::German] {
+        let backend = ScriptedBackend::new(vec![
+            ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": REASON })),
+            ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": second })),
+        ]);
+        let log = backend.log();
+        let mut events = Vec::new();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(language));
+        let answer = a
+            .run_turn(
+                "Losses of a 48 V to 12 V flyback at 100 kHz?",
+                &mut collect(&mut events),
+            )
+            .unwrap();
+        // Asked again once; the second turn is forced, so its grammar still admits no_tool.
+        assert_eq!(forced(&log), [true, true]);
+        assert_eq!(answer.text, language.no_tool_answer(second));
+        assert!(answer.tool_calls.is_empty());
+        assert_eq!(answer.steps, 2);
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, AssistantEvent::Retry { reason }
+                    if reason.contains("buck_losses")))
+                .count(),
+            1
+        );
+        // The re-ask offered the exit, not an order to call buck_losses.
+        let log = log.lock().unwrap();
+        let hint = &log[1].messages.last().unwrap().content;
+        assert_eq!(*hint, language.named_tool_hint("buck_losses"));
+        assert!(!hint.contains("Call buck_losses now"), "{hint}");
+    }
+}
+
+#[test]
 fn named_tool_finds_the_earliest_whole_token() {
     let specs = ToolSet::Compact.specs();
     let find = |r: &str| named_tool(r, &specs);
@@ -1209,7 +1248,47 @@ fn pasted_project_gets_the_evaluate_project_hint_and_the_example_call_evaluates(
         assert_eq!(msgs.len(), 3);
         assert_eq!(msgs[1].content, prompt);
         assert_eq!(msgs[2].role, Role::User);
-        assert_eq!(msgs[2].content, language.pasted_project_hint());
+        assert_eq!(
+            msgs[2].content,
+            language.pasted_project_hint(COMPACT_TOOLS).unwrap()
+        );
+    }
+}
+
+#[test]
+fn pasted_project_with_an_optimise_question_goes_to_optimize_design() {
+    let prompts = crate::assistant::eval::builtin_prompts_v2().unwrap();
+    let p = prompts.iter().find(|p| p.id == "optimise-f-sw").unwrap();
+    let project = p.project.clone().unwrap();
+    let mut args = p.example_calls[0].arguments.clone();
+    args["project"] = project.clone();
+    assert_eq!(p.example_calls[0].name, "optimize_design");
+    let direct = tools::call("optimize_design", &args).unwrap();
+    // The project is pasted into the message, no project is open.
+    let text = format!("{}\n\n{project}", p.prompt);
+    for language in [Language::English, Language::German] {
+        let backend = ScriptedBackend::new(vec![
+            ScriptedTurn::call("optimize_design", args.clone()),
+            ScriptedTurn::text("optimize_design proposes a switching frequency."),
+        ]);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(language));
+        let answer = a.run_turn(&text, &mut |_| true).unwrap();
+        assert_eq!(forced(&log), [true, false]);
+        assert_eq!(answer.tool_calls.len(), 1);
+        assert_eq!(answer.tool_calls[0].name, "optimize_design");
+        assert_eq!(answer.tool_calls[0].result, Ok(direct.clone()));
+        // The hint before the first turn is about the argument: it names optimize_design
+        // with its purpose next to evaluate_project and does not order an evaluation.
+        let log = log.lock().unwrap();
+        let hint = &log[0].messages.last().unwrap().content;
+        assert_eq!(*hint, language.pasted_project_hint(COMPACT_TOOLS).unwrap());
+        let optimise = match language {
+            Language::English => "optimize_design to optimise",
+            Language::German => "optimize_design zum Optimieren",
+        };
+        assert!(hint.contains(optimise), "{hint}");
+        assert!(hint.contains("evaluate_project"), "{hint}");
     }
 }
 
@@ -1246,7 +1325,7 @@ fn messages_without_a_project_and_cloud_config_get_no_project_hint() {
     assert!(a
         .messages()
         .iter()
-        .all(|m| m.content != Language::German.pasted_project_hint()));
+        .all(|m| !m.content.contains("format_version und study")));
 }
 
 #[test]
