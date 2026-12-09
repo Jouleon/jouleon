@@ -1015,3 +1015,268 @@ fn model_sees_engineering_units_and_the_guard_traces_them() {
         answer.text
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Refusal that names a tool, pasted project JSON (#173, second fix round of the 7B eval)
+// ---------------------------------------------------------------------------------------------
+
+/// The example call of a built-in eval prompt, as a scripted turn.
+fn example_call(id: &str) -> (String, Value) {
+    let prompts = crate::assistant::eval::builtin_prompts().unwrap();
+    let p = prompts.iter().find(|p| p.id == id).unwrap();
+    let c = &p.example_calls[0];
+    (c.name.clone(), c.arguments.clone())
+}
+
+/// The prompt text of a built-in eval prompt.
+fn builtin_prompt(id: &str) -> String {
+    let prompts = crate::assistant::eval::builtin_prompts().unwrap();
+    prompts.iter().find(|p| p.id == id).unwrap().prompt.clone()
+}
+
+/// The reason of the 7B refusal in the v2.12.0 eval (tj-step, seed 1246713165).
+const TJ_STEP_REFUSAL: &str = "No specific tool is designed to simulate the temperature \
+    response of a component with a given Foster network over time steps. However, we can use \
+    the thermal_step_response tool to approximate this scenario.";
+
+#[test]
+fn refusal_that_names_an_offered_tool_is_asked_again_once() {
+    let (name, args) = example_call("tj-step");
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": TJ_STEP_REFUSAL })),
+        ScriptedTurn::call(&name, args.clone()),
+        ScriptedTurn::text("thermal_step_response gives the curve."),
+    ]);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+        .unwrap();
+    assert_eq!(forced(&log), [true, true, false]);
+    assert_eq!(answer.text, "thermal_step_response gives the curve.");
+    assert_eq!(answer.tool_calls.len(), 1);
+    assert_eq!(answer.tool_calls[0].name, "thermal_step_response");
+    // The real tool ran with the example arguments.
+    assert_eq!(
+        answer.tool_calls[0].result,
+        Ok(tools::call("thermal_step_response", &args).unwrap())
+    );
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, AssistantEvent::Retry { reason }
+        if reason.contains("thermal_step_response"))));
+    // The forced turn saw the hint right after the user message; the refusal is gone.
+    let log = log.lock().unwrap();
+    let msgs = &log[1].messages;
+    assert_eq!(
+        msgs.last().unwrap().content,
+        Language::English.named_tool_hint("thermal_step_response")
+    );
+    assert_eq!(msgs[msgs.len() - 2].content, builtin_prompt("tj-step"));
+    assert!(a
+        .messages()
+        .iter()
+        .all(|m| !m.content.contains("No Jouleon tool fits")));
+}
+
+#[test]
+fn second_refusal_stays_a_refusal_and_the_budget_is_per_message() {
+    let refusal = || {
+        ScriptedTurn::call(
+            crate::NO_TOOL,
+            json!({ "reason": "Kein Tool; evtl. THERMAL_IMPEDANCE." }),
+        )
+    };
+    let backend = ScriptedBackend::new(vec![
+        refusal(),
+        refusal(),
+        // Next user message: asked again once more.
+        refusal(),
+        refusal(),
+    ]);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::German));
+    for i in 1..=2 {
+        let answer = a
+            .run_turn("Zth eines Kühlkörpers?", &mut collect(&mut events))
+            .unwrap();
+        assert!(
+            answer.text.starts_with("Dafür passt kein Jouleon-Werkzeug"),
+            "{answer:?}"
+        );
+        assert!(answer.tool_calls.is_empty());
+        assert_eq!(forced(&log).len(), 2 * i);
+    }
+    assert_eq!(forced(&log), [true, true, true, true]);
+    let hints = a
+        .messages()
+        .iter()
+        .filter(|m| m.content == Language::German.named_tool_hint("thermal_impedance"))
+        .count();
+    assert_eq!(hints, 2);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, AssistantEvent::Retry { .. }))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn refusal_that_names_no_offered_tool_stays_a_refusal() {
+    for reason in [
+        "weather question",
+        "",
+        // Not whole tokens of a tool name.
+        "a thermal step response tool would be needed",
+        "thermal_step_responses are not supported",
+        "use my_thermal_impedance",
+        // A tool of the full set only, not offered to a local model.
+        "rainflow counting is needed",
+        // The pseudo tool itself.
+        "no_suitable_tool",
+    ] {
+        let backend = ScriptedBackend::new(vec![ScriptedTurn::call(
+            crate::NO_TOOL,
+            json!({ "reason": reason }),
+        )]);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+        let answer = a.run_turn("Something else?", &mut |_| true).unwrap();
+        assert!(answer.text.starts_with("No Jouleon tool fits"), "{reason}");
+        assert_eq!(forced(&log), [true], "{reason}");
+    }
+    assert!(!ToolSet::Compact.contains("rainflow"));
+}
+
+#[test]
+fn cloud_config_accepts_a_refusal_that_names_a_tool() {
+    let backend = ScriptedBackend::new(vec![ScriptedTurn::call(
+        crate::NO_TOOL,
+        json!({ "reason": TJ_STEP_REFUSAL }),
+    )])
+    .with_local(false);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::cloud(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut |_| true)
+        .unwrap();
+    assert!(answer.text.starts_with("No Jouleon tool fits"));
+    assert_eq!(forced(&log), [false]);
+}
+
+#[test]
+fn named_tool_finds_the_earliest_whole_token() {
+    let specs = ToolSet::Compact.specs();
+    let find = |r: &str| named_tool(r, &specs);
+    assert_eq!(
+        find(TJ_STEP_REFUSAL).as_deref(),
+        Some("thermal_step_response")
+    );
+    assert_eq!(
+        find("Either `thermal_impedance` or thermal_step_response.").as_deref(),
+        Some("thermal_impedance")
+    );
+    assert_eq!(find("(Buck_Losses)").as_deref(), Some("buck_losses"));
+    assert_eq!(find("buck-losses"), None);
+    assert_eq!(find("half_bridge_losses_v2"), None);
+    assert_eq!(find(""), None);
+}
+
+#[test]
+fn pasted_project_gets_the_evaluate_project_hint_and_the_example_call_evaluates() {
+    let prompt = builtin_prompt("project-eval");
+    let (name, args) = example_call("project-eval");
+    assert_eq!(name, "evaluate_project");
+    // The format-5 project of the prompt still evaluates with the current format.
+    let direct = tools::call("evaluate_project", &args).unwrap();
+    for language in [Language::German, Language::English] {
+        let backend = ScriptedBackend::new(vec![
+            ScriptedTurn::call(&name, args.clone()),
+            ScriptedTurn::text("evaluate_project gives the losses."),
+        ]);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(language));
+        let answer = a.run_turn(&prompt, &mut |_| true).unwrap();
+        assert_eq!(forced(&log), [true, false]);
+        assert_eq!(answer.tool_calls[0].result, Ok(direct.clone()));
+        // The first model turn saw the user message, then the hint.
+        let log = log.lock().unwrap();
+        let msgs = &log[0].messages;
+        assert_eq!(msgs.len(), 3);
+        assert_eq!(msgs[1].content, prompt);
+        assert_eq!(msgs[2].role, Role::User);
+        assert_eq!(msgs[2].content, language.pasted_project_hint());
+    }
+}
+
+#[test]
+fn messages_without_a_project_and_cloud_config_get_no_project_hint() {
+    let cases = [
+        builtin_prompt("buck-losses"),
+        "Is {\"a\": 1} a project?".to_string(),
+        // A schematic file has format_version but no study.
+        "Check {\"format_version\": 1, \"components\": []}".to_string(),
+        // Not valid JSON.
+        "{\"format_version\": 5, \"study\": {".to_string(),
+        "Was bedeutet format_version und study?".to_string(),
+    ];
+    for text in &cases {
+        let backend = ScriptedBackend::new(vec![
+            ScriptedTurn::call("buck_losses", buck_args()),
+            ScriptedTurn::text("Done."),
+        ]);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+        a.run_turn(text, &mut |_| true).unwrap();
+        let log = log.lock().unwrap();
+        assert_eq!(log[0].messages.last().unwrap().content, *text, "{text}");
+    }
+    // Cloud models see the project message unchanged.
+    let prompt = builtin_prompt("project-eval");
+    let backend = ScriptedBackend::new(vec![ScriptedTurn::text("Done.")]).with_local(false);
+    let log = backend.log();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::cloud(Language::German));
+    a.run_turn(&prompt, &mut |_| true).unwrap();
+    let log = log.lock().unwrap();
+    assert_eq!(log[0].messages.last().unwrap().content, prompt);
+    assert!(a
+        .messages()
+        .iter()
+        .all(|m| m.content != Language::German.pasted_project_hint()));
+}
+
+#[test]
+fn project_json_detection() {
+    let project = open_project().to_string();
+    assert!(contains_project_json(&project));
+    assert!(contains_project_json(&format!(
+        "Werte {{das}} aus: {project} bitte"
+    )));
+    // Nested in a wrapper, and after another JSON object.
+    assert!(contains_project_json(&format!(
+        "{{\"project\": {project}}}"
+    )));
+    assert!(contains_project_json(&format!(
+        "{{\"x\": 1}} and {project}"
+    )));
+    // Not a project.
+    for text in [
+        "",
+        "no braces",
+        "{",
+        "}{",
+        "{\"format_version\": \"5\", \"study\": {}}",
+        "{\"format_version\": 5, \"study\": \"buck\"}",
+        "{\"format_version\": -1, \"study\": {}}",
+        "{\"study\": {}}",
+    ] {
+        assert!(!contains_project_json(text), "{text}");
+    }
+    // Many unbalanced braces before the project: the scan gives up, no panic.
+    let noisy = format!("{}{project}", "{ ".repeat(100));
+    assert!(!contains_project_json(&noisy));
+}

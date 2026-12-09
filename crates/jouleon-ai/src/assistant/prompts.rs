@@ -104,6 +104,41 @@ impl Language {
             ),
         }
     }
+
+    /// Message to the model after it reported that no tool fits ([`crate::NO_TOOL`]) although
+    /// its reason names `tool`, a tool it is offered: call that tool. A 7B model refused with
+    /// "... we can use the thermal_step_response tool to approximate ..." (v2.12.0 eval,
+    /// tj-step).
+    pub fn named_tool_hint(self, tool: &str) -> String {
+        match self {
+            Language::English => format!(
+                "Jouleon: you named the tool {tool}. Call {tool} now with the values from my \
+                 message."
+            ),
+            Language::German => format!(
+                "Jouleon: Du hast das Tool {tool} genannt. Rufe {tool} jetzt mit den Werten aus \
+                 meiner Nachricht auf."
+            ),
+        }
+    }
+
+    /// Message to the model, right after a user message that contains a Jouleon project as
+    /// JSON: evaluate it with `evaluate_project` and pass it unchanged. A 7B model copied the
+    /// project's values into `buck_losses` instead (v2.12.0 eval, project-eval).
+    pub fn pasted_project_hint(self) -> &'static str {
+        match self {
+            Language::English => {
+                "Jouleon: my message contains a Jouleon project (JSON with format_version and \
+                 study). Evaluate it with evaluate_project and pass the JSON object unchanged \
+                 as project; do not copy its values into another tool."
+            }
+            Language::German => {
+                "Jouleon: Meine Nachricht enthält ein Jouleon-Projekt (JSON mit format_version \
+                 und study). Werte es mit evaluate_project aus und übergib das JSON-Objekt \
+                 unverändert als project; übertrage seine Werte nicht in ein anderes Tool."
+            }
+        }
+    }
 }
 
 /// English system prompt.
@@ -237,6 +272,22 @@ mod tests {
             let h = l.fetch_component_hint("example-si-100v");
             assert!(h.contains("get_component"), "{h}");
             assert!(h.contains("\"example-si-100v\""), "{h}");
+        }
+    }
+
+    #[test]
+    fn named_tool_and_pasted_project_hints() {
+        for l in [Language::English, Language::German] {
+            let h = l.named_tool_hint("thermal_step_response");
+            assert!(h.starts_with("Jouleon: "), "{h}");
+            assert_eq!(h.matches("thermal_step_response").count(), 2, "{h}");
+            let p = l.pasted_project_hint();
+            assert!(p.starts_with("Jouleon: "), "{p}");
+            for key in ["evaluate_project", "project", "format_version", "study"] {
+                assert!(p.contains(key), "{key}: {p}");
+            }
+            // Hints carry no numbers (the guard reads user-role messages as a source).
+            assert!(!h.chars().chain(p.chars()).any(|c| c.is_ascii_digit()));
         }
     }
 }

@@ -18,6 +18,19 @@
 //!   message must be a tool call ([`GenerateOptions::require_tool_call`]). If the model reports
 //!   that no tool fits ([`crate::NO_TOOL`]), the loop answers with a short hint
 //!   ([`Language::no_tool_answer`]) instead of letting the model answer from memory.
+//! - If that "no tool fits" reply names, as a whole word (any case), a tool the model is
+//!   offered ([`named_tool`]), the reply is discarded once per user message
+//!   ([`AssistantEvent::Retry`]), a hint ([`Language::named_tool_hint`]) is added and the next
+//!   turn must call a tool. A second refusal is answered as above. This one-shot re-ask has
+//!   its own budget, separate from [`MAX_FOLLOW_UPS`]: it needs a turn before any tool record
+//!   of the message, the `list_components` follow-up one after, so together they add at most
+//!   two turns per message.
+//! - If the user message contains a Jouleon project as JSON ([`contains_project_json`]) and
+//!   `evaluate_project` is offered, a hint ([`Language::pasted_project_hint`]) follows the user
+//!   message before the first model turn, so the model passes the project unchanged instead of
+//!   copying its values into another tool. The model's calls are never rewritten. A hint up
+//!   front costs no extra model turn, unlike discarding a wrong first call, and the model
+//!   would see the same hint in that second turn.
 //! - After a failed tool call the next turn must again be a tool call (at most [`MAX_REPAIRS`]
 //!   times per message), so the model repairs its arguments with the hint of
 //!   [`tool_error_hint`] instead of answering with the error. If it reports no suitable tool in
@@ -238,8 +251,9 @@ pub enum AssistantEvent {
         unverified_numbers: Vec<UnverifiedNumber>,
     },
     /// The text streamed for the last model turn is discarded (it presented a tool result
-    /// without a tool call, or answered from `list_components` without fetching the component
-    /// the user named); the model is asked again. The UI should remove that text.
+    /// without a tool call, answered from `list_components` without fetching the component
+    /// the user named, or reported that no tool fits while naming one); the model is asked
+    /// again. The UI should remove that text.
     Retry {
         /// Why the text was discarded, for logs.
         reason: String,
@@ -447,9 +461,19 @@ impl Assistant {
     ) -> Result<AssistantAnswer, AssistantError> {
         self.messages
             .push(ChatMessage::text(Role::User, user_text.to_string()));
+        if self.config.require_first_tool_call
+            && self.specs.iter().any(|s| s.name == "evaluate_project")
+            && contains_project_json(user_text)
+        {
+            self.messages.push(ChatMessage::text(
+                Role::User,
+                self.config.language.pasted_project_hint(),
+            ));
+        }
         let mut records = Vec::new();
         let mut require_tool = self.config.require_first_tool_call && !self.specs.is_empty();
         let mut retried = false;
+        let mut named_tool_retried = false;
         let mut repairs = 0;
         let mut follow_ups = 0;
         for step in 1..=self.config.max_steps.max(1) {
@@ -485,6 +509,24 @@ impl Assistant {
                     continue;
                 }
                 let reason = no_tool.arguments["reason"].as_str().unwrap_or_default();
+                // "No tool fits ... we can use the thermal_step_response tool": the model
+                // named a tool it is offered. Ask once more, forced, before accepting it.
+                if self.config.require_first_tool_call && !named_tool_retried {
+                    if let Some(tool) = named_tool(reason, &self.specs) {
+                        named_tool_retried = true;
+                        if !observer(AssistantEvent::Retry {
+                            reason: format!("no-tool reply that names the tool {tool}"),
+                        }) {
+                            return Err(AssistantError::Cancelled);
+                        }
+                        self.messages.push(ChatMessage::text(
+                            Role::User,
+                            self.config.language.named_tool_hint(&tool),
+                        ));
+                        require_tool = true;
+                        continue;
+                    }
+                }
                 let text = self.config.language.no_tool_answer(reason);
                 self.messages
                     .push(ChatMessage::text(Role::Assistant, text.clone()));
@@ -700,11 +742,79 @@ fn collect_ids(v: &Value, out: &mut Vec<String>) {
 
 /// True if `token` occurs in `text` with no letter, digit, `-` or `_` directly before or after.
 fn contains_token(text: &str, token: &str) -> bool {
+    token_position(text, token).is_some()
+}
+
+/// Byte position of the first occurrence of `token` in `text` with no letter, digit, `-` or `_`
+/// directly before or after; `None` if there is none.
+fn token_position(text: &str, token: &str) -> Option<usize> {
     let joined = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
-    text.match_indices(token).any(|(at, _)| {
+    text.match_indices(token).map(|(at, _)| at).find(|&at| {
         !text[..at].chars().next_back().is_some_and(joined)
             && !text[at + token.len()..].chars().next().is_some_and(joined)
     })
+}
+
+/// The tool of `specs` whose name occurs earliest in `reason` as a whole token (any case; see
+/// [`contains_token`]: `thermal_step_responses` or `thermal step response` do not name
+/// `thermal_step_response`), as the spec spells it; `None` if `reason` names none. The
+/// [`NO_TOOL`] pseudo tool never counts. Used on the reason of a "no tool fits" reply: a model
+/// that names a fitting tool there is asked once to call it (see the [module docs](self)).
+pub fn named_tool(reason: &str, specs: &[ToolSpec]) -> Option<String> {
+    let reason = reason.to_lowercase();
+    specs
+        .iter()
+        .filter(|s| s.name != NO_TOOL && !s.name.is_empty())
+        .filter_map(|s| token_position(&reason, &s.name.to_lowercase()).map(|at| (at, s.name)))
+        .min_by_key(|(at, _)| *at)
+        .map(|(_, name)| name.to_string())
+}
+
+/// At most this many `{` positions of one user message are tried by [`contains_project_json`]
+/// (bounds the work on text with many unbalanced braces).
+const MAX_JSON_STARTS: usize = 64;
+
+/// True if `text` contains a JSON object that looks like a Jouleon project: a JSON value
+/// starting at a `{` of `text` parses, and it or an object nested in it has an unsigned integer
+/// `format_version` and an object `study`, the two keys every project version requires
+/// (`jouleon_io` reads `format_version` first, `Project::study` has no default). Schematic
+/// files (`format_version`, no `study`) and other JSON do not count. Deliberately no full
+/// validation: a project with an error should still go to `evaluate_project`, whose error
+/// names the problem.
+pub fn contains_project_json(text: &str) -> bool {
+    let mut from = 0;
+    for _ in 0..MAX_JSON_STARTS {
+        let Some(offset) = text[from..].find('{') else {
+            return false;
+        };
+        let at = from + offset;
+        let mut values = serde_json::Deserializer::from_str(&text[at..]).into_iter::<Value>();
+        match values.next() {
+            Some(Ok(v)) => {
+                if has_project_object(&v) {
+                    return true;
+                }
+                // Skip the parsed object; objects nested in it were checked.
+                from = at + values.byte_offset().max(1);
+            }
+            _ => from = at + 1,
+        }
+    }
+    false
+}
+
+/// True if `v` or a value nested in it is an object with an unsigned integer `format_version`
+/// and an object `study`.
+fn has_project_object(v: &Value) -> bool {
+    match v {
+        Value::Object(o) => {
+            (o.get("format_version").is_some_and(Value::is_u64)
+                && o.get("study").is_some_and(Value::is_object))
+                || o.values().any(has_project_object)
+        }
+        Value::Array(a) => a.iter().any(has_project_object),
+        _ => false,
+    }
 }
 
 /// A hint for the model after the tool error `error` of `spec`, or `None` if there is nothing
