@@ -166,6 +166,10 @@ fn bad_arguments_invented_numbers_and_failures_are_detected() {
         // 1: invented key and missing f_sw (the tool fails), answer with a made-up number.
         ScriptedTurn::call("buck_losses", args),
         ScriptedTurn::text("About 7.5 W."),
+        // That answer follows an unrepaired tool error: discarded once and re-asked; the
+        // model reports that no tool fits and gives the same answer, which stands.
+        ScriptedTurn::call(jouleon_ai::NO_TOOL, json!({ "reason": "cannot fix" })),
+        ScriptedTurn::text("About 7.5 W."),
         // 2: no answer at all (backend gives up).
         ScriptedTurn::Error(jouleon_ai::LlmError::Backend("model crashed".into())),
     ];

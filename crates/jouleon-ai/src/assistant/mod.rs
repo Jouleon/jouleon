@@ -26,9 +26,8 @@
 //!   fits), because a correct refusal can name a tool too ("buck_losses only models a buck,
 //!   not a flyback"); the forced grammar of a local backend still admits `no_tool`, so the
 //!   exit stays reachable. A second refusal is answered as above. This one-shot re-ask has
-//!   its own budget, separate from [`MAX_FOLLOW_UPS`]: it needs a turn before any tool record
-//!   of the message, the `list_components` follow-up one after, so together they add at most
-//!   two turns per message.
+//!   its own budget (see the budget below): it needs a turn before any tool record of the
+//!   message.
 //! - If the user message contains a Jouleon project as JSON ([`contains_project_json`]) and a
 //!   tool of [`context::PROJECT_TOOLS`] is offered, a hint ([`Language::pasted_project_hint`])
 //!   follows the user message before the first model turn: pass the project unchanged as
@@ -41,6 +40,16 @@
 //!   times per message), so the model repairs its arguments with the hint of
 //!   [`tool_error_hint`] instead of answering with the error. If it reports no suitable tool in
 //!   such a turn, it is asked again without the constraint and answers from what it has.
+//! - If the model is about to answer (a turn without tool calls) while a call of this message
+//!   to an offered tool failed and no later call of the same tool succeeded
+//!   ([`unrepaired_failure`]), the answer is discarded once per user message
+//!   ([`AssistantEvent::Retry`]), a hint ([`Language::failed_call_hint`]: the tool, its error,
+//!   correct the arguments with the values of the message and call it again, or say that it
+//!   cannot answer) is added and the next turn must be a tool call or [`crate::NO_TOOL`]. A 7B
+//!   model left out the Foster network the question gave, got "give exactly one of `cauer` or
+//!   `foster`", reported in the forced repair turn that no tool fits and then answered in
+//!   prose without numbers (v2.12.0 eval, tj-step). [`crate::NO_TOOL`] in the forced turn
+//!   lets it answer from what it has, as in a repair turn; that answer is not asked again.
 //! - An answer that presents a tool result although no tool was called for this message
 //!   ([`looks_like_invented_tool_result`]) is discarded ([`AssistantEvent::Retry`]); the model
 //!   is asked once more with a hint, then the turn fails with
@@ -53,6 +62,15 @@
 //!   the model fetches the record with `get_component` instead of answering from the list. A
 //!   model that lists first and then calls another tool with the id is not interrupted.
 //!   Reporting no suitable tool in the forced turn lets it answer from what it has.
+//! - **Budget of the re-asks:** each re-ask above (invented tool result, named tool,
+//!   `list_components` follow-up, failed call) fires at most once per user message and
+//!   discards exactly one model turn, so together they add at most four model turns per
+//!   message. The last three need [`AssistantConfig::require_first_tool_call`]; with it a
+//!   backend that enforces [`GenerateOptions::require_tool_call`] never returns text in the
+//!   forced first turn, so the invented-result re-ask cannot fire and a local model gets at
+//!   most three extra turns per message. Repair turns ([`MAX_REPAIRS`]) replace an answer
+//!   instead of discarding one. Every turn, discarded or not, counts against
+//!   [`AssistantConfig::max_steps`], which bounds the total.
 //! - With [`AssistantConfig::engineering_units`] the model sees tool results with SI prefixes
 //!   ([`units::engineering`]); events and records keep the raw values.
 //!
@@ -98,6 +116,12 @@ pub const MAX_REPAIRS: usize = 2;
 /// user message are forced when the model answers after `list_components` named a component of
 /// the user's message that was not fetched or used (see the [module docs](self)).
 pub const MAX_FOLLOW_UPS: usize = 1;
+
+/// With [`AssistantConfig::require_first_tool_call`], at most this many answers per user
+/// message are discarded because a failed tool call was not repaired (see the
+/// [module docs](self)): the model is asked to correct the call or to say that the tool cannot
+/// answer.
+pub const MAX_FAILED_CALL_REASKS: usize = 1;
 
 /// Default [`AssistantConfig::max_steps`]: model turns per user message.
 pub const DEFAULT_MAX_STEPS: usize = 8;
@@ -258,8 +282,8 @@ pub enum AssistantEvent {
     },
     /// The text streamed for the last model turn is discarded (it presented a tool result
     /// without a tool call, answered from `list_components` without fetching the component
-    /// the user named, or reported that no tool fits while naming one); the model is asked
-    /// again. The UI should remove that text.
+    /// the user named, reported that no tool fits while naming one, or answered while a failed
+    /// tool call was not repaired); the model is asked again. The UI should remove that text.
     Retry {
         /// Why the text was discarded, for logs.
         reason: String,
@@ -479,6 +503,7 @@ impl Assistant {
         let mut named_tool_retried = false;
         let mut repairs = 0;
         let mut follow_ups = 0;
+        let mut failed_call_reasks = 0;
         for step in 1..=self.config.max_steps.max(1) {
             if self.cancel.is_cancelled() {
                 return Err(AssistantError::Cancelled);
@@ -583,6 +608,29 @@ impl Assistant {
                     self.messages.push(ChatMessage::text(
                         Role::User,
                         self.config.language.fetch_component_hint(&id),
+                    ));
+                    require_tool = true;
+                    continue;
+                }
+            }
+            // The model is about to answer although a call failed and was not repaired (it
+            // may have reported "no tool" in the repair turn): discard the answer and ask it
+            // to correct the call, at most MAX_FAILED_CALL_REASKS times. The forced turn still
+            // admits NO_TOOL, which lets it answer from what it has.
+            if turn.tool_calls.is_empty()
+                && failed_call_reasks < MAX_FAILED_CALL_REASKS
+                && self.config.require_first_tool_call
+            {
+                if let Some((tool, error)) = unrepaired_failure(&records, &self.specs) {
+                    failed_call_reasks += 1;
+                    if !observer(AssistantEvent::Retry {
+                        reason: format!("answer after the failed call of {tool}"),
+                    }) {
+                        return Err(AssistantError::Cancelled);
+                    }
+                    self.messages.push(ChatMessage::text(
+                        Role::User,
+                        self.config.language.failed_call_hint(&tool, &error),
                     ));
                     require_tool = true;
                     continue;
@@ -703,6 +751,24 @@ impl Assistant {
         sources.extend(project.as_deref());
         guard::check(answer, &sources, &of(Role::User))
     }
+}
+
+/// The name and error of the last failed call in `records` to a tool of `specs` that no later
+/// call of the same tool in `records` repaired (succeeded); `None` if every failed call was
+/// repaired or went to a tool that is not offered (calling it again would fail the same way).
+/// Calls of other tools in between do not count as a repair.
+pub fn unrepaired_failure(
+    records: &[ToolCallRecord],
+    specs: &[ToolSpec],
+) -> Option<(String, String)> {
+    records.iter().enumerate().rev().find_map(|(i, r)| {
+        let error = r.result.as_ref().err()?;
+        let offered = specs.iter().any(|s| s.name == r.name && s.name != NO_TOOL);
+        let repaired = records[i + 1..]
+            .iter()
+            .any(|later| later.name == r.name && later.result.is_ok());
+        (offered && !repaired).then(|| (r.name.clone(), error.clone()))
+    })
 }
 
 /// The first component id of a successful `list_components` result in `records` that occurs in
@@ -829,6 +895,9 @@ fn has_project_object(v: &Value) -> bool {
 /// - `<path>: missing number|object|string: <key>`: what `<path>.<key>` is (its description
 ///   from the input schema, with the unit) and how to add it;
 /// - `give [either] <a> or <b>, not both`: pass only one of the two;
+/// - `give exactly one of <a> or <b>` (keys optionally in backticks): name both keys and pass
+///   the one the user's message gives values for (a 7B model left out the Foster network the
+///   question gave, v2.12.0 eval, tj-step);
 /// - `unknown component: <id>`: take a library id from `list_components`, or pass a Jouleon
 ///   project from the user's message to `evaluate_project` (a 7B model copied the part ids of
 ///   a pasted project into `buck_losses`, v2.12.0 eval, project-eval).
@@ -891,6 +960,23 @@ pub fn tool_error_hint(spec: &ToolSpec, error: &str) -> Option<String> {
             "{name} is required here{what}. Call {tool} again with all arguments and add \
              \"{key}\": <value> to {target}; take the value from the user's message (SI units) \
              or ask the user for it.",
+            tool = spec.name
+        ));
+    }
+    if let Some(at) = error.find("give exactly one of ") {
+        let list = error[at + "give exactly one of ".len()..].trim_end_matches(['.', ' ']);
+        let key = |k: &str| {
+            let k = k.trim().trim_matches('`');
+            (!k.is_empty()
+                && k.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+            .then(|| k.to_string())
+        };
+        let (a, b) = list.split_once(" or ")?;
+        let (a, b) = (key(a)?, key(b)?);
+        return Some(format!(
+            "Pass exactly one of {a} and {b}: give the one the user's message gives values for, \
+             with all its values, and call {tool} again.",
             tool = spec.name
         ));
     }

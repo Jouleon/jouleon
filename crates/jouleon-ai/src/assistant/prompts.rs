@@ -126,6 +126,34 @@ impl Language {
         }
     }
 
+    /// Message to the model when it was about to answer although its call of `tool` failed
+    /// with `error` and no later call of `tool` succeeded: correct the arguments with the
+    /// values of the user's message and call `tool` again, or say that it cannot answer. A 7B
+    /// model left out the Foster network the question gave and answered in prose after the
+    /// error (v2.12.0 eval, tj-step). `error` is the tool's own message, quoted (at most
+    /// 300 characters, a trailing full stop removed); its numbers come
+    /// from a tool message of the conversation, so the guard gains no new source.
+    pub fn failed_call_hint(self, tool: &str, error: &str) -> String {
+        let error = error.trim().trim_end_matches('.');
+        let error: String = if error.chars().count() > MAX_QUOTED_ERROR_CHARS {
+            let cut: String = error.chars().take(MAX_QUOTED_ERROR_CHARS).collect();
+            format!("{cut} ...")
+        } else {
+            error.to_string()
+        };
+        match self {
+            Language::English => format!(
+                "Jouleon: {tool} failed: {error}. Correct the arguments with the values from my \
+                 message and call {tool} again; if it cannot answer my question, say so."
+            ),
+            Language::German => format!(
+                "Jouleon: {tool} ist fehlgeschlagen: {error}. Korrigiere die Argumente mit den \
+                 Werten aus meiner Nachricht und rufe {tool} erneut auf; wenn es meine Frage \
+                 nicht beantworten kann, sage das."
+            ),
+        }
+    }
+
     /// Message to the model, right after a user message that contains a Jouleon project as
     /// JSON: pass it unchanged as `project` to the project tool that fits the question.
     /// `offered` are the names of the tools the model is offered; the hint lists, with their
@@ -163,6 +191,9 @@ impl Language {
         })
     }
 }
+
+/// Longest tool error, in characters, that [`Language::failed_call_hint`] quotes.
+pub(crate) const MAX_QUOTED_ERROR_CHARS: usize = 300;
 
 /// The tools that take a Jouleon project as `project` ([`super::context::PROJECT_TOOLS`]),
 /// in the order [`Language::pasted_project_hint`] lists them, with their purpose in English
@@ -323,6 +354,30 @@ mod tests {
             assert!(h.contains("get_component"), "{h}");
             assert!(h.contains("\"example-si-100v\""), "{h}");
         }
+    }
+
+    #[test]
+    fn failed_call_hint_quotes_the_error_and_offers_an_exit() {
+        let error = "give exactly one of `cauer` or `foster`";
+        let en = Language::English.failed_call_hint("thermal_step_response", error);
+        assert_eq!(
+            en,
+            "Jouleon: thermal_step_response failed: give exactly one of `cauer` or `foster`. \
+             Correct the arguments with the values from my message and call \
+             thermal_step_response again; if it cannot answer my question, say so."
+        );
+        let de = Language::German.failed_call_hint("thermal_step_response", "v_in must be > 0.");
+        assert_eq!(
+            de,
+            "Jouleon: thermal_step_response ist fehlgeschlagen: v_in must be > 0. Korrigiere \
+             die Argumente mit den Werten aus meiner Nachricht und rufe thermal_step_response \
+             erneut auf; wenn es meine Frage nicht beantworten kann, sage das."
+        );
+        // A long error is cut, so one hint cannot fill a small context window.
+        let long = "x".repeat(1000);
+        let h = Language::English.failed_call_hint("buck_losses", &long);
+        assert!(h.contains(&format!("{} ...", "x".repeat(MAX_QUOTED_ERROR_CHARS))));
+        assert!(!h.contains(&"x".repeat(MAX_QUOTED_ERROR_CHARS + 1)));
     }
 
     #[test]

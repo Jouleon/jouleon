@@ -3227,8 +3227,9 @@ pub enum AssistantEventKind {
     /// The text streamed for the last model turn is discarded and the model is asked again:
     /// `text` = reason, for logs. Causes: the model presented a tool result without calling a
     /// tool, answered from `list_components` without fetching the component the user named,
-    /// or reported that no tool fits while naming an offered tool (local models only for the
-    /// last two). The UI removes the streamed text.
+    /// reported that no tool fits while naming an offered tool, or answered while a failed
+    /// tool call of the message was not repaired (local models only for the last three). The
+    /// UI removes the streamed text.
     Retry,
 }
 

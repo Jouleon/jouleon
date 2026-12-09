@@ -256,6 +256,9 @@ fn tools_outside_the_set_and_tool_errors_go_back_to_the_model() {
             ("transient_simulate", json!({})),
             ("buck_losses", json!({ "v_in": 48 })),
         ]),
+        // Answer after the unrepaired buck_losses error: asked once more (failed-call re-ask).
+        ScriptedTurn::text("No tool fits."),
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "cannot fix" })),
         ScriptedTurn::text("No tool fits."),
     ]);
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::German));
@@ -518,6 +521,10 @@ fn tool_errors_reach_the_model_with_a_hint_and_the_user_unchanged() {
             json!({"template": "busbar", "geometry": {"width": 0.01, "thickness": 0.002},
                    "materials": {"sigma": 5.8e7}, "frequencies": [0]}),
         ),
+        // Answer after the unrepaired error: asked once more (failed-call re-ask), the model
+        // reports that no tool fits and answers.
+        ScriptedTurn::text("The radius of the return conductor is missing."),
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "r_return unknown" })),
         ScriptedTurn::text("The radius of the return conductor is missing."),
     ]);
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
@@ -542,6 +549,10 @@ fn failed_tool_calls_are_repaired_with_a_forced_call_at_most_twice() {
         ScriptedTurn::call("field2d_extract_rl", bad.clone()),
         ScriptedTurn::call("field2d_extract_rl", bad),
         ScriptedTurn::text("The return radius is missing."),
+        // The answer after the unrepaired error is discarded once (failed-call re-ask, not a
+        // repair): one more forced turn, whose no_tool reply lets the model answer.
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "r_return unknown" })),
+        ScriptedTurn::text("The return radius is missing."),
     ]);
     let log = backend.log();
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
@@ -552,7 +563,8 @@ fn failed_tool_calls_are_repaired_with_a_forced_call_at_most_twice() {
         .iter()
         .map(|r| r.options.require_tool_call)
         .collect();
-    assert_eq!(forced, [true, true, true, false]);
+    // Two repair turns after the first and second failure, none after the third.
+    assert_eq!(forced, [true, true, true, false, true, false]);
 }
 
 #[test]
@@ -562,20 +574,24 @@ fn no_tool_in_a_repair_turn_lets_the_model_answer() {
     let backend = ScriptedBackend::new(vec![
         ScriptedTurn::call("field2d_extract_rl", bad),
         ScriptedTurn::call(crate::NO_TOOL, json!({"reason": "cannot fix"})),
+        ScriptedTurn::text("The radius is missing."),
+        // That answer follows an unrepaired error: discarded once, forced turn, and no_tool
+        // there again lets the model answer.
+        ScriptedTurn::call(crate::NO_TOOL, json!({"reason": "cannot fix"})),
         ScriptedTurn::text("The tool needs the return radius r_return."),
     ]);
     let log = backend.log();
     let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
     let answer = a.run_turn("busbar R?", &mut |_| true).unwrap();
     assert_eq!(answer.text, "The tool needs the return radius r_return.");
-    assert_eq!(answer.steps, 3);
+    assert_eq!(answer.steps, 5);
     let forced: Vec<bool> = log
         .lock()
         .unwrap()
         .iter()
         .map(|r| r.options.require_tool_call)
         .collect();
-    assert_eq!(forced, [true, true, false]);
+    assert_eq!(forced, [true, true, false, true, false]);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1358,4 +1374,278 @@ fn project_json_detection() {
     // Many unbalanced braces before the project: the scan gives up, no panic.
     let noisy = format!("{}{project}", "{ ".repeat(100));
     assert!(!contains_project_json(&noisy));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Answer after an unrepaired failed call (#173, third fix round of the 7B eval)
+// ---------------------------------------------------------------------------------------------
+
+/// The tj-step example arguments without the Foster network, as the 7B model called the tool
+/// (v2.12.0 eval, tj-step, seeds 1246713165 and 1246713166), and the full example arguments.
+fn tj_step_calls() -> (Value, Value) {
+    let (name, good) = example_call("tj-step");
+    assert_eq!(name, "thermal_step_response");
+    let mut bad = good.clone();
+    bad.as_object_mut().unwrap().remove("foster");
+    assert!(tools::call("thermal_step_response", &bad).is_err());
+    (bad, good)
+}
+
+/// The 7B answer after the error (seed 1246713165), shortened.
+const TJ_STEP_PROSE: &str = "The tool thermal_step_response requires either a Cauer or Foster \
+    network. Please ensure the Foster network elements are correctly formatted and try again.";
+
+fn retries(events: &[AssistantEvent]) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            AssistantEvent::Retry { reason } => Some(reason.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn answer_after_an_unrepaired_failed_call_is_asked_again_once() {
+    let (bad, good) = tj_step_calls();
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("thermal_step_response", bad),
+        // Forced repair turn: the model gives up.
+        ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "wrong format" })),
+        // Prose without numbers: discarded, hint, forced turn.
+        ScriptedTurn::text(TJ_STEP_PROSE),
+        ScriptedTurn::call("thermal_step_response", good.clone()),
+        ScriptedTurn::text("thermal_step_response gives 41.15, 42.53 and 45 °C."),
+    ]);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+        .unwrap();
+    assert_eq!(forced(&log), [true, true, false, true, false]);
+    assert_eq!(answer.steps, 5);
+    assert_eq!(
+        answer.text,
+        "thermal_step_response gives 41.15, 42.53 and 45 °C."
+    );
+    assert_eq!(answer.tool_calls.len(), 2);
+    let error = answer.tool_calls[0].result.clone().unwrap_err();
+    assert_eq!(error, "give exactly one of `cauer` or `foster`");
+    assert_eq!(
+        answer.tool_calls[1].result,
+        Ok(tools::call("thermal_step_response", &good).unwrap())
+    );
+    assert_eq!(
+        retries(&events),
+        ["answer after the failed call of thermal_step_response"]
+    );
+    // The error reached the model with a hint that names both keys.
+    let log = log.lock().unwrap();
+    let error_msg = log[1]
+        .messages
+        .iter()
+        .rev()
+        .find(|m| m.role == Role::Tool)
+        .unwrap();
+    let to_model: Value = serde_json::from_str(&error_msg.content).unwrap();
+    assert!(to_model["hint"]
+        .as_str()
+        .unwrap()
+        .starts_with("Pass exactly one of cauer and foster"));
+    // The forced turn saw the re-ask hint right after the tool error; the prose is gone.
+    let msgs = &log[3].messages;
+    assert_eq!(
+        msgs.last().unwrap().content,
+        Language::English.failed_call_hint("thermal_step_response", &error)
+    );
+    assert_eq!(msgs.last().unwrap().role, Role::User);
+    assert_eq!(msgs[msgs.len() - 2].role, Role::Tool);
+    assert!(a.messages().iter().all(|m| m.content != TJ_STEP_PROSE));
+    assert!(answer.unverified_numbers.is_empty(), "{answer:?}");
+}
+
+#[test]
+fn no_reask_after_a_successful_retry_of_the_same_tool() {
+    let (bad, good) = tj_step_calls();
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("thermal_step_response", bad),
+        ScriptedTurn::call("thermal_step_response", good),
+        ScriptedTurn::text("thermal_step_response gives the curve."),
+    ]);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+        .unwrap();
+    assert_eq!(forced(&log), [true, true, false]);
+    assert_eq!(answer.text, "thermal_step_response gives the curve.");
+    assert!(retries(&events).is_empty(), "{events:?}");
+}
+
+#[test]
+fn failed_call_reask_fires_once_per_message() {
+    let (bad, _) = tj_step_calls();
+    let script = || {
+        vec![
+            ScriptedTurn::call("thermal_step_response", bad.clone()),
+            ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "wrong format" })),
+            ScriptedTurn::text("first prose"),
+            // Re-asked: fails again, gives up again and answers again; that answer stands.
+            ScriptedTurn::call("thermal_step_response", bad.clone()),
+            ScriptedTurn::call(crate::NO_TOOL, json!({ "reason": "still wrong" })),
+            ScriptedTurn::text("second prose"),
+        ]
+    };
+    let mut turns = script();
+    turns.extend(script());
+    let backend = ScriptedBackend::new(turns);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::German));
+    for i in 1..=2 {
+        let answer = a
+            .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+            .unwrap();
+        assert_eq!(answer.text, "second prose");
+        assert_eq!(answer.steps, 6);
+        assert_eq!(answer.tool_calls.len(), 2);
+        // The budget is per message: one re-ask in each.
+        assert_eq!(retries(&events).len(), i);
+    }
+    assert_eq!(
+        forced(&log),
+        [true, true, false, true, true, false, true, true, false, true, true, false]
+    );
+    let hint = Language::German.failed_call_hint(
+        "thermal_step_response",
+        "give exactly one of `cauer` or `foster`",
+    );
+    assert_eq!(a.messages().iter().filter(|m| m.content == hint).count(), 2);
+    assert!(a.messages().iter().all(|m| m.content != "first prose"));
+}
+
+#[test]
+fn no_tool_after_the_failed_call_reask_lets_the_model_answer() {
+    let (bad, _) = tj_step_calls();
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("thermal_step_response", bad),
+        ScriptedTurn::text(TJ_STEP_PROSE),
+        // The exit of the hint: the forced turn reports that no tool fits.
+        ScriptedTurn::call(
+            crate::NO_TOOL,
+            json!({ "reason": "thermal_step_response cannot answer this" }),
+        ),
+        ScriptedTurn::text("thermal_step_response cannot answer this question."),
+    ]);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::local(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+        .unwrap();
+    // The prose came in the forced repair turn (a backend without a grammar), was discarded,
+    // and the re-ask turn was forced again.
+    assert_eq!(forced(&log), [true, true, true, false]);
+    assert_eq!(
+        answer.text,
+        "thermal_step_response cannot answer this question."
+    );
+    assert_eq!(answer.steps, 4);
+    assert_eq!(retries(&events).len(), 1);
+}
+
+#[test]
+fn cloud_config_answers_after_a_failed_call_without_reask() {
+    let (bad, _) = tj_step_calls();
+    let backend = ScriptedBackend::new(vec![
+        ScriptedTurn::call("thermal_step_response", bad),
+        ScriptedTurn::text(TJ_STEP_PROSE),
+    ])
+    .with_local(false);
+    let log = backend.log();
+    let mut events = Vec::new();
+    let mut a = Assistant::new(Box::new(backend), AssistantConfig::cloud(Language::English));
+    let answer = a
+        .run_turn(&builtin_prompt("tj-step"), &mut collect(&mut events))
+        .unwrap();
+    assert_eq!(answer.text, TJ_STEP_PROSE);
+    assert_eq!(forced(&log), [false, false]);
+    assert!(retries(&events).is_empty(), "{events:?}");
+}
+
+#[test]
+fn unrepaired_failure_finds_the_last_unrepaired_offered_call() {
+    let specs = ToolSet::Compact.specs();
+    let rec = |name: &str, ok: bool| ToolCallRecord {
+        id: String::new(),
+        name: name.into(),
+        arguments: json!({}),
+        result: if ok {
+            Ok(json!({}))
+        } else {
+            Err(format!("{name} error"))
+        },
+    };
+    let find = |records: &[ToolCallRecord]| unrepaired_failure(records, &specs);
+    assert_eq!(find(&[]), None);
+    assert_eq!(find(&[rec("buck_losses", true)]), None);
+    assert_eq!(
+        find(&[rec("buck_losses", false)]),
+        Some(("buck_losses".into(), "buck_losses error".into()))
+    );
+    // Repaired by a later call of the same tool.
+    assert_eq!(
+        find(&[rec("buck_losses", false), rec("buck_losses", true)]),
+        None
+    );
+    // A success of another tool is no repair; the last unrepaired failure is named.
+    assert_eq!(
+        find(&[
+            rec("list_components", false),
+            rec("buck_losses", false),
+            rec("get_component", true),
+        ]),
+        Some(("buck_losses".into(), "buck_losses error".into()))
+    );
+    assert_eq!(
+        find(&[
+            rec("list_components", false),
+            rec("buck_losses", false),
+            rec("buck_losses", true),
+        ]),
+        Some(("list_components".into(), "list_components error".into()))
+    );
+    // A tool that is not offered would fail the same way again.
+    assert!(!ToolSet::Compact.contains("transient_simulate"));
+    assert_eq!(find(&[rec("transient_simulate", false)]), None);
+}
+
+#[test]
+fn hint_for_exactly_one_of_two_keys_names_both() {
+    let h = tool_error_hint(
+        &spec("thermal_step_response"),
+        "give exactly one of `cauer` or `foster`",
+    )
+    .unwrap();
+    assert_eq!(
+        h,
+        "Pass exactly one of cauer and foster: give the one the user's message gives values \
+         for, with all its values, and call thermal_step_response again."
+    );
+    let h = tool_error_hint(
+        &spec("magnetics_losses"),
+        "core: give exactly one of a.b or c_d.",
+    )
+    .unwrap();
+    assert!(h.starts_with("Pass exactly one of a.b and c_d:"), "{h}");
+    // More than two alternatives or a value instead of a key: no hint.
+    assert_eq!(
+        tool_error_hint(
+            &spec("thermal_step_response"),
+            "give exactly one of transformer, project or example: true"
+        ),
+        None
+    );
 }
