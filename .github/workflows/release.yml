@@ -18,6 +18,12 @@
 # Web demo (v2.5.0): jouleon-<version>-web.zip (static site, scripts/web/build.sh), on a `v*` tag
 # also published to the gh-pages branch for GitHub Pages (job `pages`).
 #
+# Benchmark (on a `v*` tag only): job `xsim` runs the cross-simulator benchmark (xsim.yml, Jouleon
+# kernel vs. ngspice, OpenModelica, Julia/MTK, about 25 min) and the web job puts its report into
+# the demo as the page benchmark/ (scripts/web/add_benchmark.py), linked from the demo's banner.
+# A failed accuracy or performance gate is only a warning here (the report shows it); if the
+# benchmark job fails completely, the demo gets a placeholder page and the release goes on.
+#
 # Windows code signing (V1-INT-01, optional, setup in docs/releasing.md; v1.0.0 ships unsigned,
 # Lukas 2026-11-30, signing or the Microsoft Store may follow in 2027): the Windows job signs every
 # unsigned .exe/.dll of the build before packaging (so the zip and the MSI carry signed files),
@@ -447,10 +453,22 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  # Cross-simulator benchmark of the release; its report goes into the web demo (job `web`).
+  xsim:
+    name: Cross-simulator benchmark
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/xsim.yml
+    with:
+      soft-gate: true
+
   # Web demo (v2.5.0): built for GitHub Pages (base path /<repository>/), tested in Chromium
   # like the CI job, attached to the release as a zip (static site, see docs/web-demo.md).
   web:
     name: Web demo (zip, GitHub Pages site)
+    # Waits for the benchmark report, but also runs when the benchmark failed or was skipped
+    # (manual run): the demo then gets a placeholder page.
+    needs: [xsim]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -478,6 +496,25 @@ jobs:
         env:
           BASE: /${{ github.event.repository.name }}/
         run: scripts/web/build.sh --base-href "$BASE"
+      - name: Benchmark report of this release
+        if: needs.xsim.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: xsim-results
+          path: xsim-results
+      - name: Add the benchmark page (benchmark/)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          results=()
+          if [ -f xsim-results/report.html ]; then
+            results=(xsim-results)
+          else
+            echo "::warning title=Benchmark::no benchmark report (job xsim: ${{ needs.xsim.result }}), the web demo gets a placeholder page"
+          fi
+          python3 scripts/web/add_benchmark.py app/build/web "${results[@]}" --version "v$VERSION"
+          test -f app/build/web/benchmark/index.html
       # Served like GitHub Pages: below the repository path, without COOP/COEP headers.
       - name: Browser test (Chromium)
         env:
@@ -504,7 +541,9 @@ jobs:
   # action: plain git with the job token.
   pages:
     name: Publish the web demo (gh-pages)
-    if: github.ref_type == 'tag'
+    # Explicit result check: `web` runs after a failed benchmark, and the implicit success()
+    # would also look at that.
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.web.result == 'success' }}
     needs: [web]
     runs-on: ubuntu-latest
     permissions:
@@ -539,7 +578,8 @@ jobs:
 
   draft-release:
     name: Draft GitHub release
-    if: github.ref_type == 'tag'
+    # Explicit result check: see `pages` (a failed benchmark must not stop the release).
+    if: ${{ !cancelled() && github.ref_type == 'tag' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'skipped') }}
     needs: [linux, windows, android, python, web]
     runs-on: ubuntu-latest
     permissions:
@@ -549,8 +589,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: docs/releases
+      # Only the packages (jouleon-<version>-*), not the benchmark output (xsim-results).
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
+          pattern: jouleon-*
           path: dist
           merge-multiple: true
       # A tag with a pre-release suffix (v0.1.0-alpha, v0.3.0-beta.1) is published at once as a

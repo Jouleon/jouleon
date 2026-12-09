@@ -3,6 +3,8 @@
 - [Home](Home)
 - [Application overview](Application-Overview)
 - [Milestone plan](Milestone-Plan)
+- [Web demo](https://lki1354.github.io/Jouleon/)
+- [Benchmark report](https://lki1354.github.io/Jouleon/benchmark/)
 
 **Repository**
 

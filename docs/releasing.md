@@ -46,6 +46,9 @@ Before creating the tag, start the workflow **Cross-simulator benchmark** (`xsim
 (Actions → Run workflow, about 25 min). It fails if the kernel is more than 1.5x slower than
 `benchmarks/xsim/baselines/ubuntu-latest.json` or misses an accuracy tolerance; see
 [benchmarks/xsim/README.md](../benchmarks/xsim/README.md) for refreshing the baseline.
+The release run itself runs the benchmark again (job *Cross-simulator benchmark*) and publishes
+its report with the web demo as `https://lki1354.github.io/Jouleon/benchmark/`; there a failed
+gate is only a warning, so this manual run before the tag is the gate.
 
 ## 3. Tag and release run (Lukas, GitHub web UI)
 
@@ -65,7 +68,10 @@ Before creating the tag, start the workflow **Cross-simulator benchmark** (`xsim
      up; when signed, *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
    - [ ] the release has 7 files: `.msi`, `.zip`, `.AppImage`, `.tar.gz`, two `.whl` and
      `SHA256SUMS`;
-   - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each.
+   - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each;
+   - [ ] the job *Cross-simulator benchmark* is green without a gate warning, and
+     `https://lki1354.github.io/Jouleon/benchmark/` shows the report with the new version in its
+     top bar (after the job *Publish the web demo*).
 
 The tag must match `app/pubspec.yaml` (a pre-release suffix such as `-beta` is ignored for the
 check); otherwise the run stops in its first step. Fix the version, delete the tag and the
