@@ -15,7 +15,8 @@ V_e = 3 cm³, inline Steinmetz core k = 1.5 W/m³, α = 1.4, β = 2.5 (values of
   0.75^(−0.4)) = 17 196.03 W/m³, P_core = **0.0515881 W** (`oracle.py`), the same as in
   `examples/buck-inductor` and `dc-bias-buck-at-threshold`.
 
-The tool returns the warning as text, so B_dc = 0.45 T and ΔB = 0.09 T are checked
-numerically by the core unit tests (`topology/buck.rs` `dc_bias_closed_form`) and
-`crates/jouleon-io/tests/v6.rs`, here through the warning text. Tolerance: P_core rel 1e-9
-(closed-form powers and Γ in k_i).
+The tool returns the warning as text and, since v2.12.0 (#170), as `warning_details`
+`{code: dc_bias_not_modelled, b_dc_t, delta_b_t}` (top level and in `inductor`): B_dc =
+**0.45 T** and ΔB = **0.09 T** (peak to peak) are checked numerically there, rel 1e-12 (a few
+products and quotients of exact inputs in the tool). Tolerance: P_core rel 1e-9 (closed-form
+powers and Γ in k_i).

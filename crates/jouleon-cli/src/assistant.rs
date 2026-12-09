@@ -31,12 +31,29 @@ pub struct AssistantArgs {
     #[arg(long)]
     n_ctx: Option<u32>,
     /// Run the example prompts and print the score instead of starting a chat. Exit code 0 if
-    /// every prompt passes, 1 otherwise.
+    /// every prompt passes (with `--runs`: in more than half of its runs), 1 otherwise.
     #[arg(long)]
     eval: bool,
-    /// Prompts file for `--eval` (default: the built-in tests/assistant/prompts.json).
-    #[arg(long, requires = "eval")]
+    /// Prompts file for `--eval` (default: the built-in set, see `--prompt-set`). A prompt's
+    /// `project_file` is read relative to the file's folder.
+    #[arg(long, requires = "eval", conflicts_with = "prompt_set")]
     prompts: Option<PathBuf>,
+    /// Built-in prompts for `--eval`: v1 (tests/assistant/prompts.json, default), v2 (the 2.0
+    /// tools, each with its project open) or all.
+    #[arg(long, value_enum, requires = "eval")]
+    prompt_set: Option<PromptSetArg>,
+    /// Runs of every `--eval` prompt (count, >= 1), with the sampler seeds `--seed` + 0, 1, ...
+    /// A prompt passes when more than half of its runs pass every check.
+    #[arg(long, default_value_t = 1, requires = "eval",
+          value_parser = clap::value_parser!(u32).range(1..))]
+    runs: u32,
+    /// Seed of the model's random sampler (decimal or 0x hex); with `--eval` the base seed of
+    /// the runs. Default: the eval base seed 0x4A4F554C (the local backend's own default).
+    #[arg(long, value_parser = parse_seed)]
+    seed: Option<u32>,
+    /// Write the `--eval` report of all runs as JSON to this file, rewritten after every run.
+    #[arg(long, requires = "eval")]
+    out: Option<PathBuf>,
     /// Print the `--eval` report as JSON.
     #[arg(long, requires = "eval")]
     json: bool,
@@ -55,6 +72,50 @@ pub struct AssistantArgs {
     /// Maximum model turns per message (count, >= 1).
     #[arg(long, default_value_t = jouleon_ai::assistant::DEFAULT_MAX_STEPS)]
     max_steps: usize,
+}
+
+/// `--prompt-set` values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+enum PromptSetArg {
+    /// The example prompts of the Phase 6 milestone (tests/assistant/prompts.json).
+    V1,
+    /// The 2.0 tool prompts (optimizer, inductor design, drive cycle) with their projects.
+    V2,
+    /// v1 followed by v2.
+    All,
+}
+
+/// Parses a `--seed`: decimal, or hexadecimal with a `0x` prefix.
+fn parse_seed(s: &str) -> Result<u32, String> {
+    let t = s.trim();
+    let parsed = match t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
+        Some(hex) => u32::from_str_radix(hex, 16),
+        None => t.parse::<u32>(),
+    };
+    parsed.map_err(|e| format!("seed must be a 32-bit unsigned integer (decimal or 0x hex): {e}"))
+}
+
+/// The `--eval` prompts: a file (its `project_file`s relative to its folder) or a built-in
+/// set.
+fn eval_prompts(
+    file: Option<&std::path::Path>,
+    set: Option<PromptSetArg>,
+) -> Result<Vec<eval::EvalPrompt>, String> {
+    if let Some(path) = file {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let dir = path.parent().unwrap_or(std::path::Path::new("."));
+        return eval::parse_prompts_with_projects(&text, &mut |name| load_project(&dir.join(name)));
+    }
+    match set.unwrap_or(PromptSetArg::V1) {
+        PromptSetArg::V1 => eval::builtin_prompts(),
+        PromptSetArg::V2 => eval::builtin_prompts_v2(),
+        PromptSetArg::All => {
+            let mut all = eval::builtin_prompts()?;
+            all.extend(eval::builtin_prompts_v2()?);
+            Ok(all)
+        }
+    }
 }
 
 /// `--tools` values.
@@ -85,13 +146,7 @@ pub fn run(args: &AssistantArgs) -> u8 {
         return 2;
     }
     let prompts = if args.eval {
-        let loaded = match &args.prompts {
-            None => eval::builtin_prompts(),
-            Some(p) => std::fs::read_to_string(p)
-                .map_err(|e| format!("cannot read {}: {e}", p.display()))
-                .and_then(|t| eval::parse_prompts(&t)),
-        };
-        match loaded {
+        match eval_prompts(args.prompts.as_deref(), args.prompt_set) {
             Ok(p) => p,
             Err(e) => {
                 eprintln!("error: prompts: {e}");
@@ -132,17 +187,10 @@ pub fn run(args: &AssistantArgs) -> u8 {
         return 2;
     }
     if args.eval {
-        let mut stderr = std::io::stderr();
-        let report = eval::run_in(&mut assistant, &prompts, forced_language, &mut |id, e| {
-            print_progress(&mut stderr, id, &e);
-            true
-        });
-        if args.json {
-            println!("{:#}", report.to_json());
-        } else {
-            print!("{}", report.to_text());
-        }
-        return if report.all_passed() { 0 } else { 1 };
+        return run_eval(&mut assistant, &prompts, forced_language, args);
+    }
+    if args.seed.is_some() {
+        assistant.set_seed(args.seed);
     }
     let stdin = std::io::stdin();
     repl(
@@ -151,6 +199,70 @@ pub fn run(args: &AssistantArgs) -> u8 {
         &mut std::io::stdout(),
         &mut std::io::stderr(),
     )
+}
+
+/// The `--eval` runs: one per seed `--seed` + 0, 1, ..., progress on stderr, the report on
+/// stdout (a single run as before, several runs as the per-prompt summary) and, with `--out`,
+/// the JSON of all runs in that file after every run. Returns the exit code: 0 if every prompt
+/// passed by majority, 1 otherwise, 2 if `--out` could not be written.
+fn run_eval(
+    assistant: &mut Assistant,
+    prompts: &[eval::EvalPrompt],
+    language: Option<Language>,
+    args: &AssistantArgs,
+) -> u8 {
+    let base = args.seed.unwrap_or(jouleon_ai::DEFAULT_SEED);
+    let seeds: Vec<u32> = (0..args.runs).map(|i| base.wrapping_add(i)).collect();
+    let runs = seeds.len();
+    let mut stderr = std::io::stderr();
+    let mut out_failed = false;
+    let report = eval::run_repeated_with(
+        assistant,
+        prompts,
+        language,
+        &seeds,
+        &mut |id, e| {
+            print_progress(&mut stderr, id, &e);
+            true
+        },
+        &mut |report| {
+            let done = report.runs.len();
+            if let (Some(run), Some(seed)) = (report.runs.last(), report.seeds.last()) {
+                eprintln!(
+                    "run {done}/{runs} (seed {seed}): {} of {} prompts passed, score {:.1} %",
+                    run.results.iter().filter(|r| r.passed()).count(),
+                    run.results.len(),
+                    100.0 * run.score()
+                );
+            }
+            if let Some(path) = &args.out {
+                if let Err(e) = std::fs::write(
+                    path,
+                    format!(
+                        "{:#}
+",
+                        report.to_json()
+                    ),
+                ) {
+                    eprintln!("error: cannot write {}: {e}", path.display());
+                    out_failed = true;
+                }
+            }
+        },
+    );
+    match (report.runs.as_slice(), args.json) {
+        ([single], true) => println!("{:#}", single.to_json()),
+        ([single], false) => print!("{}", single.to_text()),
+        (_, true) => println!("{:#}", report.to_json()),
+        (_, false) => print!("{}", report.to_text()),
+    }
+    if out_failed {
+        2
+    } else if report.all_passed_majority() {
+        0
+    } else {
+        1
+    }
 }
 
 /// Reads a `.jouleon` file as the JSON object the assistant gets as its open project. The
@@ -383,6 +495,184 @@ mod tests {
             run(&parse(&["--cloud", "--project", "/nonexistent/p.jouleon"])),
             2
         );
+    }
+
+    #[test]
+    fn eval_flags_are_checked() {
+        assert_eq!(parse_seed("0x4A4F554C"), Ok(0x4A4F_554C));
+        assert_eq!(parse_seed("1246713164"), Ok(0x4A4F_554C));
+        assert_eq!(parse_seed("0"), Ok(0));
+        assert!(parse_seed("-1").is_err());
+        assert!(parse_seed("0x1_0000_0000").is_err());
+        assert!(parse_seed("4294967296").is_err());
+        let a = parse(&[
+            "--eval",
+            "--runs",
+            "3",
+            "--seed",
+            "0x10",
+            "--prompt-set",
+            "v2",
+        ]);
+        assert_eq!(
+            (a.runs, a.seed, a.prompt_set),
+            (3, Some(16), Some(PromptSetArg::V2))
+        );
+        assert_eq!(parse(&["--eval"]).runs, 1);
+        for bad in [
+            &["a", "--eval", "--runs", "0"][..],
+            &["a", "--runs", "2"],
+            &["a", "--out", "r.json"],
+            &["a", "--prompt-set", "v1"],
+            &["a", "--eval", "--prompt-set", "v3"],
+            &["a", "--eval", "--prompts", "p.json", "--prompt-set", "v2"],
+        ] {
+            assert!(Wrap::try_parse_from(bad).is_err(), "{bad:?}");
+        }
+        // The seed also applies to the chat.
+        assert!(Wrap::try_parse_from(["a", "--seed", "7", "--cloud"]).is_ok());
+    }
+
+    #[test]
+    fn prompt_sets_and_project_files() {
+        assert_eq!(eval_prompts(None, None).unwrap().len(), 8);
+        let v2 = eval_prompts(None, Some(PromptSetArg::V2)).unwrap();
+        assert_eq!(v2.len(), 3);
+        assert!(v2[0].project.is_some() && v2[1].project.is_none() && v2[2].project.is_some());
+        assert_eq!(
+            eval_prompts(None, Some(PromptSetArg::All)).unwrap().len(),
+            11
+        );
+        // A prompts file reads its project_file relative to its folder.
+        let dir = std::env::temp_dir().join(format!("jouleon-cli-prompts-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("proj.jouleon"),
+            r#"{"format_version": 6, "name": "p"}"#,
+        )
+        .unwrap();
+        let file = dir.join("prompts.json");
+        std::fs::write(
+            &file,
+            r#"{"version": 1, "prompts": [
+                {"id": "a", "language": "en", "prompt": "?", "expected_calls": [],
+                 "project_file": "proj.jouleon"},
+                {"id": "b", "language": "en", "prompt": "?", "expected_calls": []}]}"#,
+        )
+        .unwrap();
+        let ps = eval_prompts(Some(&file), None).unwrap();
+        assert_eq!(ps[0].project.as_ref().unwrap()["name"], "p");
+        assert!(ps[1].project.is_none());
+        std::fs::write(
+            &file,
+            r#"{"version": 1, "prompts": [{"id": "a", "language": "en", "prompt": "?",
+                "expected_calls": [], "project_file": "missing.jouleon"}]}"#,
+        )
+        .unwrap();
+        assert!(eval_prompts(Some(&file), None)
+            .unwrap_err()
+            .contains("missing.jouleon"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// An answer quoting the first non-integer number of the last tool result.
+    fn quoting_answer(messages: &[jouleon_ai::ChatMessage]) -> jouleon_ai::ModelTurn {
+        fn first_fraction(v: &serde_json::Value) -> Option<String> {
+            match v {
+                serde_json::Value::Number(n) => n
+                    .as_f64()
+                    .filter(|x| x.fract() != 0.0)
+                    .map(|_| n.to_string()),
+                serde_json::Value::Array(a) => a.iter().find_map(first_fraction),
+                serde_json::Value::Object(o) => o.values().find_map(first_fraction),
+                _ => None,
+            }
+        }
+        let last = messages.last().unwrap();
+        let v: serde_json::Value = serde_json::from_str(&last.content).unwrap();
+        jouleon_ai::ModelTurn {
+            text: format!("Z_th is {} K/W.", first_fraction(&v).unwrap()),
+            ..jouleon_ai::ModelTurn::default()
+        }
+    }
+
+    #[test]
+    fn eval_runs_every_seed_writes_the_report_and_passes_by_majority() {
+        let zth: Vec<eval::EvalPrompt> = eval::builtin_prompts()
+            .unwrap()
+            .into_iter()
+            .filter(|p| p.id == "zth")
+            .collect();
+        let call = || {
+            ScriptedTurn::call(
+                "thermal_impedance",
+                zth[0].example_calls[0].arguments.clone(),
+            )
+        };
+        let script = vec![
+            call(),
+            ScriptedTurn::dynamic(quoting_answer),
+            // Run 2 calls the wrong tool.
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::dynamic(quoting_answer),
+            call(),
+            ScriptedTurn::dynamic(quoting_answer),
+        ];
+        let backend = ScriptedBackend::new(script);
+        let log = backend.log();
+        let mut a = Assistant::new(Box::new(backend), AssistantConfig::default());
+        let dir = std::env::temp_dir().join(format!("jouleon-cli-eval-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("report.json");
+        let args = parse(&[
+            "--eval",
+            "--runs",
+            "3",
+            "--seed",
+            "4294967295",
+            "--out",
+            out.to_str().unwrap(),
+        ]);
+        assert_eq!(run_eval(&mut a, &zth, None, &args), 0);
+        // Seeds base + 0, 1, 2 (wrapping) reached the backend, one per run.
+        let seeds: Vec<Option<u32>> = log.lock().unwrap().iter().map(|r| r.options.seed).collect();
+        assert_eq!(
+            seeds,
+            [
+                Some(u32::MAX),
+                Some(u32::MAX),
+                Some(0),
+                Some(0),
+                Some(1),
+                Some(1)
+            ]
+        );
+        let report: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+        assert_eq!(report["seeds"], json!([u32::MAX, 0, 1]));
+        assert_eq!(report["runs"].as_array().unwrap().len(), 3);
+        let p = &report["summary"]["per_prompt"][0];
+        assert_eq!(
+            (p["passed"].clone(), p["runs"].clone()),
+            (json!(2), json!(3))
+        );
+        assert_eq!(p["passed_majority"], true);
+        assert_eq!(report["runs"][1]["results"][0]["tool_choice"], false);
+        // A second failing run of three fails the prompt: exit code 1.
+        let script = vec![
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::dynamic(quoting_answer),
+            ScriptedTurn::call("list_components", json!({})),
+            ScriptedTurn::dynamic(quoting_answer),
+            call(),
+            ScriptedTurn::dynamic(quoting_answer),
+        ];
+        let mut a = Assistant::new(
+            Box::new(ScriptedBackend::new(script)),
+            AssistantConfig::default(),
+        );
+        assert_eq!(run_eval(&mut a, &zth, None, &args), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

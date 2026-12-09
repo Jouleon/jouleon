@@ -49,17 +49,21 @@ def compute(inp: dict) -> dict:
     # Exact rational ratio 2·I_out/ΔI (the inputs are exact binary numbers here): no rounding
     # decides the strict threshold.
     ratio = 2 * i_out / d_i
-    warnings = []
+    warnings, details = [], []
     if d_i / 2 > i_out:
         warnings.append("CCM")
     if ratio > 1.0:
         warnings.append(DC_BIAS_TEXT)
+        # Structured form (`warning_details`, #170): signed B_dc and the peak-to-peak swing ΔB.
+        details.append({"code": "dc_bias_not_modelled", "b_dc_t": b_dc, "delta_b_t": d_b})
     return {
         "l_h": l,
         "b_dc_t": b_dc,
         "delta_b_t": d_b,
         "warnings": warnings,
-        "inductor": {"p_core_w": p_v * v_e},
+        # The DC-bias warning belongs to the inductor and is repeated in the project's list.
+        "warning_details": details,
+        "inductor": {"p_core_w": p_v * v_e, "warning_details": details},
     }
 
 

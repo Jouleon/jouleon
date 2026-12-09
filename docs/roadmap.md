@@ -58,7 +58,7 @@ gantt
     v2.9.0 2D-Feld in der App vollständig   :milestone, done, m29, 2026-12-08, 0d
     v2.10.0 Magnetik und Lebensdauer        :milestone, done, m210, 2026-12-08, 0d
     v2.11.0 Schaltplan und Wandlermodelle   :milestone, done, m211, 2026-12-08, 0d
-    v2.12.0 Lokale KI Qualität              :milestone, m212, 2027-03-26, 0d
+    v2.12.0 Lokale KI Qualität              :milestone, done, m212, 2026-12-09, 0d
 ```
 
 **On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
@@ -93,7 +93,7 @@ nach v2.0.0.
 | **v2.9.0 – 2D-Feld in der App vollständig** | umgesetzt 08.12.2026 (geplant 05.02.2027; Release Notes [v2.9.0](releases/v2.9.0.md)) | Geometrie-Editor mit F5-Transient, F6-Thermik, Leitern aus mehreren Formen und Rand-Editor (#279), B-H-Kurve und axialsymmetrisches F5/F6 (#280), Gmsh-Materialzuordnung, Wärmestromdichte als Feldbild, DXF-Import (#281) | Eigene Geometrie = Vorlage auf 1e-6, Ringkern und Sättigung gegen geschlossene Formen, Physik-Review bestanden |
 | **v2.10.0 – Magnetik und Lebensdauer** | umgesetzt 08.12.2026 (geplant 26.02.2027; Release Notes [v2.10.0](releases/v2.10.0.md)) | Transformatoren mit mehreren Wicklungen (#282), μ_r-Abfall, Steinmetz(T), DC-Vormagnetisierung (#283), Buck-Drossel in Modus 4 und Lebensdauermodelle LESIT/Bayerer (#284) | Referenzfälle gegen Dowell, Streuinduktivität, Datenblattkurven und Bayerer von Hand, Physik-Review bestanden |
 | **v2.11.0 – Schaltplan und Wandlermodelle** | umgesetzt 08.12.2026 (geplant 12.03.2027; Release Notes [v2.11.0](releases/v2.11.0.md)) | Netz-Hervorhebung, mitgehende Drähte, SPICE-Import IGBT/STEP (#285), Sweep und Optimierer vereinheitlicht (#286), Modellgrenzen Flyback-CCM und Resonanzwandler (#246) | Flyback-Leistungsbilanz < 0,1 %, Resonanz-Schaltstrom gegen exakte Schaltung, Physik-Review bestanden |
-| **v2.12.0 – Lokale KI Qualität** | 26.03.2027 | Lokales 7B-Modell auf 7/8 Prüf-Prompts, strukturierte Warnungen (#173), Compact-Werkzeugsatz um die 2.0-Werkzeuge (#287) | `jouleon assistant --eval` mit 7/8 über mehrere Läufe stabil |
+| **v2.12.0 – Lokale KI Qualität** | umgesetzt 09.12.2026; Modell-Evaluation: 6/8 nach Mehrheit über 3 Seeds, Ziel 7/8 verfehlt, Folgeaufgabe offen (Wertprüfungen, `tj-step`, `busbar-rl`, v2-Prompts; [model-eval.md](assistant/model-eval.md)) (geplant 26.03.2027; Release Notes [v2.12.0](releases/v2.12.0.md)) | Lokales 7B-Modell auf 7/8 Prüf-Prompts, strukturierte Warnungen (#173), Compact-Werkzeugsatz um die 2.0-Werkzeuge (#287) | `jouleon assistant --eval` mit 7/8 über mehrere Läufe stabil |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026; vorbereitet: #210, `docs/roadmap/on-hold.md`) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung

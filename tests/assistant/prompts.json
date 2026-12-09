@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Example prompts of the Phase 6 milestone (the assistant answers them with a local model). expected_calls: every entry must be matched by one executed call whose name is in any_of and whose arguments contain required_args. example_calls: one correct call sequence (used by the scripted tests). Format: docs/assistant/example-prompts.md.",
+  "description": "Example prompts of the Phase 6 milestone (the assistant answers them with a local model). expected_calls: every entry must be matched by one executed call whose name is in any_of and whose arguments contain required_args. expected_results (optional): tool result values at a JSON pointer that some successful call of the tool must reach within rel_tol (the values check). example_calls: one correct call sequence (used by the scripted tests). Format: docs/assistant/example-prompts.md.",
   "prompts": [
     {
       "id": "buck-losses",
@@ -213,6 +213,15 @@
           ]
         }
       ],
+      "expected_results": [
+        {
+          "tool": "field2d_extract_rl",
+          "path": "/results/*/r_ohm_per_m",
+          "value": 0.00086207,
+          "rel_tol": 0.01,
+          "source": "closed form R'_dc = 1/(sigma*A) = 1/(58e6 S/m * 10 mm * 2 mm) = 8.6207e-4 Ohm/m; the f = 0 point may be any entry of results (the tool keeps the caller's frequency order), the 100 kHz value is 5.7x away"
+        }
+      ],
       "example_calls": [
         {
           "name": "field2d_extract_rl",
@@ -248,6 +257,22 @@
             "core",
             "winding"
           ]
+        }
+      ],
+      "expected_results": [
+        {
+          "tool": "magnetics_losses",
+          "path": "/core/p_core_w",
+          "value": 0.306310637,
+          "rel_tol": 1e-06,
+          "source": "reference case tests/reference/losses/igse-triangle (iGSE, Venkatachalam et al. 2002), same core and flux"
+        },
+        {
+          "tool": "magnetics_losses",
+          "path": "/winding/p_winding_w",
+          "value": 1.2523,
+          "rel_tol": 0.001,
+          "source": "closed form R_dc,20*(1 + 0.00393/K*(80 - 20) K)*(I_dc^2 + dI^2/12) = 0.01*(1.2358)*(100 + 16/12) = 1.2523 W"
         }
       ],
       "example_calls": [
