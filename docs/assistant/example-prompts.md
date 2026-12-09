@@ -15,7 +15,18 @@ live in [`tests/assistant/prompts.json`](../../tests/assistant/prompts.json); `j
 | `inductor-losses` | en | core (iGSE) and winding losses of an inductor | `magnetics_losses` |
 | `project-eval` | de | evaluate an inline `.jouleon` project | `evaluate_project` |
 
-All expected tools are in the compact tool set (`ToolSet::Compact`) for small local models.
+The 2.0 prompts in
+[`crates/jouleon-ai/tests/assistant/prompts_v2.json`](../../crates/jouleon-ai/tests/assistant/prompts_v2.json)
+(`--prompt-set v2`) ask about a project that is open (`project_file`):
+
+| id | language | topic | expected tool(s) |
+|---|---|---|---|
+| `optimise-f-sw` | en | optimise f_sw of the open buck project for minimal loss | `optimize_design` |
+| `inductor-design` | en | propose a 22 µH buck inductor on a library core | `magnetics_design` (`action`, `target`) |
+| `igbt-drive-cycle` | en | IGBT temperature over the drive cycle of the open B6 project | `load_profile_simulate` |
+
+All expected tools of both sets are in the compact tool set (`ToolSet::Compact`) for small
+local models. The results of the 7B model are in [model-eval.md](model-eval.md).
 
 ## File format
 
@@ -105,8 +116,9 @@ jouleon assistant --model qwen2.5-1.5b-instruct-q4_k_m.gguf --eval  # needs the 
 jouleon assistant --cloud --i-consent-to-cloud --eval              # needs the `cloud` feature and ANTHROPIC_API_KEY
 # three seeds per prompt, majority scoring, JSON of all runs saved after every run
 jouleon assistant --model <gguf> --eval --runs 3 --seed 0x4A4F554C --out eval.json
-# the 2.0 prompts (each with its project open) or both sets
-jouleon assistant --model <gguf> --eval --prompt-set v2 --tools full
+# the 2.0 prompts (each with its project open) in the compact set, or both sets
+jouleon assistant --model <gguf> --eval --prompt-set v2 --runs 3
+jouleon assistant --model <gguf> --eval --prompt-set all --tools full
 ```
 
 Options of `--eval`: `--prompts <file>` or `--prompt-set v1|v2|all` (default v1), `--runs <N>`
