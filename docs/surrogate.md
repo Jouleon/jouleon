@@ -114,7 +114,7 @@ The assistant, the MCP server, the command line and the Python package run the s
 through the one tool `optimize_design` (`crates/jouleon-ai/src/tools/optimizer.rs`), which
 calls `jouleon_io::surrogate_optimize` and computes nothing itself. `jouleon-ai` enables the
 `surrogate` feature of `jouleon-io`, so every build that has the tool has the surrogate. The
-app follows in a later step of v2.13.0.
+app calls `jouleon_io::surrogate_optimize` through `jouleon-ffi` (see [App](#app)).
 
 ### Tool inputs (`optimize_design`)
 
@@ -216,3 +216,36 @@ The MCP server lists the inputs in the `optimize_design` schema and passes the r
 unchanged. Python (`crates/jouleon-py`, no change needed, it runs every tool by name):
 `jouleon.optimize_design(project=p, surrogate=True)` or
 `jouleon.call("optimize_design", {"project": p, "surrogate": True})`.
+
+### App
+
+The optimizer page (desktop and Android; the web demo has no optimizer page) has the switch
+**"Surrogat-gestützt (schnell)" / "Surrogate-assisted (fast)"** next to "Optimieren", with the
+model (RBF, default, or MLP) and the largest number of rounds (1 to 20, default 5). With the
+switch on the page takes up to 6 parameters (without it the kernel optimizer keeps its 4).
+The switch is a setting of the page, not of the project file (format unchanged).
+
+- **Run.** `project_surrogate_optimize_controlled(file, optimizer, options, control)` in
+  `crates/jouleon-ffi/src/optimizer.rs` runs `jouleon_io::surrogate_optimize` with the
+  project's optimizer settings and `SurrogateOptionsDto { model, max_rounds }` (the other
+  options at their defaults). Its `SurrogateControl` cancels and reports
+  `SurrogateProgressDto`: phase, round, kernel runs against their upper bound
+  max(10, 20·d) + rounds × 15, failed runs. The page shows "Runde 2 von 5: Kernel-Prüfung ·
+  40 Kernel-Läufe (höchstens 95)" and a cancel button; on Android the run keeps the
+  foreground service like the other long runs.
+- **Result.** `SurrogateOutputDto`: the best kernel point (x, objective, constraints,
+  feasible, converged, kernel runs, rounds), every kernel run as `SurrogatePointDto` (round,
+  role, the kernel's `OptimizerPointDto`, the estimate mean and σ of objective and
+  constraints, `None` for the start sample) and the proposed project file of the best kernel
+  point.
+- **Table** "Kernel-geprüfte Punkte": number in calculation order, round, role, parameters,
+  kernel value of the objective and the estimate "± σ" (one standard deviation, italic); the
+  best kernel point is starred. The start sample is hidden until "Startstichprobe zeigen".
+- **Plot** "Schätzung und Kernel-Wert je geprüftem Punkt": per checked point (calculation
+  order, rounds separated) the estimate with a band of **± 2σ** (two standard deviations),
+  the estimate (open circle) and the kernel value (filled dot); the best kernel point is
+  ringed. The y range follows kernel values and estimates; bands beyond it are clipped. As
+  noted under [Limits](#limits), σ ranks candidates and is not a calibrated error bar.
+- **Apply.** "Besten Punkt übernehmen …" shows the diff of the proposed project file (the
+  best kernel point) and applies it only after confirmation. Estimates are never applied,
+  exported or put in a report (the optimizer page has no report export).
