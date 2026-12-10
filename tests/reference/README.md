@@ -120,6 +120,9 @@ Owner: the `physics-verifier` role.
 | `field2d/custom-round-wire-rdc` | active | `field2d_extract_rl` (custom) | free-geometry round wire = template outline: R' vs. the exact polygon area 1e-6, L' 1 % (v2.9.0) |
 | `field2d/custom-coax-l` | active | `field2d_extract_rl` | free geometry model (template custom) of a coax: L', R'_dc vs. closed form 0.5 % |
 | `field2d/custom-coax-c` | active | `field2d_capacitance` | free geometry model of a coax: C' = 2πε/ln(b/a) 0.5 % |
+| `field2d/feldlabor-round-wire-skin` | active | `field2d_extract_rl` | NILM Feldlabor: 6 mm copper wire at 50 Hz … 1 kHz, Bessel solution 1 % |
+| `field2d/feldlabor-wire-band-c` | active | `field2d_capacitance` (custom) | NILM Feldlabor: conductor d = 6 mm, PVC, copper band 2 mm above: C' = 2πε/ln(b/a) 0.5 % |
+| `field2d/feldlabor-capsense-stack-c` | active | `field2d_capacitance` (custom) | NILM Feldlabor: capacitive sensor plates under the conductor, Maxwell matrix of series layers; C_p1 = 0 (shielded), ΔC = C_p2, 1e-8 |
 | `losses/steinmetz-ige-sine` | active | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
 | `losses/igse-triangle` | active | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
 | `losses/dowell-foil` | active | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |
