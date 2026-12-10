@@ -167,6 +167,133 @@ fn optimize_summary_and_json() {
     assert_eq!(read(&p), read(&example("buck-optimizer.jouleon")));
 }
 
+/// v2.13.0: `jouleon optimize --surrogate`. `--json` prints the shared tool's result; the
+/// summary is checked against that result row by row instead of a golden file, because which
+/// points the surrogate picks depends on the last bits of the platform's math library.
+#[test]
+fn optimize_surrogate_summary_and_json() {
+    let p = example("buck-optimizer.jouleon");
+    let flags = [
+        "optimize",
+        "--surrogate",
+        "--surrogate-model",
+        "rbf",
+        "--max-rounds",
+        "3",
+    ];
+    let mut with_json: Vec<&str> = flags.to_vec();
+    with_json.extend(["--json", &p]);
+    let got: Value = serde_json::from_str(&stdout(&with_json)).unwrap();
+    let want = jouleon_ai::tools::call(
+        "optimize_design",
+        &json!({ "project": read(&p), "surrogate": true, "surrogate_model": "rbf",
+                 "max_rounds": 3 }),
+    )
+    .unwrap();
+    assert_eq!(got, want);
+    let mut summary: Vec<&str> = flags.to_vec();
+    summary.push(&p);
+    let out = stdout(&summary);
+    let g = &want["surrogate"];
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[0], "Proposal (the project file is not changed):");
+    assert!(
+        out.contains(&format!(
+            "Surrogate rbf: {} kernel runs ({} failed), {} start points, {} of at most 3 rounds",
+            g["kernel_runs"], g["failed_runs"], g["initial_samples"], g["rounds"]
+        )),
+        "{out}"
+    );
+    assert!(out.contains("estimate: the surrogate's prediction before the run, not a result"));
+    assert!(out.contains(
+        "round  role       switching_frequency [Hz]  kernel total_loss [W]  estimate ± std [W]"
+    ));
+    // One row per checked point: round, role, x, kernel objective, estimate ± std.
+    let checked = g["checked"].as_array().unwrap();
+    assert!(!checked.is_empty());
+    let rows: Vec<&&str> = lines
+        .iter()
+        .filter(|l| l.starts_with("      ") && !l.contains("round"))
+        .collect();
+    assert_eq!(rows.len(), checked.len(), "{out}");
+    for (row, c) in rows.iter().zip(checked) {
+        let cells: Vec<&str> = row.split_whitespace().collect();
+        assert_eq!(cells[0], c["round"].to_string(), "{row}");
+        assert_eq!(cells[1], c["role"].as_str().unwrap(), "{row}");
+        assert_eq!(
+            cells[2],
+            format!("{:.6e}", c["x"][0].as_f64().unwrap()),
+            "{row}"
+        );
+        assert_eq!(
+            cells[3],
+            format!("{:.6}", c["objective"].as_f64().unwrap()),
+            "{row}"
+        );
+        let e = &c["estimate"];
+        assert_eq!(
+            cells[4],
+            format!("{:.6}", e["objective"].as_f64().unwrap()),
+            "{row}"
+        );
+        assert_eq!(cells[5], "±", "{row}");
+        assert_eq!(
+            cells[6],
+            format!("{:.3e}", e["objective_std"].as_f64().unwrap()),
+            "{row}"
+        );
+    }
+    // The best point is marked once and is the proposal.
+    let best: Vec<&&&str> = rows.iter().filter(|r| r.ends_with("<- best")).collect();
+    let proposal = &want["proposal"];
+    if g["best_round"] != json!(0) {
+        assert_eq!(best.len(), 1, "{out}");
+        let x = format!(
+            "{:.6e}",
+            proposal["parameters"][0]["value"].as_f64().unwrap()
+        );
+        assert!(best[0].contains(&x), "{out}");
+    }
+    assert!(out.contains(&format!(
+        "total_loss = {:.6} W",
+        proposal["objective_value"].as_f64().unwrap()
+    )));
+    // The project file is unchanged on disk.
+    assert_eq!(read(&p), read(&example("buck-optimizer.jouleon")));
+    // The MLP is selectable.
+    let mlp: Value = serde_json::from_str(&stdout(&[
+        "optimize",
+        "--surrogate",
+        "--surrogate-model",
+        "mlp",
+        "--max-rounds",
+        "1",
+        "--json",
+        &p,
+    ]))
+    .unwrap();
+    assert_eq!(mlp["surrogate"]["model"], json!("mlp"));
+    assert_eq!(mlp["surrogate"]["max_rounds"], json!(1));
+    // Usage errors (exit code 2): surrogate with --sweep, surrogate options without
+    // --surrogate, a round count out of range (the tool's error).
+    for args in [
+        vec!["optimize", "--surrogate", "--sweep", &p],
+        vec!["optimize", "--surrogate-model", "mlp", &p],
+        vec!["optimize", "--max-rounds", "2", &p],
+        vec!["optimize", "--surrogate", "--max-rounds", "0", &p],
+        vec![
+            "optimize",
+            "--surrogate",
+            "--surrogate-model",
+            "kriging",
+            &p,
+        ],
+    ] {
+        let out = run(&args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}: {out:?}");
+    }
+}
+
 #[test]
 fn optimize_sweep_with_outputs() {
     let p = example("buck-optimizer.jouleon");

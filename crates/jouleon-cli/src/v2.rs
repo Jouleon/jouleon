@@ -172,6 +172,15 @@ pub fn transformer_summary(r: &Value) -> String {
     s
 }
 
+/// Surrogate inputs of `jouleon optimize --surrogate` (`optimize_design` with
+/// `surrogate: true`); `None` fields keep the tool's defaults.
+pub struct Surrogate {
+    /// `surrogate_model`: `"rbf"` or `"mlp"`.
+    pub model: Option<&'static str>,
+    /// `max_rounds` (count).
+    pub max_rounds: Option<usize>,
+}
+
 /// `jouleon optimize`: `optimize_design` of a project with its optimizer section.
 pub fn optimize(
     input: &Path,
@@ -179,12 +188,22 @@ pub fn optimize(
     points: usize,
     log: bool,
     outputs: &[String],
+    surrogate: Option<Surrogate>,
     json_out: bool,
 ) -> u8 {
     let Some(project) = read_json(input) else {
         return 2;
     };
     let mut args = json!({ "project": project });
+    if let Some(s) = surrogate {
+        args["surrogate"] = json!(true);
+        if let Some(m) = s.model {
+            args["surrogate_model"] = json!(m);
+        }
+        if let Some(n) = s.max_rounds {
+            args["max_rounds"] = json!(n);
+        }
+    }
     if sweep {
         args["mode"] = json!("sweep");
         args["points"] = json!(points);
@@ -295,6 +314,9 @@ pub fn optimize_summary(r: &Value) -> String {
             p["evaluations"],
             p["failed_evaluations"]
         );
+        if r["surrogate"].is_object() {
+            surrogate_summary(&mut s, r, &unit);
+        }
         let pr = &r["predicted"];
         let _ = writeln!(s, "Predicted: total loss {:.6} W", num(&pr["total_loss_w"]));
         for d in pr["devices"].as_array().into_iter().flatten() {
@@ -307,6 +329,103 @@ pub fn optimize_summary(r: &Value) -> String {
         }
     }
     s
+}
+
+/// The surrogate part of an `optimize_design` result: the run and a table of the
+/// kernel-checked points (round, role, x, kernel objective, the surrogate's estimate ± std).
+/// Values are printed as the tool returns them; the best point is the row whose parameters and
+/// objective are the proposal's.
+fn surrogate_summary(s: &mut String, r: &Value, unit: &str) {
+    let g = &r["surrogate"];
+    let p = &r["proposal"];
+    let _ = writeln!(
+        s,
+        "Surrogate {}: {} kernel runs ({} failed), {} start points, {} of at most {} rounds, \
+         converged = {}; best point from round {} ({})",
+        g["model"].as_str().unwrap_or_default(),
+        g["kernel_runs"],
+        g["failed_runs"],
+        g["initial_samples"],
+        g["rounds"],
+        g["max_rounds"],
+        g["converged"],
+        g["best_round"],
+        g["best_role"].as_str().unwrap_or_default()
+    );
+    let _ = writeln!(
+        s,
+        "Kernel-checked points (kernel: a project run; estimate: the surrogate's prediction \
+         before the run, not a result):"
+    );
+    let params: Vec<&Value> = p["parameters"].as_array().into_iter().flatten().collect();
+    let best_x: Vec<&Value> = params.iter().map(|q| &q["value"]).collect();
+    let x_head = params
+        .iter()
+        .map(|q| {
+            format!(
+                "{} [{}]",
+                q["parameter"].as_str().unwrap_or_default(),
+                q["unit"].as_str().unwrap_or_default()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let rows: Vec<(&Value, String)> = g["checked"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|c| {
+            let x = c["x"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|v| format!("{:.6e}", num(v)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            (c, x)
+        })
+        .collect();
+    let w = rows
+        .iter()
+        .map(|(_, x)| x.chars().count())
+        .chain([x_head.chars().count()])
+        .max()
+        .unwrap_or_default();
+    let objective = p["objective"].as_str().unwrap_or_default();
+    let kernel_head = format!("kernel {objective} [{unit}]");
+    let kw = kernel_head.chars().count().max(14);
+    let _ = writeln!(
+        s,
+        "  {:>5}  {:<9}  {x_head:<w$}  {kernel_head:<kw$}  estimate ± std [{unit}]",
+        "round", "role"
+    );
+    for (c, x) in &rows {
+        let kernel = match c["error"].as_str() {
+            Some(e) => format!("failed: {e}"),
+            None if c["feasible"] == true => format!("{:.6}", num(&c["objective"])),
+            None => format!("{:.6} (infeasible)", num(&c["objective"])),
+        };
+        let estimate = match c["estimate"].as_object() {
+            Some(e) => format!(
+                "{:.6} ± {:.3e}",
+                num(&e["objective"]),
+                num(&e["objective_std"])
+            ),
+            None => "-".to_string(),
+        };
+        let x_values: Vec<&Value> = c["x"].as_array().into_iter().flatten().collect();
+        let best = if x_values == best_x && c["objective"] == p["objective_value"] {
+            "  <- best"
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            s,
+            "  {:>5}  {:<9}  {x:<w$}  {kernel:<kw$}  {estimate}{best}",
+            c["round"].to_string(),
+            c["role"].as_str().unwrap_or_default()
+        );
+    }
 }
 
 /// `jouleon schematic`: `schematic_to_netlist` (SPICE out of a schematic, or a placed
