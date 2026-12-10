@@ -10,6 +10,7 @@ members = [
     "crates/jouleon-cli",
     "crates/jouleon-fem2d",
     "crates/jouleon-llm",
+    "crates/jouleon-surrogate",
     "crates/jouleon-py",
 ]
 # jouleon-py needs a Python toolchain (maturin); it is built separately.
@@ -23,6 +24,7 @@ default-members = [
     "crates/jouleon-cli",
     "crates/jouleon-fem2d",
     "crates/jouleon-llm",
+    "crates/jouleon-surrogate",
 ]
 
 [workspace.package]
@@ -30,7 +32,7 @@ version = "2.12.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/lki1354/Jouleon"
-rust-version = "1.88"
+rust-version = "1.95"
 
 [workspace.dependencies]
 jouleon-core = { path = "crates/jouleon-core" }
@@ -39,6 +41,7 @@ jouleon-io = { path = "crates/jouleon-io" }
 jouleon-ai = { path = "crates/jouleon-ai" }
 jouleon-mcp = { path = "crates/jouleon-mcp" }
 jouleon-llm = { path = "crates/jouleon-llm" }
+jouleon-surrogate = { path = "crates/jouleon-surrogate" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
@@ -52,3 +55,49 @@ tower-service = "0.3"
 bytes = "1"
 # Async runtime for the MCP server only; jouleon-core stays synchronous. MIT.
 tokio = { version = "1", default-features = false }
+# Neural-network training for the surrogate models (jouleon-surrogate only, v2.13.0). MIT OR
+# Apache-2.0, pure Rust, builds for aarch64-linux-android and wasm32. Pinned: the 0.22 API is
+# new and changes between minor versions. Needs rustc >= 1.95 (workspace MSRV). No default
+# features: `std` pulls the MPL-2.0 crate `colored` (rejected by deny.toml) and `burn-optim`
+# does not build without it, so jouleon-surrogate writes Adam itself. `flex` is the CPU
+# backend, `autodiff` the gradients.
+burn = { version = "=0.22.1", default-features = false, features = ["flex", "autodiff"] }
+
+# The MLP training of jouleon-surrogate runs inside burn and its matrix kernels (gemm, pulp);
+# unoptimised it is about 20x slower (measured: 15 s instead of 1 s for 1000 Adam steps on 300
+# points), which made the debug test suite take minutes. Optimise these crates and
+# jouleon-surrogate also in dev builds; the rest of the debug build is unchanged. gemm-f16 also
+# needs it for aarch64 (Android): unoptimised, its fp16 inline assembly fails to assemble
+# ("instruction requires: fullfp16") in a debug `cargo build --target aarch64-linux-android`.
+[profile.dev.package.jouleon-surrogate]
+opt-level = 3
+[profile.dev.package.burn-flex]
+opt-level = 3
+[profile.dev.package.burn-autodiff]
+opt-level = 3
+[profile.dev.package.burn-backend]
+opt-level = 3
+[profile.dev.package.burn-tensor]
+opt-level = 3
+[profile.dev.package.burn-dispatch]
+opt-level = 3
+[profile.dev.package.burn-std]
+opt-level = 3
+[profile.dev.package.burn-ir]
+opt-level = 3
+[profile.dev.package.gemm]
+opt-level = 3
+[profile.dev.package.gemm-common]
+opt-level = 3
+[profile.dev.package.gemm-f32]
+opt-level = 3
+[profile.dev.package.pulp]
+opt-level = 3
+[profile.dev.package.half]
+opt-level = 3
+[profile.dev.package.num-traits]
+opt-level = 3
+[profile.dev.package.bytemuck]
+opt-level = 3
+[profile.dev.package.gemm-f16]
+opt-level = 3

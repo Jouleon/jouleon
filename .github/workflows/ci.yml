@@ -148,7 +148,7 @@ jobs:
           echo "ANDROID_NDK=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_API_LEVEL=28" >> "$GITHUB_ENV"
       # Type-checks the core and the Flutter bridge crate for the mobile target.
-      - run: cargo check --target ${{ matrix.target }} -p jouleon-core -p jouleon-library -p jouleon-ffi
+      - run: cargo check --target ${{ matrix.target }} -p jouleon-core -p jouleon-library -p jouleon-ffi -p jouleon-surrogate
 
   android-app:
     name: Android app (flutter build apk, arm64)
@@ -197,7 +197,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       # AGENTS.md rule 3: the core (and the parts library it ships with) stays portable to WASM.
       # The bridge crate builds for the web demo (v2.5.0) without llama.cpp and the MCP server.
-      - run: cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi
+      - run: cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi -p jouleon-surrogate
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: 3.50.1
@@ -233,16 +233,17 @@ jobs:
           if-no-files-found: ignore
 
   msrv:
-    name: MSRV (Rust 1.88, whole workspace)
+    name: MSRV (Rust 1.95, whole workspace)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: "1.88"
+          toolchain: "1.95"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      # rust-version = "1.88" in the workspace (rmcp 3.x declares 1.88, clap_lex 1.x needs
-      # edition 2024 / 1.85). The whole default workspace is held to it.
+      # rust-version = "1.95" in the workspace (burn 0.22 in jouleon-surrogate declares 1.95;
+      # rmcp 3.x needs 1.88, clap_lex 1.x edition 2024 / 1.85). The whole default workspace is
+      # held to it.
       - run: cargo check --locked --all-targets
 
   deny:

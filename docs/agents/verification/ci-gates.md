@@ -22,7 +22,7 @@ sockets, `app/` platform folders); a regression found on `main` is fixed in a fo
 | Mobile type check | `cargo check --target aarch64-linux-android` for core, library, ffi (builds llama.cpp with the NDK, API 28) | yes |
 | Python bindings (CPython 3.15, Linux) | `cargo clippy -p jouleon-py -- -D warnings`, then `maturin build --release -m crates/jouleon-py/Cargo.toml` (maturin >=1.5,<2), install the abi3 wheel into a fresh venv, `python -m pytest crates/jouleon-py/tests` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
-| MSRV | `cargo +1.88 check --locked --all-targets` (whole default workspace incl. llama.cpp through jouleon-ffi; `rust-version = "1.88"`) | yes |
+| MSRV | `cargo +1.95 check --locked --all-targets` (whole default workspace incl. llama.cpp through jouleon-ffi; `rust-version = "1.95"`, set by burn 0.22 in jouleon-surrogate) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 | Flutter app (Linux) | `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
 
