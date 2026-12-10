@@ -44,6 +44,9 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 | `f5-round-wire-sine-vs-bessel-x5` | same, a/δ = 5 | active | **yes** | V12-VER-01 (#186) |
 | `custom-coax-l` | `field2d_extract_rl`, template `custom` (f = 0) | active | no | V12-VER-01 (#186) |
 | `custom-coax-c` | `field2d_capacitance`, template `custom` | active | no | V12-VER-01 (#186) |
+| `feldlabor-round-wire-skin` | `field2d_extract_rl`, `round_wire` | active | no | NILM Feldlabor port |
+| `feldlabor-wire-band-c` | `field2d_capacitance`, template `custom` | active | no | NILM Feldlabor port |
+| `feldlabor-capsense-stack-c` | `field2d_capacitance`, template `custom` | active | no | NILM Feldlabor port |
 
 ## Tools
 
@@ -85,9 +88,9 @@ Conventions the cases rely on (please keep them when renaming):
 
 | Kind | Tolerance | Cases |
 |------|-----------|-------|
-| P1 reproduces the exact solution (linear potential) | rel 1e-8 (sparse solver rounding) | `bar-rdc`, `plate-c`, `plate-c-two-layer` |
+| P1 reproduces the exact solution (linear potential) | rel 1e-8 (sparse solver rounding) | `bar-rdc`, `plate-c`, `plate-c-two-layer`, `feldlabor-capsense-stack-c` |
 | Static FEM vs. closed form, default mesh | rel 0.5 % | `coax-c`, `two-conductor-cmatrix`, `coax-l`, `toroid-l`, `dc-limit` |
-| Eddy current up to a/δ ≈ 10, or open domain | rel 1 % | `round-wire-skin`, `slot-conductor`, `proximity-two-wires`, `coaxial-coils-m` |
+| Eddy current up to a/δ ≈ 10, or open domain | rel 1 % | `round-wire-skin`, `feldlabor-round-wire-skin`, `slot-conductor`, `proximity-two-wires`, `coaxial-coils-m` |
 | Literature approximation formula | rel 2 % | `microstrip-*` (Hammerstad–Jensen 0.2 % plus edge singularity and domain truncation) |
 | Convergence order (P1) | abs 0.2 | `laplace-manufactured`, `mesh-convergence-*` |
 | Richardson-extrapolated value | rel 0.1 % | `mesh-convergence-*` |
@@ -95,7 +98,7 @@ Conventions the cases rely on (please keep them when renaming):
 | F6 on a structured mesh (P1 nodally exact) | abs 1e-9 K, rel 1e-9 | `f6-slab` |
 | F5 step response, BE at h ≈ τ/200 | 1 % (BE stretches τ by h/(2τ) = 0.24 %) | `f5-rl-step-stranded` |
 | F5 sine: ωL' vs. Z'(jω); R', P̄ vs. Z'(s_h) at the BE effective frequency | rel 2 %; rel 1 % | `f5-round-wire-sine-vs-bessel*` |
-| Custom model vs. closed form | rel 0.5 % | `custom-coax-l`, `custom-coax-c` |
+| Custom model vs. closed form | rel 0.5 % | `custom-coax-l`, `custom-coax-c`, `feldlabor-wire-band-c` |
 
 ## Oracles
 
@@ -106,10 +109,10 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
 
 | Route | Used by |
 |-------|---------|
-| Radial diffusion ODE (`solve_ivp`, no Bessel functions) | `round-wire-skin`, `dc-limit` |
+| Radial diffusion ODE (`solve_ivp`, no Bessel functions) | `round-wire-skin`, `feldlabor-round-wire-skin`, `dc-limit` |
 | 1D diffusion ODE by shooting (no hyperbolic functions) | `slot-conductor` |
 | Quadrature of Ampère's H(r) for the magnetic energy | `coax-l`, `toroid-l`, `dc-limit` |
-| Quadrature of series shells / layers | `coax-c`, `plate-c*`, `two-conductor-cmatrix` |
+| Quadrature of series shells / layers | `coax-c`, `plate-c*`, `two-conductor-cmatrix`, `feldlabor-wire-band-c`, `feldlabor-capsense-stack-c` |
 | Cell-network (finite-volume) potential solve | `bar-rdc` |
 | Spectral-domain Galerkin method of moments | `microstrip-*` (agrees with H-J to ≤ 0.12 %) |
 | Neumann double-loop integral, Gauss–Legendre averaging | `coaxial-coils-m` |
