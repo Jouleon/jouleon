@@ -55,8 +55,9 @@ Z_th and T_j(t) of a Foster network, `evaluate_project`, `field2d_extract_rl`,
 `load_profile_simulate` and `magnetics_design` (#287). Their descriptions are shorter and rarely
 used options are left out of their schemas (for example litz and foil conductors in the
 designer, lifetime models in the load profile, F_R models in `magnetics_losses`);
-`field2d_extract_rl` must name its frequencies (0 = DC). The tools themselves and the MCP
-schemas are unchanged. Projects of the other topologies go through `evaluate_project`; the
+`field2d_extract_rl` must name its frequencies (0 = DC); the surrogate-assisted search of
+`optimize_design` (`surrogate`, `surrogate_model`, `max_rounds`, since v2.13.0) is only in
+the full set. The tools themselves and the MCP schemas are unchanged. Projects of the other topologies go through `evaluate_project`; the
 schematic tools, mission and lifetime tools, `transformer_design` and the other field tools
 need a cloud model or `--tools full`. The local context window defaults to 12 288 tokens
 (`--n-ctx` on the command line).

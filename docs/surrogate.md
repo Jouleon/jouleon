@@ -107,3 +107,112 @@ sets and for comparison.
 In `jouleon_io::surrogate_optimize` the objective and constraints come from the project's
 `optimizer` settings (`penalty_weight` → penalty, else reject); `method`, `x_tol` and
 `max_evaluations` of those settings do not apply.
+
+## Interfaces
+
+The assistant, the MCP server, the command line and the Python package run the surrogate
+through the one tool `optimize_design` (`crates/jouleon-ai/src/tools/optimizer.rs`), which
+calls `jouleon_io::surrogate_optimize` and computes nothing itself. `jouleon-ai` enables the
+`surrogate` feature of `jouleon-io`, so every build that has the tool has the surrogate. The
+app follows in a later step of v2.13.0.
+
+### Tool inputs (`optimize_design`)
+
+Three optional inputs, in addition to the existing ones (all additive; without them the tool
+behaves as before):
+
+| Input | Type | Default | Meaning |
+|---|---|---|---|
+| `surrogate` | boolean | `false` | Mode `optimize` only: surrogate-assisted search over 1 to 6 parameters |
+| `surrogate_model` | `"rbf"` or `"mlp"` | `"rbf"` | The model (`ModelKind`) |
+| `max_rounds` | integer, 1 to 20 | 5 | Largest number of fit and kernel-check rounds (count) |
+
+The other `SurrogateOptions` keep their defaults (table above). `surrogate_model` or
+`max_rounds` without `surrogate: true`, and `surrogate: true` with `mode: "sweep"`, are tool
+errors. Errors of `jouleon-io` (more than 6 parameters, a parameter the project does not
+have, no usable kernel point) come back unchanged.
+
+### Tool result
+
+The result has the shape of the kernel optimizer's: `project` (the proposed project file),
+`proposal` (best kernel point: `parameters` [{parameter, value, unit}], `objective`,
+`objective_value`, `objective_unit`, `constraints` [{name, value, unit}], `feasible`,
+`converged`, `evaluations` = kernel runs, `failed_evaluations`), `predicted` (the
+`evaluate_project` result of the proposed project), `history` (last `max_history` kernel
+records) and `note`. It adds `surrogate`:
+
+```json
+{
+  "model": "rbf",
+  "kernel_runs": 35,
+  "failed_runs": 0,
+  "rounds": 1,
+  "max_rounds": 5,
+  "converged": true,
+  "initial_samples": 20,
+  "best_round": 1,
+  "best_role": "best",
+  "checked": [
+    {
+      "round": 1,
+      "role": "best",
+      "x": [22267.853676605413],
+      "objective": 5.928740229040576,
+      "constraints": [-75.9191202626838],
+      "feasible": true,
+      "error": null,
+      "estimate": {
+        "objective": 5.927835042511772,
+        "objective_std": 0.007882013719499528,
+        "constraints": [-75.92049701772991],
+        "constraints_std": [0.014921800085513998]
+      }
+    }
+  ],
+  "note": "every number is a kernel run except estimate: ..."
+}
+```
+
+(buck example, `examples/projects/buck-optimizer.jouleon`, only the first checked point.)
+`checked` holds every kernel-checked point of rounds 1 and later (roles `best`, `uncertain`,
+`pareto`) in call order; the start sample (role `initial`) is counted in `initial_samples`
+and is in `history` with `max_history`. `x` follows the order and units of
+`proposal.parameters`, `objective` is in `objective_unit`, `constraints` in the units of
+`proposal.constraints` (g ≤ 0 feasible). **`estimate` is the surrogate's prediction (mean and
+std) made before the kernel run: an estimate, never a result**; every other number is a
+kernel run. Numbers are raw SI values with unit fields, like the rest of `optimize_design`;
+the assistant's engineering-unit display (v2.12.0) leaves them unchanged, as it does for the
+kernel optimizer's proposal.
+
+The compact tool set of small local models keeps `optimize_design` without the three inputs
+(its text stays at 23 763 bytes, below the 24 000-byte budget); the surrogate is offered with
+the full tool set (cloud models, `--tools full`) and over MCP.
+
+### Command line
+
+```bash
+jouleon optimize --surrogate examples/projects/buck-optimizer.jouleon
+jouleon optimize --surrogate --surrogate-model mlp --max-rounds 3 project.jouleon
+jouleon optimize --surrogate --json project.jouleon      # the tool result
+```
+
+`--surrogate` conflicts with `--sweep`; `--surrogate-model` and `--max-rounds` need
+`--surrogate` (usage errors, exit code 2). The summary prints the proposal, the run and a
+table of the kernel-checked points:
+
+```
+Surrogate rbf: 35 kernel runs (0 failed), 20 start points, 1 of at most 5 rounds, converged = true; best point from round 1 (best)
+Kernel-checked points (kernel: a project run; estimate: the surrogate's prediction before the run, not a result):
+  round  role       switching_frequency [Hz]  kernel total_loss [W]  estimate ± std [W]
+      1  best       2.226785e4                5.928740               5.927835 ± 7.882e-3
+      ...
+      1  best       2.238491e4                5.928687               5.927892 ± 6.358e-3  <- best
+      1  uncertain  1.600013e4                6.185516               6.149881 ± 6.607e-2
+```
+
+### MCP and Python
+
+The MCP server lists the inputs in the `optimize_design` schema and passes the result through
+unchanged. Python (`crates/jouleon-py`, no change needed, it runs every tool by name):
+`jouleon.optimize_design(project=p, surrogate=True)` or
+`jouleon.call("optimize_design", {"project": p, "surrogate": True})`.

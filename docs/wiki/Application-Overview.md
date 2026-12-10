@@ -132,7 +132,8 @@ Tools available through all paths include converter losses for every template
 (`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`),
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
-(`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`) and
+(`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,
+since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/lki1354/jouleon/blob/main/docs/surrogate.md)) and
 project/library access (`validate_project`, `evaluate_project`, `list_components`,
 `get_component`, `propose_component`).
 
