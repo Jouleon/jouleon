@@ -60,6 +60,11 @@ cargo clippy --all-targets -- -D warnings
 step "cargo clippy -p jouleon-llm --features local,cloud -D warnings"
 cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
 
+# jouleon-io with the optional `surrogate` feature (v2.13.0): not in the default build.
+step "cargo clippy + test -p jouleon-io --features surrogate"
+cargo clippy -p jouleon-io --all-targets --features surrogate -- -D warnings
+cargo test -p jouleon-io --features surrogate --test surrogate
+
 step "cargo test"
 # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
 cargo test
@@ -93,13 +98,13 @@ if [[ $mobile -eq 1 ]]; then
     env ANDROID_NDK="$ndk" ANDROID_API_LEVEL=28 \
       "CC_${t//-/_}=$bin/${t}28-clang" "CXX_${t//-/_}=$bin/${t}28-clang++" \
       "AR_${t//-/_}=$bin/llvm-ar" \
-      cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi
+      cargo check --target "$t" -p jouleon-core -p jouleon-library -p jouleon-ffi -p jouleon-surrogate
   done
 fi
 
 if [[ $wasm -eq 1 ]]; then
   step "cargo check --target wasm32-unknown-unknown"
-  cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi
+  cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library -p jouleon-ffi -p jouleon-surrogate
 fi
 
 if [[ $deny -eq 1 ]]; then
