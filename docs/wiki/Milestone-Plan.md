@@ -41,7 +41,7 @@ gantt
     section Extension
     v1.2.0 2D field extended           :milestone, m12, 2027-03-05, 0d
     v2.0.0 Extension                   :milestone, m20, 2027-05-28, 0d
-    v2.1.0 – v2.12.0 (implemented)     :done, v2x, 2026-12-01, 2026-12-09
+    v2.1.0 – v2.13.0 (implemented)     :done, v2x, 2026-12-01, 2026-12-10
     v2.3.0 Bilingual + templates       :milestone, m23, 2026-12-11, 0d
     v2.7.0 Warnings and safeguards     :milestone, m27, 2026-12-18, 0d
     v2.4.0 Kernel performance          :milestone, m24, 2026-12-20, 0d
@@ -82,6 +82,7 @@ the chart.*
 | **v2.10.0 – Magnetics and lifetime** | 26 Feb 2027 | 🟢 implemented 8 Dec (PR #295) | Transformers with several windings, μ_r roll-off, Steinmetz(T), DC bias; buck inductor in mode 4; lifetime models LESIT/Bayerer | Reference cases vs. Dowell, leakage inductance, datasheet curves and Bayerer by hand, physics review passed |
 | **v2.11.0 – Schematic and converter models** | 12 Mar 2027 | 🟢 implemented 8 Dec | Net highlighting, wires that follow moved parts, SPICE import of IGBT/STEP; sweep and optimizer unified; model limits for flyback CCM and resonant converters | Flyback power balance < 0.1 %, resonant switching current vs. exact circuit, physics review passed |
 | **v2.12.0 – Local AI quality** | 26 Mar 2027 | 🟢 implemented 9 Dec; model evaluation 6 of 8 by majority over 3 seeds, 7/8 target missed, follow-up open | Local 7B model on 7 of 8 test prompts, structured warnings, compact tool set extended by the 2.0 tools | `jouleon assistant --eval` reaches 7/8 stably over several runs |
+| **v2.13.0 – Parallel sweeps and surrogate models** | – | 🟢 implemented 10 Dec (#305) | Sweep points in parallel (bit-identical to serial); surrogate-assisted optimisation up to 6 parameters with an RBF model (default) or a Burn MLP ensemble, every candidate checked by the kernel; AI tool, MCP, CLI `--surrogate` and the optimizer page | Optimum within 1 % of the kernel minimiser with at most 10 % of a grid's kernel runs; only kernel values in results and reports |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v3.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 

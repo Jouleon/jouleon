@@ -60,10 +60,11 @@ cargo clippy --all-targets -- -D warnings
 step "cargo clippy -p jouleon-llm --features local,cloud -D warnings"
 cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
 
-# jouleon-io with the optional `surrogate` feature (v2.13.0): not in the default build.
-step "cargo clippy + test -p jouleon-io --features surrogate"
+# jouleon-io's optional `surrogate` feature (v2.13.0): the workspace test run has it on through
+# jouleon-ai; lint its tests here and keep the build without it.
+step "cargo clippy -p jouleon-io --features surrogate; cargo check -p jouleon-io"
 cargo clippy -p jouleon-io --all-targets --features surrogate -- -D warnings
-cargo test -p jouleon-io --features surrogate --test surrogate
+cargo check -p jouleon-io
 
 step "cargo test"
 # Debug build: reference cases marked "slow" are format-checked and reported as skipped.

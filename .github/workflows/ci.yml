@@ -68,13 +68,13 @@ jobs:
       - name: Clippy jouleon-llm (local, cloud)
         if: runner.os == 'Linux'
         run: cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
-      # jouleon-io's optional `surrogate` feature (jouleon-surrogate, burn) is off in the
-      # workspace build; lint it and run its verification test on its own. Linux only.
-      - name: jouleon-io with the surrogate feature
+      # jouleon-io's optional `surrogate` feature (jouleon-surrogate, burn): the workspace test
+      # run has it on through jouleon-ai; lint its tests here and keep the build without it.
+      - name: jouleon-io with and without the surrogate feature
         if: runner.os == 'Linux'
         run: |
           cargo clippy -p jouleon-io --all-targets --features surrogate -- -D warnings
-          cargo test -p jouleon-io --features surrogate --test surrogate
+          cargo check -p jouleon-io
       # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
       # Includes the jouleon-llm tests with `local,cloud` (tiny GGUF model through llama.cpp,
       # cloud mock) through the same feature unification; a separate `cargo test -p jouleon-llm`
