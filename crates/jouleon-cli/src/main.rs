@@ -495,8 +495,10 @@ enum Command {
     /// Optimizer or grid sweep of a project with its `optimizer` section, tool
     /// `optimize_design`.
     ///
-    /// The result is a proposal: the project file is not changed. Exit code 0 ok, 2 for an
-    /// unreadable file or invalid input.
+    /// The result is a proposal: the project file is not changed. With `--surrogate` a
+    /// surrogate model proposes where the kernel (a project run) evaluates; every printed
+    /// result is a kernel run, the surrogate's estimates are shown next to the kernel values.
+    /// Exit code 0 ok, 2 for an unreadable file or invalid input.
     Optimize {
         /// Project file (`.jouleon`, format version 8), `-` for stdin.
         input: PathBuf,
@@ -513,6 +515,16 @@ enum Command {
         /// p_out W, t_j_max °C, t_sink °C, loss:<device> W, t_j:<device> °C, or all).
         #[arg(long, value_delimiter = ',')]
         outputs: Vec<String>,
+        /// Surrogate-assisted optimisation (1 to 6 parameters): Latin hypercube start sample,
+        /// then rounds of surrogate fit and kernel checks (docs/surrogate.md).
+        #[arg(long, conflicts_with = "sweep")]
+        surrogate: bool,
+        /// Surrogate model (default rbf).
+        #[arg(long, value_enum, requires = "surrogate")]
+        surrogate_model: Option<SurrogateModel>,
+        /// Surrogate: largest number of fit and kernel-check rounds (count, 1 to 20, default 5).
+        #[arg(long, requires = "surrogate")]
+        max_rounds: Option<usize>,
         /// Print the tool result as JSON instead of the summary.
         #[arg(long)]
         json: bool,
@@ -597,6 +609,24 @@ enum Command {
         #[arg(long)]
         project_dir: Option<PathBuf>,
     },
+}
+
+/// Surrogate model of `jouleon optimize --surrogate`.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum SurrogateModel {
+    /// Cubic radial basis functions with linear tail (fast, the default).
+    Rbf,
+    /// Ensemble of 5 small neural networks (slower).
+    Mlp,
+}
+
+impl SurrogateModel {
+    fn as_str(self) -> &'static str {
+        match self {
+            SurrogateModel::Rbf => "rbf",
+            SurrogateModel::Mlp => "mlp",
+        }
+    }
 }
 
 /// Field runs of `jouleon field2d`.
@@ -1254,11 +1284,18 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             points,
             log,
             outputs,
+            surrogate,
+            surrogate_model,
+            max_rounds,
             json,
         } => {
+            let surrogate = surrogate.then(|| v2::Surrogate {
+                model: surrogate_model.map(SurrogateModel::as_str),
+                max_rounds,
+            });
             return Ok(ExitCode::from(v2::optimize(
-                &input, sweep, points, log, &outputs, json,
-            )))
+                &input, sweep, points, log, &outputs, surrogate, json,
+            )));
         }
         Command::Schematic {
             input,

@@ -20,7 +20,7 @@ generic `example-*` parts, no real datasheet values.
 
 ## Setup
 
-1. Build or install the `jouleon` binary (rustc ≥ 1.88):
+1. Build or install the `jouleon` binary (rustc ≥ 1.95):
 
    ```bash
    cargo install --path crates/jouleon-cli        # puts jouleon into ~/.cargo/bin

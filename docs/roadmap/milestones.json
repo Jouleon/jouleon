@@ -241,6 +241,15 @@
       ]
     },
     {
+      "title": "v2.13.0 – Parallele Sweeps und Surrogatmodelle",
+      "due_on": null,
+      "state": "open",
+      "description": "Gestartet von Lukas am 10.12.2026, umgesetzt 10.12.2026 (Release Notes: docs/releases/v2.13.0.md, Methode: docs/surrogate.md). Sweep-Punkte parallel in jouleon-io; Surrogat-gestützte Optimierung mit RBF (Standard) oder Burn-MLP-Ensemble bis 6 Parameter, nur Kernel-geprüfte Werte als Ergebnis; KI-Werkzeug, MCP, CLI und Optimierer-Seite der App.",
+      "issues": [
+        305
+      ]
+    },
+    {
       "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",

@@ -90,7 +90,7 @@ The Flutter app is available in **English and German**. Its main pages:
 | Field 2D | Field templates and geometry editor, F1–F6 solutions as colour maps with field lines, R_ac/L/C extraction |
 | Magnetics | Inductor designer: core, material, air gap, round wire / foil / litz; L, B̂, saturation margin, core and winding loss, ΔT; design proposals |
 | Load profile | Mode 4: T_j(t) and P(t) over a load profile, rainflow table of temperature cycles |
-| Optimizer | Vary 1–3 parameters within bounds; grid evaluation (heat map) or search (Brent / golden section / Nelder–Mead); minimise loss or T_j, maximise efficiency |
+| Optimizer | Vary 1–4 parameters within bounds; grid evaluation (heat map) or search (Brent / golden section / Nelder–Mead); minimise loss or T_j, maximise efficiency. Since 2.13: surrogate-assisted search (RBF or MLP) over up to 6 parameters, with the kernel-checked points and the surrogate's estimate ± σ next to each kernel value |
 | Buck (demo) | Quick buck loss calculator |
 | Assistant | Chat panel that answers questions about the open project through Jouleon's tools |
 | Settings | Language, own part library with datasheet import (every value confirmed, with source), assistant backend and models, MCP server with access token |
@@ -132,7 +132,8 @@ Tools available through all paths include converter losses for every template
 (`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`),
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
-(`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`) and
+(`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,
+since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/lki1354/jouleon/blob/main/docs/surrogate.md)) and
 project/library access (`validate_project`, `evaluate_project`, `list_components`,
 `get_component`, `propose_component`).
 
