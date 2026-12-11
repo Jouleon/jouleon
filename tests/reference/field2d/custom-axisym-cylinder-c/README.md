@@ -16,9 +16,9 @@ Default mesh. Points (r, z): (2, 5) mm and (1.5, 1) mm, the second near an end f
 Gauss's law on a cylinder of radius r and length L around the rod, charge Q = C·V:
 E(r) = Q/(2π·ε·L·r); V = ∫_a^b E dr = Q·ln(b/a)/(2π·ε·L), so
 
-C = 2π·ε0·ε_r·L/ln(b/a) = 2.0254 pF,
+C = 2π·ε0·ε_r·L/ln(b/a) = 2.0256 pF,
 
-W = C/2 = 1.0127 pJ per V². Between rod and tube φ(r) = V·ln(b/r)/ln(b/a) and
+W = C/2 = 1.0128 pJ per V². Between rod and tube φ(r) = V·ln(b/r)/ln(b/a) and
 E_r = V/(r·ln(b/a)), E_z = 0: 0.63093 V and 606.83 V/m at r = 1.5 mm, 0.36907 V and
 455.12 V/m at r = 2 mm.
 

@@ -144,18 +144,20 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   `axisymmetric_potential` (Steifigkeit mit 2π·r̄ je Dreieck, für P1 exakt),
   `BuiltModel::axisymmetric_electrostatic_problem` und
   `probe::probe_electrostatic_axisymmetric`. Die Feldsonde spiegelt an der Achse die
-  Stützstellen nach −r (φ ist gerade in r), damit ist E_r auf der Achse genau 0; ohne Spiegelung
+  Stützstellen nach −r (φ ist gerade in r), aber nur, wenn der eigene Bereich die Achse
+  berührt (sonst läge das Spiegelbild über einem dünnen Leiter auf der Achse), damit ist E_r auf der Achse 0; ohne Spiegelung
   lag E_r dort um 0,66 % von |E| daneben. Werkzeug: `field2d_capacitance` mit `template:
   "custom"` und einem axialsymmetrischen Modell liefert `c_matrix_f` (F) und `energy_j` (J je
   V²) für den ganzen Körper und Punktwerte als `r_m`, `z_m`, `e_r_v_per_m`, `e_z_v_per_m`.
   Geprüft: Kugeln konvergieren mit h² (Fehler 2,2e-3, 6,7e-4, 1,9e-4), geschichtete Kugeln
   (Reihenschaltung) 3e-4, Zylinder mit isolierenden Stirnflächen 1,2e-4, Plattenkondensator mit
-  Schutzring gegen ε0·π·(R + g/2)²/d 3,7e-4, Feld zwischen den Kugeln an fünf Winkeln (Pole
+  Schutzring und Deckel gegen Maxwells Formel (Treatise §201) 7,6e-5, Feld zwischen den Kugeln an fünf Winkeln (Pole
   eingeschlossen) 1e-3. Referenzfälle `field2d/custom-axisym-spheres-c` und
   `custom-axisym-cylinder-c`. **Nicht enthalten:** eine eigene Vorlage (das freie Modell deckt
   Kugeln, Zylinder, Scheiben ab) und die App: dort rechnet F4 weiter nur eben, die
-  Ergebnisstruktur der App kennt nur F/m; das kommt mit A5. Nahe der Achse konvergieren φ und E
-  langsamer (das Gewicht 2π·r ist dort klein), ein Punkt auf der Achse braucht ein feineres Netz.
+  Ergebnisstruktur der App kennt nur F/m; das kommt mit A5. Nahe der Achse ist der Fehler von φ und E
+  größer (das Gewicht 2π·r ist dort klein, die Ordnung bleibt h²), ein Punkt auf der Achse
+  braucht ein feineres Netz.
 
 ### A3 Gesteuerte Quellen und idealer Operationsverstärker (mittel, etwa 2 Tage, Rolle core-solver)
 
