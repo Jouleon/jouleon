@@ -13,7 +13,7 @@ and the resulting thermal behaviour of the system.
 **Jouleon** combines two parts:
 
 - **Joule**: after the Joule effect, the heating of a conductor by electric current,
-  P = I²·R. Every loss that Jouleon computes ends up as Joule heat.
+  P = I²·R, Heat / Energy: Q = I² R t (or E = I² R t). Every loss that Jouleon computes ends up as Joule heat.
 - **EON**: an acronym with four readings, each describing one side of the tool:
 
 | # | EON reading | Meaning |
