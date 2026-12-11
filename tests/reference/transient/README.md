@@ -18,6 +18,9 @@ case, shared models in [`transient_oracle.py`](transient_oracle.py) (NumPy/SciPy
 | `transient/half-bridge-ss` | `periodic_steady_state` | half bridge, R-L load to the midpoint: switch avg/RMS = mode-1 triangle forms | rel 1e-3 |
 | `transient/energy-balance` | `periodic_steady_state` | buck with R_on, R_L, ESR: P_in − P_out − Σ losses = 0 | abs 1e-6·P_in |
 | `transient/buck-mode1-vs-mode3` | `periodic_steady_state` | example-si-100v buck: mode-3 losses and T_j = `buck_losses` | rel 1e-3 (losses), abs 1e-3 K (T_j) |
+| `transient/opamp-integrator` | `transient_simulate` (`op_amp`, ideal) | integrator ramp −V·t/(R·C), virtual ground, output current | rel 1e-9 |
+| `transient/opamp-difference-amplifier` | `transient_simulate` (`op_amp`, ideal) | difference amplifier, matched and with 1 % mismatch on 100 V common mode | rel 1e-9 |
+| `transient/opamp-single-pole-step` | `transient_simulate` (`op_amp` with `a_ol`, `gbw`, `r_out`) | closed-loop gain k·A/(1 + β·k·A) and time constant 1/(2π·GBW·(β·k + 1/A)) of the step response | rel 1e-4 at dt_max = τ/88; rel 1e-7 for the settled value (finite loop gain) |
 
 The error order 2 under dt halving (error ratio ≈ 4) is not expressible as a JSON-pointer case;
 it is checked in the core tests of P4-CORE-01 (#118) and the proptests of P4-VER-02 (#126).
@@ -33,6 +36,10 @@ Time-domain simulation of a netlist from given initial element states.
 | ↳ `kind: "capacitor"`, `c`, `v0` | F, V | `v0` = v(n+) − v(n−) at t = 0 (default 0) |
 | ↳ `kind: "inductor"`, `l`, `i0` | H, A | `i0` from n+ through the element to n− at t = 0 (default 0) |
 | ↳ `kind: "voltage_source"`, `v` | V | DC, v(n+) − v(n−), active from t = 0 (a step when the states start at 0) |
+| ↳ `kind: "vcvs"`, `control: [c+, c−]`, `gain` | – | v(n+) − v(n−) = gain·(v(c+) − v(c−)); no current into the control nodes (A3, #308) |
+| ↳ `kind: "vccs"`, `control: [c+, c−]`, `gm` | S | gm·(v(c+) − v(c−)) flows from n+ through the source into n− |
+| ↳ `kind: "op_amp"`, `nodes: [out, ref]`, `inputs: [in+, in−]` | – | ideal operational amplifier: v(in+) = v(in−), no input current; needs feedback |
+| ↳ … with `a_ol`, `gbw`, `r_out` | –, Hz, Ω | open-loop gain a_ol/(1 + j·f·a_ol/gbw) and output resistance; built from the elements `<name>.gm`, `.r`, `.c`, `.buf`, `.ro` |
 | `initial_state` | – | `"element_ic"`: start from `v0`/`i0`, no DC operating point (SPICE `UIC`) |
 | `t_stop` | s | end time |
 | `dt_max` | s | largest allowed time step; the case tolerances are written for this step |
