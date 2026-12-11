@@ -21,6 +21,9 @@ case, shared models in [`transient_oracle.py`](transient_oracle.py) (NumPy/SciPy
 | `transient/opamp-integrator` | `transient_simulate` (`op_amp`, ideal) | integrator ramp −V·t/(R·C), virtual ground, output current | rel 1e-9 |
 | `transient/opamp-difference-amplifier` | `transient_simulate` (`op_amp`, ideal) | difference amplifier, matched and with 1 % mismatch on 100 V common mode | rel 1e-9 |
 | `transient/opamp-single-pole-step` | `transient_simulate` (`op_amp` with `a_ol`, `gbw`, `r_out`) | closed-loop gain k·A/(1 + β·k·A) and time constant 1/(2π·GBW·(β·k + 1/A)) of the step response | rel 1e-4 at dt_max = τ/88; rel 1e-7 for the settled value (finite loop gain) |
+| `transient/capacitive-divider-sine` | `transient_simulate` | sine source on C1 – C2 with R across C2 (loop of a source and capacitors only, #303): v_b(t) and source current vs. the closed form | rel 2e-7 at `rel_tol` 1e-8 |
+| `transient/capacitive-divider-pulse` | `transient_simulate` | pulse source on the same divider: charge redistribution at the start and at every edge, decay between the edges | rel 1e-6 at dt_max = τ/1000 |
+| `transient/opamp-charge-amplifier` | `transient_simulate` (`op_amp`, ideal) | charge amplifier C_s into the virtual ground, C_f ∥ R_f feedback (capacitor loop through the virtual short, #303): v_out(t), v_n, currents | rel 2e-7 at `rel_tol` 1e-8 |
 
 The error order 2 under dt halving (error ratio ≈ 4) is not expressible as a JSON-pointer case;
 it is checked in the core tests of P4-CORE-01 (#118) and the proptests of P4-VER-02 (#126).
