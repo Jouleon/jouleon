@@ -80,6 +80,9 @@ Owner: the `physics-verifier` role.
 | `transient/opamp-integrator` | active | `transient_simulate` | ideal operational amplifier (nullor): integrator ramp −V·t/(R·C), rel 1e-9 |
 | `transient/opamp-difference-amplifier` | active | `transient_simulate` | ideal difference amplifier: 10·(v2 − v1) matched, common-mode gain 9.009e-3 with 1 % mismatch, rel 1e-9 |
 | `transient/opamp-single-pole-step` | active | `transient_simulate` | operational amplifier with A_OL, GBW, r_out: closed-loop gain and bandwidth from the step response, rel 1e-4 (settled value 1e-7) |
+| `transient/capacitive-divider-sine` | active | `transient_simulate` | loop of a source and capacitors only (#303): sine on a capacitive divider, amplitude 86.45 V, source current, rel 1e-7 |
+| `transient/capacitive-divider-pulse` | active | `transient_simulate` | charge redistribution in a capacitor loop (#303): pulse on a capacitive divider, jumps ±ΔV·C1/(C1 + C2) at the start and at every edge, rel 1e-6 |
+| `transient/opamp-charge-amplifier` | active | `transient_simulate` | charge amplifier with an ideal amplifier (capacitor loop through the virtual short, #303): −(C_s/C_f)·jωτ/(1 + jωτ), 1.548 V, rel 2e-7 |
 | `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
 | `transformer/step-resistive-load` | active | `schematic_simulate` | DC step on winding 1, 2.5 Ω on winding 2: eigen solution of L·di/dt = u − R·i, τ = 0.39 µs and 1.03 ms, rel 1e-3 (V23-VER-02) |
 | `transformer/sine-steady-state` | active | `schematic_simulate` | 50 kHz sine, phasor steady state from the winding `i0`, abs 1e-3 of the peak |

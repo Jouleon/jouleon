@@ -164,12 +164,17 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   `transient/opamp-integrator`, `opamp-difference-amplifier` und `opamp-single-pole-step`.
   Grenzen: keine Versorgungsschienen (kein Begrenzen, keine Anstiegsgeschwindigkeit; der
   ideale Verstärker unterscheidet Gegen- und Mitkopplung nicht, Komparator und Schmitt-Trigger
-  gehen also nicht). #303 ist **nicht** mit gelöst und wiegt hier schwerer als gedacht: Mit
-  dem idealen Verstärker scheitern Differenzierer, Ladungsverstärker und eine Kapazität direkt
-  am Ausgang (Masche nur aus Kapazitäten, Spannungsquellen und dem virtuellen Kurzschluss).
-  Der Integrator geht; die anderen gehen mit dem Verstärker mit einem Pol und `r_out` > 0.
-  Für den Kapazitivsensor (Ladungsverstärker) ist #303 deshalb der nächste Schritt.
-  Schaltplan-Symbole, SPICE `E`/`G` und das Projektformat sind noch offen.
+  gehen also nicht). Schaltplan-Symbole, SPICE `E`/`G` und das Projektformat sind noch offen.
+- **#303 gelöst (11.12.2026):** Maschen nur aus Kapazitäten, Spannungsquellen, VCVS und dem
+  virtuellen Kurzschluss eines idealen Verstärkers rechnet `transient_simulate` jetzt:
+  kapazitiver Teiler an einer Quelle, Teilkapazitäten einer Kapazitätsmatrix, Differenzierer
+  und Ladungsverstärker (der Kapazitivsensor). Startwerte, die zum Maschensatz nicht passen,
+  und Sprünge einer Quelle in der Masche gleichen die Ladungen sofort aus. Referenzfälle
+  `transient/capacitive-divider-sine`, `capacitive-divider-pulse` und
+  `opamp-charge-amplifier`. Nicht gelöst bleiben: eine Lastkapazität direkt am Ausgang eines
+  idealen Verstärkers, dessen Ausgangsspannung über Widerstände festliegt (invertierender
+  Verstärker; mit `a_ol` und `gbw` geht es), und eine Masche über einen idealen Schalter
+  (`r_on` = 0).
 
 ### A4 Messketten-Blöcke (mittel, etwa 2–3 Tage, Rolle core-solver + interfaces)
 
@@ -320,6 +325,6 @@ Strategie entscheidet nur Lukas.
 - Referenzfälle: [`tests/reference/field2d/`](../../tests/reference/field2d/README.md)
   (`feldlabor-round-wire-skin`, `feldlabor-wire-band-c`, `feldlabor-capsense-stack-c`)
 - NILM_poc: `android-app/` (Feldlabor), `nilm/crates/nilm-sensor` (Messkette in Rust)
-- Offener Fehler im Schaltungslöser: #303
+- Maschen aus Kapazitäten und Spannungsquellen im Schaltungslöser: #303 (gelöst)
 - 3D in Flutter: [flutter_scene](https://pub.dev/packages/flutter_scene),
   [three_js](https://pub.dev/packages/three_js)
