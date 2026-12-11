@@ -50,6 +50,8 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 | `probe-round-wire-b` | `field2d_extract_rl`, `round_wire`, `points` | active | no | field probe (#308, A1) |
 | `probe-coax-e` | `field2d_capacitance`, `coax`, `points` | active | no | field probe (#308, A1) |
 | `probe-custom-two-wire-b` | `field2d_extract_rl`, template `custom`, `points` | active | no | field probe (#308, A1) |
+| `custom-axisym-spheres-c` | `field2d_capacitance`, template `custom` (axisymmetric), `points` | active | no | axisymmetric electrostatics (#308, A2) |
+| `custom-axisym-cylinder-c` | `field2d_capacitance`, template `custom` (axisymmetric), `points` | active | no | axisymmetric electrostatics (#308, A2) |
 
 ## Tools
 
@@ -68,6 +70,7 @@ Merged tools; the tool definition and full input schema is
 | `field2d_transient` | F5 planar, backward Euler (V12-FEM-02), MNA coupling (V12-CORE-01) | `template` (`solid_round_wire`, `stranded_coax_loop`, `custom`), `mode` (`current_driven` with `waveform`, `voltage_step` with `v_step`, `r_series`), `r_dc`, `length_z`, `h`, `t_stop`, `sample_times` | `samples[k].i_a`, `tau_63_s`, `i_final_a`, `v_end_v`, `w_end_j`; sine: `fundamental` (peak phasors, `r_ohm_per_m`, `x_ohm_per_m`, `l_h_per_m`), `p_mean_w` |
 | `field2d_extract_rl` / `field2d_capacitance`, template `custom` | F2 / F3 / F4 on a free geometry model (V12-FEM-03) | `model` (custom model JSON, version 1) | as the templates |
 | `field2d_extract_rl` / `field2d_capacitance` with `points` (field probe, #308 A1) | point values of the same solve, recovered gradient (`jouleon_fem2d::probe`), planar | `points` ([[x, y], …] in m); `field2d_capacitance` also `voltages` (V per conductor) | magnetic: `results[k].points[i]` with `b_x_re_t`, `b_x_im_t`, `b_y_re_t`, `b_y_im_t`, `b_abs_t` (peak phasors per 1 A; template `custom` at f = 0: `a_z_wb_per_m`, `b_x_t`, `b_y_t`, `b_abs_t`, also under `coils[c].points`); electric: `voltages_v`, `points[i]` with `phi_v`, `e_x_v_per_m`, `e_y_v_per_m`, `e_abs_v_per_m` |
+| `field2d_capacitance`, template `custom`, `model_kind` axisymmetric (#308 A2) | F4 axisymmetric (r–z half plane, weight 2π·r) | `model` with `model_kind: {kind: axisymmetric}`, `points` ([[r, z], …] in m), `voltages` | `model_kind`, `c_matrix_f` (F, whole body), `energy_j` (J per V²); `points[i]` with `r_m`, `z_m`, `phi_v`, `e_r_v_per_m`, `e_z_v_per_m`, `e_abs_v_per_m` (E_r = 0 on the axis) |
 
 Conventions the cases rely on (please keep them when renaming):
 
