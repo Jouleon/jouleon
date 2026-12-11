@@ -123,6 +123,9 @@ Owner: the `physics-verifier` role.
 | `field2d/feldlabor-round-wire-skin` | active | `field2d_extract_rl` | NILM Feldlabor: 6 mm copper wire at 50 Hz … 1 kHz, Bessel solution 1 % |
 | `field2d/feldlabor-wire-band-c` | active | `field2d_capacitance` (custom) | NILM Feldlabor: conductor d = 6 mm, PVC, copper band 2 mm above: C' = 2πε/ln(b/a) 0.5 % |
 | `field2d/feldlabor-capsense-stack-c` | active | `field2d_capacitance` (custom) | NILM Feldlabor: capacitive sensor plates under the conductor, Maxwell matrix of series layers; C_p1 = 0 (shielded), ΔC = C_p2, 1e-8 |
+| `field2d/probe-round-wire-b` | active | `field2d_extract_rl` (`points`) | field probe: B of a 6 mm round wire per ampere at points in the air (Ampère, 0.75 %) and inside (uniform J at DC, 1 %; Bessel at 1 kHz, 2 % of the surface field) |
+| `field2d/probe-coax-e` | active | `field2d_capacitance` (`points`) | field probe: φ and E in a coaxial capacitor at 12 V, E = V/(r·ln(b/a)) 2 %, φ 0.5 % of V |
+| `field2d/probe-custom-two-wire-b` | active | `field2d_extract_rl` (custom, `points`) | field probe: B of a go and return wire at four sensor positions inside a circular flux wall, line currents and images, 0 and 50 Hz, 0.75 % |
 | `losses/steinmetz-ige-sine` | active | `magnetics_losses` | iGSE with sine B = Steinmetz k·f^α·B̂^β, k_i |
 | `losses/igse-triangle` | active | `magnetics_losses` | piecewise-linear iGSE, triangle B, D = 0.25 |
 | `losses/dowell-foil` | active | `magnetics_losses` | Dowell F_R(f), 4 foil layers, Δ = 1e-3 … 3 |

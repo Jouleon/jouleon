@@ -47,6 +47,9 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 | `feldlabor-round-wire-skin` | `field2d_extract_rl`, `round_wire` | active | no | NILM Feldlabor port |
 | `feldlabor-wire-band-c` | `field2d_capacitance`, template `custom` | active | no | NILM Feldlabor port |
 | `feldlabor-capsense-stack-c` | `field2d_capacitance`, template `custom` | active | no | NILM Feldlabor port |
+| `probe-round-wire-b` | `field2d_extract_rl`, `round_wire`, `points` | active | no | field probe (#308, A1) |
+| `probe-coax-e` | `field2d_capacitance`, `coax`, `points` | active | no | field probe (#308, A1) |
+| `probe-custom-two-wire-b` | `field2d_extract_rl`, template `custom`, `points` | active | no | field probe (#308, A1) |
 
 ## Tools
 
@@ -64,6 +67,7 @@ Merged tools; the tool definition and full input schema is
 | `field2d_thermal` | F6 planar steady heat conduction (V12-FEM-01) | `template` (`insulated_round_wire`, `busbar_on_plate`, `custom` with `model`, `msh` with `msh`, `msh_materials`, `msh_boundaries`), `q` (W/m³) or `current_rms` (A, RMS) with `sigma_20`, `alpha`, `iteration`; `points` | `points[k].t_c`, `t_max_c`, `region_mean_t_c[k].t_c` (°C), `boundaries[k].heat_w_per_m` (leaving), `source_w_per_m`, `energy_balance_error_w_per_m`, `electro_thermal` |
 | `field2d_transient` | F5 planar, backward Euler (V12-FEM-02), MNA coupling (V12-CORE-01) | `template` (`solid_round_wire`, `stranded_coax_loop`, `custom`), `mode` (`current_driven` with `waveform`, `voltage_step` with `v_step`, `r_series`), `r_dc`, `length_z`, `h`, `t_stop`, `sample_times` | `samples[k].i_a`, `tau_63_s`, `i_final_a`, `v_end_v`, `w_end_j`; sine: `fundamental` (peak phasors, `r_ohm_per_m`, `x_ohm_per_m`, `l_h_per_m`), `p_mean_w` |
 | `field2d_extract_rl` / `field2d_capacitance`, template `custom` | F2 / F3 / F4 on a free geometry model (V12-FEM-03) | `model` (custom model JSON, version 1) | as the templates |
+| `field2d_extract_rl` / `field2d_capacitance` with `points` (field probe, #308 A1) | point values of the same solve, recovered gradient (`jouleon_fem2d::probe`), planar | `points` ([[x, y], …] in m); `field2d_capacitance` also `voltages` (V per conductor) | magnetic: `results[k].points[i]` with `b_x_re_t`, `b_x_im_t`, `b_y_re_t`, `b_y_im_t`, `b_abs_t` (peak phasors per 1 A; template `custom` at f = 0: `a_z_wb_per_m`, `b_x_t`, `b_y_t`, `b_abs_t`, also under `coils[c].points`); electric: `voltages_v`, `points[i]` with `phi_v`, `e_x_v_per_m`, `e_y_v_per_m`, `e_abs_v_per_m` |
 
 Conventions the cases rely on (please keep them when renaming):
 
@@ -99,6 +103,7 @@ Conventions the cases rely on (please keep them when renaming):
 | F5 step response, BE at h ≈ τ/200 | 1 % (BE stretches τ by h/(2τ) = 0.24 %) | `f5-rl-step-stranded` |
 | F5 sine: ωL' vs. Z'(jω); R', P̄ vs. Z'(s_h) at the BE effective frequency | rel 2 %; rel 1 % | `f5-round-wire-sine-vs-bessel*` |
 | Custom model vs. closed form | rel 0.5 % | `custom-coax-l`, `custom-coax-c`, `feldlabor-wire-band-c` |
+| Field at a point (recovered gradient), default mesh | abs 0.75 % of the local field in air (0.3 radii or more from a conductor surface); 2 % of the local field next to a curved conductor surface; inside a conductor 1 % of the surface field at DC and 2 % with skin effect (a/δ ≤ 1.5); potential abs 0.5 % of the applied voltage (P1 interpolation, h²/8·\|φ''\|) | `probe-round-wire-b`, `probe-coax-e`, `probe-custom-two-wire-b` |
 
 ## Oracles
 
@@ -118,6 +123,8 @@ Shared code is in [`field2d_oracle.py`](field2d_oracle.py):
 | Neumann double-loop integral, Gauss–Legendre averaging | `coaxial-coils-m` |
 | Multipole/Bessel series of two round wires | `proximity-two-wires` (the reference itself) |
 | Own small P1 FEM on structured meshes (SciPy sparse) | `laplace-manufactured`, `mesh-convergence-*` |
+| Point field from Ampère's / Gauss's law, checked by power series and quadrature | `probe-round-wire-b`, `probe-coax-e` |
+| Line currents with images in a circle, checked by differences of A_z | `probe-custom-two-wire-b` |
 | Radial heat-conduction ODE by shooting (`solve_ivp`) | `f6-wire-insulation-convection` |
 | Fixed-point iteration vs. linear closed form | `f6-sigma-t-fixed-point` |
 | Complex-argument Bessel solution at s_h = (1 − e^(−jωh))/h, loss by quadrature | `f5-round-wire-sine-vs-bessel*` |

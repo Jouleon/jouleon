@@ -1,11 +1,11 @@
 # Vorschlag: 3D-Ansichten, Sensoren und Messkette – Jouleon und das NILM-Feldlabor
 
-Stand: 11.12.2026. **Vorschlag, nicht gestartet.** Angefragt von Lukas aus dem NILM-Projekt.
+Stand: 11.12.2026. **Entschieden und begonnen** (siehe Abschnitt 8): Aufteilung C, alle fünf
+Jouleon-Pakete A1 bis A5. A1 (Feldsonde) ist umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
 Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (allgemeiner Teil),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (Feldlabor als eigene Anwendung).
-Dieses Dokument entscheidet nichts. Es legt die Möglichkeiten nebeneinander, empfiehlt eine
-davon und zerlegt sie in Arbeitspakete, damit ein späterer Thread nach der Entscheidung ohne
-Rückfragen loslegen kann. `docs/strategy.md` und der Zeitplan bleiben unverändert.
+Dieses Dokument legt die Möglichkeiten nebeneinander, empfiehlt eine davon und zerlegt sie in
+Arbeitspakete. Die Entscheidungen von Lukas stehen in Abschnitt 8. `docs/strategy.md` und der Zeitplan bleiben unverändert.
 
 ## Kurzfassung
 
@@ -40,7 +40,9 @@ Zeilen JavaScript, die 3D-Darstellung in three.js (WebGL).
   (`tests/reference/field2d/feldlabor-*`, PR #304), geprüft gegen geschlossene Formeln.
   Befund dabei: Die App rechnet die Unsymmetrie ΔC des Kapazitivsensors mit einer
   Serienformel, die nur für eine schwebende obere Platte gilt. Im Sensor schirmt die obere
-  Platte die untere ab; ΔC ist 9,57-mal größer als in der App.
+  Platte die untere ab. Für den idealen Plattenstapel des Referenzfalls (gleiche Flächen)
+  ist ΔC 9,57-mal so groß wie nach der Serienformel; für die Geometrie der App ergibt die
+  Feldstudie in NILM_poc (`jouleon-studies/`) 0,482 pF statt 0,051 pF, also das 9,4-Fache.
 - Die Strommesskette ist ein Rust-Crate in NILM_poc (`nilm/crates/nilm-sensor`, PR 19 dort):
   ADS131M04 (Takt, Codes, Sinc3, Dezimation) und CT220 (Kopplung, Sensorpol, Rauschen,
   Sättigung, RC). Die Zahlen stimmen mit dem JavaScript der App überein.
@@ -115,6 +117,17 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   (1 %), Wert im Leiterinneren gegen die Bessel-Lösung. P1-Elemente haben stückweise konstante
   Gradienten; die Sonde braucht deshalb eine Glättung (Mittel über die Nachbardreiecke) und
   eine dokumentierte Genauigkeit.
+- **Umgesetzt (11.12.2026):** `jouleon_fem2d::probe`. Statt des Mittels über die
+  Nachbardreiecke wird der Gradient zurückgewonnen: An jedem Knoten wird ein quadratisches
+  Polynom an die Knotenpotenziale der Umgebung angepasst, nie über eine Materialgrenze oder
+  eine Leiteroberfläche hinweg (Zhang und Naga 2005). Das ist etwa zehnmal genauer als der
+  Elementgradient. Gemessen am Standardnetz: in Luft um den Runddraht 0,18 % im Mittel und
+  1,2 % am schlechtesten Punkt (direkt an der Leiteroberfläche; ab 0,3 Radien Abstand unter
+  0,5 %), im Leiter 1 bis 1,4 % des Oberflächenfelds bis a/δ = 1,4 und bis 5 % in der
+  Skinschicht bei a/δ = 6 bis 20, im Koaxialkabel bis 2,0 % am Innenleiter; nach einer
+  Verfeinerung 1,4 % in der Skinschicht, sonst unter 1 %. Die Toleranzen der Referenzfälle
+  `probe-*` sind 0,75 % in Luft, 2 % am gekrümmten Leiter und im Leiter mit Skineffekt, 1 %
+  im Leiter bei Gleichstrom. Nur ebene Modelle.
 
 ### A2 Elektrostatik rotationssymmetrisch (mittel, etwa 2 Tage, Rolle fem2d)
 
@@ -275,8 +288,13 @@ Strategie entscheidet nur Lukas.
 ## 8. Entscheidungen für Lukas
 
 1. **Aufteilung:** C wie empfohlen, oder alles in Jouleon (A), oder Jouleon unverändert lassen (B)?
+   **Entschieden am 11.12.2026: C.**
 2. **Jouleon-Pakete:** welche von A1 bis A5, in welcher Reihenfolge, als eigener Meilenstein?
+   **Entschieden am 11.12.2026: alle fünf**, je ein PR, in der Reihenfolge A1, A3, A2, A4, A5.
+   A1 ist umgesetzt (`jouleon_fem2d::probe`, `points` an `field2d_extract_rl`,
+   `field2d_capacitance` und `field2d_field_map`).
 3. **3D-Ansicht in Jouleon (A5):** gewünscht, obwohl das Feldlabor seine eigene behält?
+   **Entschieden am 11.12.2026: ja.**
 4. **Einbindung im Feldlabor:** Jouleon live als Rust-Abhängigkeit (Deploy-Key nötig) oder
    zuerst nur vorab berechnete Tabellen?
 5. **Strategie:** Bleibt „3D ist bewusst nicht Ziel“ unverändert? (Empfohlen: ja.)
