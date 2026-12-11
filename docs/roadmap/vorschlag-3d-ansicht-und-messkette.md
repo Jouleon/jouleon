@@ -1,8 +1,8 @@
 # Vorschlag: 3D-Ansichten, Sensoren und Messkette – Jouleon und das NILM-Feldlabor
 
 Stand: 11.12.2026. **Entschieden und begonnen** (siehe Abschnitt 8): Aufteilung C, alle fünf
-Jouleon-Pakete A1 bis A5. A1 (Feldsonde), A3 (gesteuerte Quellen, Operationsverstärker) und
-A2 (Elektrostatik rotationssymmetrisch) sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
+Jouleon-Pakete A1 bis A5. A1 (Feldsonde), A3 (gesteuerte Quellen, Operationsverstärker),
+A2 (Elektrostatik rotationssymmetrisch) und A4 (Messketten-Blöcke) sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
 Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (allgemeiner Teil),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (Feldlabor als eigene Anwendung).
 Dieses Dokument legt die Möglichkeiten nebeneinander, empfiehlt eine davon und zerlegt sie in
@@ -215,6 +215,20 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
 - **Prüfung:** die geschlossenen Formen aus den `nilm-sensor`-Tests (Sinc³-Nullstellen bei
   k·f_DATA, Betrag sinc(fT)³ und Laufzeit 1,5·T, Grundwelle nach zwei Tiefpässen), dazu neu
   die Rauschbandbreite eines Pols π/2·f_bw und das Quantisierungsrauschen LSB/√12.
+- **Umgesetzt:** `jouleon_core::measurement` mit `Sensor` (Empfindlichkeit, Offset, ein Pol
+  mit exakter Integration für stückweise lineare Eingänge, Rauschen als exakt abgetasteter
+  Ornstein-Uhlenbeck-Prozess, Eingangsbereich und Ausgangsschienen), `Converter` (Sinc der
+  Ordnung 0 bis 5 als gleitende Mittel über T, Dezimation, Quantisierung, Rauschen, Faltung),
+  `MeasurementChain` (Kette, Gesamtrauschen nach dem Filter, Antwort) und `GaussianNoise`
+  (Startwert, kein globaler Zustand). Werkzeug `measurement_chain` für Assistent und MCP; nimmt
+  auch Verläufe mit veränderlicher Schrittweite aus `transient_simulate`. Geprüft: Betrag
+  sinc(fT)^N und Laufzeit N·T/2 im Zeitbereich (N = 1 bis 3), Nullstellen, Pol mit Phase,
+  Rauschbandbreiten f_data/2, f_data/3, 11/40·f_data, LSB/√12, Grundwelle und gefalteter
+  Rippel durch die ganze Kette. Referenzfälle `measurement/sinc3-tone` und
+  `current-sensor-ripple-alias`. **Nicht enthalten:** Faltung am Modulatortakt OSR·f_data
+  (das Sinc ist zeitkontinuierlich modelliert), Ratiometrie, Übersprechen und Geometrie des
+  CT220 (bleiben in `nilm-sensor`); `nilm-sensor` auf die Jouleon-Blöcke umstellen ist ein
+  eigener Schritt im NILM-Projekt.
 
 ### A5 3D-Ansicht der 2D-Ergebnisse (mittel, etwa 2–3 Tage, Rolle flutter-app; optional)
 
@@ -331,7 +345,8 @@ Strategie entscheidet nur Lukas.
    A1 ist umgesetzt (`jouleon_fem2d::probe`, `points` an `field2d_extract_rl`,
    `field2d_capacitance` und `field2d_field_map`), A3 ebenfalls (`vcvs`, `vccs`, `op_amp` im
    Schaltungslöser und in `transient_simulate`), A2 ebenso (axialsymmetrische Modelle in
-   `field2d_capacitance`, Template `custom`).
+   `field2d_capacitance`, Template `custom`) und A4 (`jouleon_core::measurement`, Werkzeug
+   `measurement_chain`).
 3. **3D-Ansicht in Jouleon (A5):** gewünscht, obwohl das Feldlabor seine eigene behält?
    **Entschieden am 11.12.2026: ja.**
 4. **Einbindung im Feldlabor:** Jouleon live als Rust-Abhängigkeit (Deploy-Key nötig) oder
