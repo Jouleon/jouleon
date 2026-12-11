@@ -1,7 +1,8 @@
 # Vorschlag: 3D-Ansichten, Sensoren und Messkette – Jouleon und das NILM-Feldlabor
 
 Stand: 11.12.2026. **Entschieden und begonnen** (siehe Abschnitt 8): Aufteilung C, alle fünf
-Jouleon-Pakete A1 bis A5. A1 (Feldsonde) ist umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
+Jouleon-Pakete A1 bis A5. A1 (Feldsonde) und A3 (gesteuerte Quellen, Operationsverstärker)
+sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
 Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (allgemeiner Teil),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (Feldlabor als eigene Anwendung).
 Dieses Dokument legt die Möglichkeiten nebeneinander, empfiehlt eine davon und zerlegt sie in
@@ -156,6 +157,19 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
 - **Abgrenzung:** Issue #303 (singuläre Matrix bei Maschen aus C und Spannungsquellen) ist ein
   eigener Fehler; ein idealer Verstärkerausgang an einer Kapazität kann ihn auslösen, deshalb
   #303 vorher oder zusammen lösen.
+- **Umgesetzt (11.12.2026):** `ElementKind::Vcvs`, `Vccs` und `OpAmp` (Nullor) in
+  `jouleon_core::circuit`, dazu `Circuit::op_amp_single_pole` (Leerlaufverstärkung, GBW,
+  Ausgangswiderstand, aus Elementen zusammengesetzt). Alle Analysen rechnen sie;
+  `transient_simulate` nimmt die Arten `vcvs`, `vccs` und `op_amp`. Referenzfälle
+  `transient/opamp-integrator`, `opamp-difference-amplifier` und `opamp-single-pole-step`.
+  Grenzen: keine Versorgungsschienen (kein Begrenzen, keine Anstiegsgeschwindigkeit; der
+  ideale Verstärker unterscheidet Gegen- und Mitkopplung nicht, Komparator und Schmitt-Trigger
+  gehen also nicht). #303 ist **nicht** mit gelöst und wiegt hier schwerer als gedacht: Mit
+  dem idealen Verstärker scheitern Differenzierer, Ladungsverstärker und eine Kapazität direkt
+  am Ausgang (Masche nur aus Kapazitäten, Spannungsquellen und dem virtuellen Kurzschluss).
+  Der Integrator geht; die anderen gehen mit dem Verstärker mit einem Pol und `r_out` > 0.
+  Für den Kapazitivsensor (Ladungsverstärker) ist #303 deshalb der nächste Schritt.
+  Schaltplan-Symbole, SPICE `E`/`G` und das Projektformat sind noch offen.
 
 ### A4 Messketten-Blöcke (mittel, etwa 2–3 Tage, Rolle core-solver + interfaces)
 
@@ -292,7 +306,8 @@ Strategie entscheidet nur Lukas.
 2. **Jouleon-Pakete:** welche von A1 bis A5, in welcher Reihenfolge, als eigener Meilenstein?
    **Entschieden am 11.12.2026: alle fünf**, je ein PR, in der Reihenfolge A1, A3, A2, A4, A5.
    A1 ist umgesetzt (`jouleon_fem2d::probe`, `points` an `field2d_extract_rl`,
-   `field2d_capacitance` und `field2d_field_map`).
+   `field2d_capacitance` und `field2d_field_map`), A3 ebenfalls (`vcvs`, `vccs`, `op_amp` im
+   Schaltungslöser und in `transient_simulate`).
 3. **3D-Ansicht in Jouleon (A5):** gewünscht, obwohl das Feldlabor seine eigene behält?
    **Entschieden am 11.12.2026: ja.**
 4. **Einbindung im Feldlabor:** Jouleon live als Rust-Abhängigkeit (Deploy-Key nötig) oder

@@ -29,7 +29,7 @@ through the amplifier).
 
 ## Tolerances
 
-rel 1e-6 on v_out and the currents, abs 1e-9 V on v_n. The capacitor current is constant, so
+rel 1e-9 on v_out and the currents, abs 1e-9 V on v_n. The capacitor current is constant, so
 the trapezoidal rule and the backward-Euler start are exact for the ramp; what is left is
 rounding and the interpolation between steps (cubic, exact for a line).
 
@@ -39,5 +39,7 @@ Achieved (release): 8e-15.
 
 `oracle.py` does not use the virtual ground: it gives the amplifier a finite gain A
 (v_out = −A·v_n), which leaves the state equation R1·C1·(1 + A)·du/dt = V·(1 + A) − u of the
-capacitor voltage u, integrates it with `solve_ivp` for A = 1e12 and 1e14 and asserts the limit
-against the ramp.
+capacitor voltage u, and integrates it with `solve_ivp` for A = 1e12 and 1e14. v_out, v_n and
+the currents of the A = 1e14 solution are the values it compares with `case.json` (the
+finite-gain error of v_out is 1/A + t/(2·R1·C1·A) relative, 2e-14 at 2 ms); the ramp is its
+self-check.

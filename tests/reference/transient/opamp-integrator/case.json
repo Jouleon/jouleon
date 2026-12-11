@@ -87,18 +87,18 @@
     ]
   },
   "expected": [
-    {"path": "/samples/v_out/0", "value": -0.25, "rel_tol": 1e-06},
+    {"path": "/samples/v_out/0", "value": -0.25, "rel_tol": 1e-09},
     {"path": "/samples/v_n/0", "value": 0.0, "abs_tol": 1e-09},
-    {"path": "/samples/i_out/0", "value": 0.0001, "rel_tol": 1e-06},
-    {"path": "/samples/i_in/0", "value": -0.0001, "rel_tol": 1e-06},
-    {"path": "/samples/v_out/1", "value": -1.0, "rel_tol": 1e-06},
+    {"path": "/samples/i_out/0", "value": 0.0001, "rel_tol": 1e-09},
+    {"path": "/samples/i_in/0", "value": -0.0001, "rel_tol": 1e-09},
+    {"path": "/samples/v_out/1", "value": -1.0, "rel_tol": 1e-09},
     {"path": "/samples/v_n/1", "value": 0.0, "abs_tol": 1e-09},
-    {"path": "/samples/i_out/1", "value": 0.0001, "rel_tol": 1e-06},
-    {"path": "/samples/i_in/1", "value": -0.0001, "rel_tol": 1e-06},
-    {"path": "/samples/v_out/2", "value": -2.0, "rel_tol": 1e-06},
+    {"path": "/samples/i_out/1", "value": 0.0001, "rel_tol": 1e-09},
+    {"path": "/samples/i_in/1", "value": -0.0001, "rel_tol": 1e-09},
+    {"path": "/samples/v_out/2", "value": -2.0, "rel_tol": 1e-09},
     {"path": "/samples/v_n/2", "value": 0.0, "abs_tol": 1e-09},
-    {"path": "/samples/i_out/2", "value": 0.0001, "rel_tol": 1e-06},
-    {"path": "/samples/i_in/2", "value": -0.0001, "rel_tol": 1e-06}
+    {"path": "/samples/i_out/2", "value": 0.0001, "rel_tol": 1e-09},
+    {"path": "/samples/i_in/2", "value": -0.0001, "rel_tol": 1e-09}
   ],
   "slow": false
 }

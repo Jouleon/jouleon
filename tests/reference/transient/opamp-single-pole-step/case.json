@@ -1,6 +1,6 @@
 {
   "id": "transient/opamp-single-pole-step",
-  "description": "Non-inverting amplifier (R1 = 1 kOhm, R2 = 10 kOhm, beta = 1/11) with a single-pole operational amplifier (kind op_amp with a_ol = 1e5, gbw = 1 MHz, r_out = 50 Ohm), 0.1 V switched on at t = 0: v_out(t) = G·V·(1 - exp(-t/tau)) with k = (R1 + R2)/(R1 + R2 + r_out), G = k·A/(1 + beta·k·A) = 10.99879, tau = 1/(2·pi·GBW·(beta·k + 1/A)) = 1.7584 us (closed-loop bandwidth 90.51 kHz).",
+  "description": "Non-inverting amplifier (R1 = 1 kOhm, R2 = 10 kOhm, beta = 1/11) with a single-pole operational amplifier (kind op_amp with a_ol = 1e5, gbw = 1 MHz, r_out = 50 Ohm), 0.1 V switched on at t = 0: v_out(t) = G·V·(1 - exp(-t/tau)) with k = (R1 + R2)/(R1 + R2 + r_out), G = k·A/(1 + beta·k·A) = 10.998785, tau = 1/(2·pi·GBW·(beta·k + 1/A)) = 1.75847 us (closed-loop bandwidth 90.51 kHz).",
   "source": "closed form (Sedra & Smith, Microelectronic Circuits, 7th ed., sec. 2.7 and 11.1), derivation in README.md, oracle.py (solve_ivp)",
   "status": "active",
   "tool": "transient_simulate",
@@ -84,8 +84,8 @@
     {"path": "/samples/i_out/1", "value": -6.792584858261907e-05, "rel_tol": 0.0001},
     {"path": "/samples/v_out/2", "value": 1.0358344516621107, "rel_tol": 0.0001},
     {"path": "/samples/i_out/2", "value": -9.416676833291916e-05, "rel_tol": 0.0001},
-    {"path": "/samples/v_out/3", "value": 1.0998658195598525, "rel_tol": 0.0001},
-    {"path": "/samples/i_out/3", "value": -9.998780177816841e-05, "rel_tol": 0.0001}
+    {"path": "/samples/v_out/3", "value": 1.0998658195598525, "rel_tol": 1e-07},
+    {"path": "/samples/i_out/3", "value": -9.998780177816841e-05, "rel_tol": 1e-07}
   ],
   "slow": false
 }

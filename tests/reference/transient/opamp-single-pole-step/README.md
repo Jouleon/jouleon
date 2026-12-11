@@ -43,14 +43,22 @@ current of the buffer `U1.buf` is −v_out/(R1 + R2).
 
 ## Tolerances
 
-rel 1e-4 at dt_max = τ/88 and rel_tol 1e-6. Global error of the trapezoidal rule on a
-first-order lag: (1/12)·(h/τ)² relative to the value at most (see
+Samples at 1, 2 and 5 µs: rel 1e-4 at dt_max = τ/88 and rel_tol 1e-6. Global error of the
+trapezoidal rule on a first-order lag: (1/12)·(h/τ)² relative to the value at most (see
 [`rc-step`](../rc-step/README.md)) = 1.1e-5; the oracle's own fixed-step run measures 1.07e-5.
 The tolerance leaves a factor 9; a first-order method ((h/τ)/2 = 5.7e-3) fails on purpose.
 
-Achieved (release, 1002 steps): 5.2e-6.
+Sample at 20 µs (11.4·τ, settled to 1.1e-5): rel 1e-7. The time-step error has decayed with
+the transient ((t/τ)·e^(−t/τ)·(h/τ)²/12 = 1.4e-9, the oracle's own run measures 1.41e-9), so
+this sample tests the final value G·V, i.e. the finite loop gain: an ideal amplifier (gain 11)
+would be off by 1.105e-4 and fails.
+
+Achieved (release, 1002 steps): 5.2e-6 at 1 to 5 µs, 1.4e-9 at 20 µs.
 
 ## Oracle
 
-`oracle.py` integrates the first-order equation with `solve_ivp` (Radau, rtol 1e-12), asserts
-the closed form and measures the trapezoidal error at dt_max.
+`oracle.py` does not insert the divider factors k and β: it solves the nodal equations of
+the feedback network (r_out, R2, R1) numerically for the nodes `out` and `n`, integrates the
+state equation of the internal amplifier voltage with `solve_ivp` (Radau, rtol 1e-12), and
+takes the buffer current from the drop across r_out. The closed form above is its self-check;
+it also measures the trapezoidal error at dt_max.
