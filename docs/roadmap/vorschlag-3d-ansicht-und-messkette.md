@@ -1,8 +1,8 @@
 # Vorschlag: 3D-Ansichten, Sensoren und Messkette – Jouleon und das NILM-Feldlabor
 
 Stand: 11.12.2026. **Entschieden und begonnen** (siehe Abschnitt 8): Aufteilung C, alle fünf
-Jouleon-Pakete A1 bis A5. A1 (Feldsonde) und A3 (gesteuerte Quellen, Operationsverstärker)
-sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
+Jouleon-Pakete A1 bis A5. A1 (Feldsonde), A3 (gesteuerte Quellen, Operationsverstärker) und
+A2 (Elektrostatik rotationssymmetrisch) sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
 Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (allgemeiner Teil),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (Feldlabor als eigene Anwendung).
 Dieses Dokument legt die Möglichkeiten nebeneinander, empfiehlt eine davon und zerlegt sie in
@@ -140,6 +140,24 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   Rundspulen.
 - **Prüfung:** konzentrische Kugeln C = 4πε·ab/(b − a) (0,5 %), langes Koaxialstück gegen
   2πε·l/ln(b/a), Plattenkondensator mit Schutzring gegen ε·A/d.
+- **Umgesetzt:** `jouleon_fem2d::electrostatics::axisymmetric_capacitance_matrix` und
+  `axisymmetric_potential` (Steifigkeit mit 2π·r̄ je Dreieck, für P1 exakt),
+  `BuiltModel::axisymmetric_electrostatic_problem` und
+  `probe::probe_electrostatic_axisymmetric`. Die Feldsonde spiegelt an der Achse die
+  Stützstellen nach −r (φ ist gerade in r), aber nur, wenn der eigene Bereich die Achse
+  berührt (sonst läge das Spiegelbild über einem dünnen Leiter auf der Achse), damit ist E_r auf der Achse 0; ohne Spiegelung
+  lag E_r dort um 0,66 % von |E| daneben. Werkzeug: `field2d_capacitance` mit `template:
+  "custom"` und einem axialsymmetrischen Modell liefert `c_matrix_f` (F) und `energy_j` (J je
+  V²) für den ganzen Körper und Punktwerte als `r_m`, `z_m`, `e_r_v_per_m`, `e_z_v_per_m`.
+  Geprüft: Kugeln konvergieren mit h² (Fehler 2,2e-3, 6,7e-4, 1,9e-4), geschichtete Kugeln
+  (Reihenschaltung) 3e-4, Zylinder mit isolierenden Stirnflächen 1,2e-4, Plattenkondensator mit
+  Schutzring und Deckel gegen Maxwells Formel (Treatise §201) 7,6e-5, Feld zwischen den Kugeln an fünf Winkeln (Pole
+  eingeschlossen) 1e-3. Referenzfälle `field2d/custom-axisym-spheres-c` und
+  `custom-axisym-cylinder-c`. **Nicht enthalten:** eine eigene Vorlage (das freie Modell deckt
+  Kugeln, Zylinder, Scheiben ab) und die App: dort rechnet F4 weiter nur eben, die
+  Ergebnisstruktur der App kennt nur F/m; das kommt mit A5. Nahe der Achse ist der Fehler von φ und E
+  größer (das Gewicht 2π·r ist dort klein, die Ordnung bleibt h²), ein Punkt auf der Achse
+  braucht ein feineres Netz.
 
 ### A3 Gesteuerte Quellen und idealer Operationsverstärker (mittel, etwa 2 Tage, Rolle core-solver)
 
@@ -312,7 +330,8 @@ Strategie entscheidet nur Lukas.
    **Entschieden am 11.12.2026: alle fünf**, je ein PR, in der Reihenfolge A1, A3, A2, A4, A5.
    A1 ist umgesetzt (`jouleon_fem2d::probe`, `points` an `field2d_extract_rl`,
    `field2d_capacitance` und `field2d_field_map`), A3 ebenfalls (`vcvs`, `vccs`, `op_amp` im
-   Schaltungslöser und in `transient_simulate`).
+   Schaltungslöser und in `transient_simulate`), A2 ebenso (axialsymmetrische Modelle in
+   `field2d_capacitance`, Template `custom`).
 3. **3D-Ansicht in Jouleon (A5):** gewünscht, obwohl das Feldlabor seine eigene behält?
    **Entschieden am 11.12.2026: ja.**
 4. **Einbindung im Feldlabor:** Jouleon live als Rust-Abhängigkeit (Deploy-Key nötig) oder
