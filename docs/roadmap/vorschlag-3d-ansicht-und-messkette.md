@@ -225,7 +225,9 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   sinc(fT)^N und Laufzeit N·T/2 im Zeitbereich (N = 1 bis 3), Nullstellen, Pol mit Phase,
   Rauschbandbreiten f_data/2, f_data/3, 11/40·f_data, LSB/√12, Grundwelle und gefalteter
   Rippel durch die ganze Kette. Referenzfälle `measurement/sinc3-tone` und
-  `current-sensor-ripple-alias`. **Nicht enthalten:** Faltung am Modulatortakt OSR·f_data
+  `current-sensor-ripple-alias`. Mit Sensorrauschen muss der Zeitschritt h ≤ τ/4 sein (sonst
+  mittelt der Wandler die lineare Interpolation des Rauschens und es fällt zu hoch aus; das
+  Physik-Review fand bis Faktor 2,5); das Werkzeug wählt das Raster dann selbst. **Nicht enthalten:** Faltung am Modulatortakt OSR·f_data
   (das Sinc ist zeitkontinuierlich modelliert), Ratiometrie, Übersprechen und Geometrie des
   CT220 (bleiben in `nilm-sensor`); `nilm-sensor` auf die Jouleon-Blöcke umstellen ist ein
   eigener Schritt im NILM-Projekt.
