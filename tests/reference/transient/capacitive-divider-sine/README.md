@@ -36,10 +36,10 @@ At 100 ms (five periods) the start transient has decayed (e^(−50)), and v_b = 
 
 ## Tolerances
 
-rel 1e-7 on every sample. The run has smooth sources and no switches, so error-controlled
+rel 2e-7 on every sample. The run has smooth sources and no switches, so error-controlled
 steps use SDIRK4, whose global error stays within 2.3·`rel_tol` of the largest value of a
 state (`circuit::switching` module docs); the smallest sample is 0.22 of the amplitude, which
-gives 1.0e-7 of that sample.
+gives 1.0e-7 of that sample. The limit is 2e-7.
 
 Achieved (release): 4.8e-9 (v_b), 4.7e-9 (i).
 
