@@ -426,6 +426,10 @@ enum Command {
         /// Print compact JSON (one line) instead of pretty-printed JSON.
         #[arg(long)]
         compact: bool,
+        /// Add `compute_time_s` (s): the wall time of the solver call alone, without process
+        /// start, reading and parsing the file or printing (for benchmarks).
+        #[arg(long)]
+        timing: bool,
     },
     /// Inductor / transformer core and winding losses from a JSON input file.
     ///
@@ -549,6 +553,11 @@ enum Command {
         /// Print the tool result as JSON instead of the netlist.
         #[arg(long)]
         json: bool,
+        /// With `--simulate`: add `compute_time_s` (s), the wall time of the simulation call
+        /// alone (schematic to netlist and transient run), without process start, file I/O or
+        /// printing (for benchmarks).
+        #[arg(long, requires = "simulate")]
+        timing: bool,
     },
     /// 2D field solver run from a JSON input file; prints the JSON result.
     ///
@@ -828,8 +837,28 @@ fn read_json(input: &Path) -> Option<serde_json::Value> {
     }
 }
 
+/// Calls the shared tool `tool` and measures the wall time of the call in s. With `timing`,
+/// the time is added to an object result as `compute_time_s` (s), like the app's
+/// `compute_time_s` (`jouleon-ffi`): it covers the tool call (input conversion, solve, result
+/// building) but not process start, file reading, JSON parsing of the file or printing.
+pub(crate) fn call_timed(
+    tool: &str,
+    args: &serde_json::Value,
+    timing: bool,
+) -> Result<serde_json::Value, String> {
+    let t0 = std::time::Instant::now();
+    let mut r = jouleon_ai::tools::call(tool, args).map_err(|e| e.to_string())?;
+    let dt = t0.elapsed().as_secs_f64();
+    if timing {
+        if let Some(o) = r.as_object_mut() {
+            o.insert("compute_time_s".into(), serde_json::json!(dt));
+        }
+    }
+    Ok(r)
+}
+
 /// Runs `jouleon transient` and returns the process exit code (0 ok, 2 usage error).
-fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
+fn transient(input: &Path, periodic: bool, compact: bool, timing: bool) -> u8 {
     let Some(args) = read_json(input) else {
         return 2;
     };
@@ -838,7 +867,7 @@ fn transient(input: &Path, periodic: bool, compact: bool) -> u8 {
     } else {
         "transient_simulate"
     };
-    match jouleon_ai::tools::call(tool, &args) {
+    match call_timed(tool, &args, timing) {
         Ok(r) if compact => {
             println!("{r}");
             0
@@ -1223,7 +1252,8 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             input,
             periodic,
             compact,
-        } => return Ok(ExitCode::from(transient(&input, periodic, compact))),
+            timing,
+        } => return Ok(ExitCode::from(transient(&input, periodic, compact, timing))),
         Command::Magnetics {
             input,
             json,
@@ -1302,12 +1332,14 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             from_spice,
             simulate,
             json,
+            timing,
         } => {
             return Ok(ExitCode::from(v2::schematic(
                 &input,
                 from_spice,
                 simulate.as_deref(),
                 json,
+                timing,
             )))
         }
         Command::Field2d {

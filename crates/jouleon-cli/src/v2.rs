@@ -430,8 +430,14 @@ fn surrogate_summary(s: &mut String, r: &Value, unit: &str) {
 
 /// `jouleon schematic`: `schematic_to_netlist` (SPICE out of a schematic, or a placed
 /// schematic out of a SPICE netlist with `--from-spice`), or with `--simulate OPTIONS`
-/// `schematic_simulate` with the options of the JSON file.
-pub fn schematic(input: &Path, from_spice: bool, simulate: Option<&Path>, json_out: bool) -> u8 {
+/// `schematic_simulate` with the options of the JSON file (`timing`: add `compute_time_s`, s).
+pub fn schematic(
+    input: &Path,
+    from_spice: bool,
+    simulate: Option<&Path>,
+    json_out: bool,
+    timing: bool,
+) -> u8 {
     if from_spice {
         let Some(text) = read_text(input) else {
             return 2;
@@ -463,7 +469,7 @@ pub fn schematic(input: &Path, from_spice: bool, simulate: Option<&Path>, json_o
             return 2;
         };
         o.insert("schematic".into(), schematic);
-        return match jouleon_ai::tools::call("schematic_simulate", &args) {
+        return match crate::call_timed("schematic_simulate", &args, timing) {
             Ok(r) => {
                 println!("{r:#}");
                 0

@@ -373,6 +373,17 @@ fn schematic_netlist_placement_and_simulation() {
     )
     .unwrap();
     assert_eq!(got, want);
+    let mut timed: Value = serde_json::from_str(&stdout(&[
+        "schematic",
+        "--simulate",
+        opts.to_str().unwrap(),
+        "--timing",
+        &f,
+    ]))
+    .unwrap();
+    let t = timed.as_object_mut().unwrap().remove("compute_time_s");
+    assert!(t.and_then(|t| t.as_f64()).is_some_and(|t| t > 0.0));
+    assert_eq!(timed, want);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

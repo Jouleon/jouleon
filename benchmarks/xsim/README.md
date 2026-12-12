@@ -70,15 +70,21 @@ time point are left out (not counted as error).
 ### 4. Metrics
 
 - **Accuracy**: `max_k |y_k − ref_k| / max_k |ref_k|` per probe over the grid.
-- **Run time** (median of `--repeat` runs):
-  - *total wall*: the whole command-line run as a user sees it (process start, parse, solve,
-    output);
-  - *solve*: what the tool reports for the numerical work alone: ngspice "Transient analysis
-    time", OpenModelica `simulation` from `-lv=LOG_STATS` (translation + C compilation reported
-    separately as *build*), Julia warm `solve` in a running session (first solve incl. JIT reported
-    separately). Jouleon has no separate start-up cost worth splitting off, so *solve = total*.
-  - **Solver statistics**: accepted/rejected steps (Jouleon, Julia), time points and Newton
-    iterations (ngspice), steps, f and Jacobian evaluations (OpenModelica).
+- **Run time** (median of `--repeat` runs), two times per tool, both in the report:
+  - *total time* (`total_wall_s`): the whole command-line run as a user sees it;
+  - *solver time* (`solve_s`): the numerical work alone, as the tool measures it itself.
+
+  | Tool | Total time covers | Solver time covers |
+  |---|---|---|
+  | Jouleon | process start, read + parse the JSON input, solve, write the JSON result | `compute_time_s` the CLI measures with `--timing` around the tool call: input conversion, transient solve, building the result (sampled probes, statistics); SPICE-import cases also turn the schematic into nets |
+  | ngspice | process start, read the deck, transient analysis, `wrdata` output | "Transient analysis time" (`rusage trantime`): the time-step loop only, in steps of 1 ms |
+  | OpenModelica | `omc` translation + C compilation (*build*, also shown separately) plus the run of the executable (start, initialisation, integration, CSV output) | "simulation" from `-lv=LOG_STATS`: the DASSL integration only |
+  | Julia/MTK | process start, package load, system build, ODE problem, first solve incl. JIT, warm repeats, CSV output | warm `solve` in the running session (`@elapsed`, median of the repeats); first solve incl. JIT shown in brackets |
+
+  Compare solver times between tools for the kernels and total times for the user's view. The
+  texts come from `TIME_SCOPE` in `xsim/report.py` (Markdown and HTML report).
+- **Solver statistics**: accepted/rejected steps (Jouleon, Julia), time points and Newton
+  iterations (ngspice), steps, f and Jacobian evaluations (OpenModelica).
 - **Scaling**: `rc-ladder-N` with N = 10, 100, 1000 (21 to 2001 elements) and the same 1000 time
   steps shows how the linear solve scales with circuit size.
 

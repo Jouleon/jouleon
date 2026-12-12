@@ -7,8 +7,11 @@ from __future__ import annotations
 import html
 import json
 import math
+import re
 
 import numpy as np
+
+from .report import TIME_SCOPE, solver_cell, total_cell
 
 # Fixed colour per simulator (identity follows the tool, never its position in a run).
 COLORS = {
@@ -37,6 +40,11 @@ def _clean(x):
     return x
 
 
+def _md_html(text: str) -> str:
+    """Escape `text` for HTML and turn Markdown `code` spans into <code> elements."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
+
+
 def build(env: dict, rows: list, tools: list, curves: dict) -> str:
     """`curves[case_id] = {"t": [...], "probes": {probe: {"expected": [...], "kind": str,
     "tools": {tool: [...]}}}}`."""
@@ -44,6 +52,8 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
         "tools": [{"id": t, "label": LABELS.get(t, t), "light": COLORS.get(t, ("#6a4ce2", "#9887ef"))[0],
                    "dark": COLORS.get(t, ("#6a4ce2", "#9887ef"))[1]} for t in tools],
         "cases": [],
+        # What total and solver time cover per tool (Markdown backticks as <code>).
+        "timeScope": {t: [_md_html(x) for x in TIME_SCOPE[t]] for t in tools if t in TIME_SCOPE},
     }
     for r in rows:
         c = curves.get(r["id"])
@@ -70,6 +80,8 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
             "checkpoints": r.get("checkpoints", []),
             "checks": [{k: v for k, v in ch.items()} for ch in r.get("checks", [])],
             "timings": {t: r["tools"][t]["timings"] for t in r["tools"]},
+            "timeCells": {t: {"total": total_cell(t, r["tools"][t]["timings"]),
+                              "solver": solver_cell(t, r["tools"][t]["timings"])} for t in r["tools"]},
             "errorsText": {t: (r["tools"][t]["error"] or "").splitlines()[0][:200] for t in r["tools"] if r["tools"][t]["error"]},
         })
     head = (
@@ -121,6 +133,8 @@ table{border-collapse:collapse;font-size:12.5px;margin:6px 0;width:100%}
 th,td{border-bottom:1px solid var(--border);padding:3px 8px;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--text2);font-weight:600}
+table.scope th,table.scope td{text-align:left;white-space:normal;vertical-align:top}
+table.scope td:first-child{white-space:nowrap}
 .ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}
 .charts{display:grid;grid-template-columns:1fr;gap:4px}
 .chart{position:relative}
@@ -242,11 +256,15 @@ function render() {
   const main = document.getElementById('main');
   const toolIds = DATA.tools.map(t => t.id);
   // Overview.
-  let ov = '<section><h2>Overview</h2><p class="desc">Max deviation from the expected curve over all grid points, relative to its largest value (✓ within the case tolerance), and the wall time of the command-line run.</p><nav>' + DATA.cases.map(c => `<a href="#case-${c.id}">${c.id}</a>`).join('') + '</nav>';
+  let ov = '<section><h2>Overview</h2><p class="desc">Max deviation from the expected curve over all grid points, relative to its largest value (✓ within the case tolerance), then solver time and total time of every tool.</p><nav>' + DATA.cases.map(c => `<a href="#case-${c.id}">${c.id}</a>`).join('') + '</nav>';
   const rows = [];
   DATA.cases.forEach(c => c.probes.forEach(p => rows.push([`<a href="#case-${c.id}">${c.id}</a>`, p.name, c.reference, c.tolerance.toExponential(0), ...toolIds.map(t => p.errors[t] === undefined ? (c.errorsText[t] ? '<span class="bad">error</span>' : '–') : fmtE(p.errors[t]) + (p.errors[t] === null ? '' : mark(p.errors[t] <= c.tolerance)))])));
   ov += table(['Case', 'Probe', 'Expected from', 'Tolerance', ...toolIds.map(label)], rows);
-  ov += table(['Case', 'Elements', ...toolIds.map(label)], DATA.cases.map(c => [c.id, c.size, ...toolIds.map(t => { const tm = c.timings[t]; if (!tm || c.errorsText[t]) return '–'; if (t === 'openmodelica') return `${fmtT(tm.build_s)} build + ${fmtT(tm.run_wall_s)}`; if (t === 'julia-mtk') return `${fmtT(tm.total_wall_s)} (warm ${fmtT(tm.solve_s)})`; return fmtT(tm.total_wall_s); })]));
+  const timeCell = (c, t, k) => (!c.timeCells[t] || c.errorsText[t]) ? '–' : c.timeCells[t][k];
+  ov += '<h3>Run time</h3><p class="desc">Two times per tool and case, both the median of the repeated runs. <b>Solver time</b> is the numerical work alone as the tool measures it itself; compare it between tools for the kernels. <b>Total time</b> is what a user waits for on the command line (process start, compilation and file output included).</p>';
+  ov += table(['Tool', 'Total time covers', 'Solver time covers'], toolIds.filter(t => DATA.timeScope[t]).map(t => [label(t), DATA.timeScope[t][0], DATA.timeScope[t][1]])).replace('<table>', '<table class="scope">');
+  ov += '<h3>Solver time</h3>' + table(['Case', 'Elements', ...toolIds.map(label)], DATA.cases.map(c => [c.id, c.size, ...toolIds.map(t => timeCell(c, t, 'solver'))]));
+  ov += '<h3>Total time</h3>' + table(['Case', 'Elements', ...toolIds.map(label)], DATA.cases.map(c => [c.id, c.size, ...toolIds.map(t => timeCell(c, t, 'total'))]));
   main.insertAdjacentHTML('beforeend', ov + '</section>');
   // One section per case.
   DATA.cases.forEach((c, ci) => {
