@@ -250,6 +250,16 @@
       ]
     },
     {
+      "title": "v2.14.0 – Feldsonde, Verstärker, Messkette und 3D-Ansicht",
+      "due_on": null,
+      "state": "open",
+      "description": "Umgesetzt 10.–12.12.2026 aus dem Vorschlag #308 (A1–A5) (Release Notes: docs/releases/v2.14.0.md): Feldsonde, gesteuerte Quellen und idealer Operationsverstärker, Kondensator-Maschen im Transient-Löser (#303), axialsymmetrische Elektrostatik, Messketten-Blöcke, 3D-Ansicht der 2D-Feldergebnisse, Rechenzeit aus dem Rust-Kern. Offen bis zum Release-Tag.",
+      "issues": [
+        303,
+        308
+      ]
+    },
+    {
       "title": "v3.0.0 – Aufteilung in mehrere Repositories",
       "due_on": "2027-01-29",
       "state": "open",
