@@ -1,7 +1,7 @@
 # Implementation instructions: `jouleon-core`
 
 Role: `core-solver`. Owned paths: `crates/jouleon-core/**`.
-Background: [strategy §5](../../strategy.md#5-rechenkern-elektrische-und-thermische-simulation).
+Background: [strategy §5](../../strategy.md#5-computation-core-electrical-and-thermal-simulation).
 
 ## Purpose
 

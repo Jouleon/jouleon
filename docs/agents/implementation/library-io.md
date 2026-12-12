@@ -1,7 +1,7 @@
 # Implementation instructions: `jouleon-library` and `jouleon-io`
 
 Role: `library-io`. Owned paths: `crates/jouleon-library/**`, `crates/jouleon-io/**`.
-Background: [strategy §9](../../strategy.md#9-daten-und-formate).
+Background: [strategy §9](../../strategy.md#9-data-and-formats).
 
 ## `jouleon-library` – component data
 
