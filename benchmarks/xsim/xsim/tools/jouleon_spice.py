@@ -11,7 +11,9 @@ with a transformer this adapter
    step), and
 3. runs `jouleon schematic <schematic> --simulate <options> --json` with the same options
    (`t_stop`, `dt_max`, tolerances, probes, `sample_times`) as the other cases. Only this last
-   command is timed (it includes parsing the schematic and extracting the nets).
+   command is timed: total time = wall time of the process; solver time = `compute_time_s` the
+   CLI measures with `--timing` around the tool call (schematic to nets, transient solve, building
+   the result; no process start, file I/O or printing).
 
 The simulation is the same kernel call (`Circuit::switching_transient`) as for `transient_simulate`.
 The transformer (2 to 4 windings) is written in the importer's k = 1 form: per winding a coupled
@@ -29,7 +31,7 @@ import math
 from pathlib import Path
 
 from ..cases import gate_window
-from . import Options, ToolResult, run_cmd, timed_repeat
+from . import Options, ToolResult, run_cmd, timed_repeat_json
 from .jouleon import binary, version
 
 NAME = "jouleon"
@@ -156,16 +158,19 @@ def run(case, workdir: Path, opts: Options) -> ToolResult:
     sch.write_text(json.dumps(json.loads(placed.stdout)["schematic"]))
     inp = workdir / "options.json"
     inp.write_text(json.dumps(options(case, opts)))
-    out, wall, _ = timed_repeat(
-        lambda: run_cmd([binary(), "schematic", str(sch), "--simulate", str(inp), "--json"], workdir, opts.timeout),
+    r, wall, solve = timed_repeat_json(
+        lambda: run_cmd(
+            [binary(), "schematic", str(sch), "--simulate", str(inp), "--json", "--timing"], workdir, opts.timeout
+        ),
         opts.repeat,
     )
-    (workdir / "output.json").write_text(out.stdout)
-    r = json.loads(out.stdout)
+    (workdir / "output.json").write_text(json.dumps(r))
     for p in case.probes:
         res.samples[p["name"]] = r["samples"][p["name"]]
     res.timings["total_wall_s"] = wall
-    res.timings["solve_s"] = wall
+    # Solver time measured inside the CLI around the tool call (`--timing`, compute_time_s).
+    if solve is not None:
+        res.timings["solve_s"] = solve
     for k in ("steps_accepted", "steps_rejected", "points"):
         if k in r:
             res.stats[k] = r[k]

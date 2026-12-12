@@ -1,7 +1,9 @@
 """Adapter for the Jouleon kernel through the CLI (`jouleon transient`, tool transient_simulate).
 
-The CLI only parses JSON and calls jouleon-core, so its wall time is the kernel time plus a few
-milliseconds of process start.
+Total time: wall time of the CLI process (start, read + parse the input file, solve, write the
+JSON result). Solver time: `compute_time_s` that the CLI measures itself around the tool call
+with `--timing` (input conversion, transient solve, building the result; no process start, no
+file I/O, no printing).
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import json
 import os
 from pathlib import Path
 
-from . import Options, ToolResult, run_cmd, timed_repeat
+from . import Options, ToolResult, run_cmd, timed_repeat_json
 
 NAME = "jouleon"
 
@@ -51,15 +53,17 @@ def run(case, workdir: Path, opts: Options) -> ToolResult:
     res = ToolResult(NAME, version=version())
     inp = workdir / "input.json"
     inp.write_text(json.dumps(tool_input(case, opts)))
-    out, wall, _ = timed_repeat(
-        lambda: run_cmd([binary(), "transient", str(inp), "--compact"], workdir, opts.timeout), opts.repeat
+    r, wall, solve = timed_repeat_json(
+        lambda: run_cmd([binary(), "transient", str(inp), "--compact", "--timing"], workdir, opts.timeout),
+        opts.repeat,
     )
-    (workdir / "output.json").write_text(out.stdout)
-    r = json.loads(out.stdout)
+    (workdir / "output.json").write_text(json.dumps(r))
     for p in case.probes:
         res.samples[p["name"]] = r["samples"][p["name"]]
     res.timings["total_wall_s"] = wall
-    res.timings["solve_s"] = wall
+    # Solver time measured inside the CLI around the tool call (`--timing`, compute_time_s).
+    if solve is not None:
+        res.timings["solve_s"] = solve
     for k in ("steps_accepted", "steps_rejected", "points"):
         if k in r:
             res.stats[k] = r[k]

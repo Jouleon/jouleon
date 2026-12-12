@@ -272,3 +272,27 @@ class BaselineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunTimeReportTests(unittest.TestCase):
+    """Both run times per tool reach the Markdown report, with the description of what they cover."""
+
+    def test_solver_and_total_time_tables(self):
+        from xsim import report
+
+        rows = [{"id": "rc", "size": 3, "description": "RC", "reference": "analytic", "tolerance": 1e-3,
+                 "probes": [], "checks": [], "checkpoints": [], "tools": {
+            "jouleon": {"error": None, "timings": {"total_wall_s": 0.003, "solve_s": 0.0004}},
+            "openmodelica": {"error": None, "timings": {"total_wall_s": 2.5, "build_s": 2.4, "run_wall_s": 0.1,
+                                                         "solve_s": 0.02}},
+        }}]
+        md = report.markdown({"cpu": "x", "cores": 1, "os": "y", "versions": {}, "rel_tol": 1e-6,
+                              "abs_tol": 1e-9, "repeat": 3}, rows, ["jouleon", "openmodelica"])
+        solver = md[md.index("### Solver time"):md.index("### Total time")]
+        total = md[md.index("### Total time"):]
+        self.assertIn("| rc | 3 | 400 µs | 20.0 ms |", solver)
+        self.assertIn("| rc | 3 | 3.0 ms | 2.50 s (build 2.40 s + run 100.0 ms) |", total)
+        self.assertIn(report.TIME_SCOPE["jouleon"][1], md)
+        self.assertIn(report.TIME_SCOPE["openmodelica"][0], md)
+        # A tool that reports no solver time shows a dash, not its total time.
+        self.assertEqual(report.solver_cell("jouleon", {"total_wall_s": 0.1}), "–")

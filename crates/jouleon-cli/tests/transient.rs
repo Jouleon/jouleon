@@ -84,3 +84,23 @@ fn transient_errors_exit_with_code_2() {
         "{err}"
     );
 }
+
+#[test]
+fn transient_timing_adds_only_compute_time() {
+    let input = case_input("rc-step");
+    let out = run(
+        &["transient", "--compact", "--timing", "-"],
+        Some(&input.to_string()),
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let mut got: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let t = got
+        .as_object_mut()
+        .unwrap()
+        .remove("compute_time_s")
+        .expect("compute_time_s with --timing");
+    let t = t.as_f64().unwrap();
+    assert!(t > 0.0 && t < 60.0, "compute_time_s = {t}");
+    let want = jouleon_ai::tools::call("transient_simulate", &input).unwrap();
+    assert_eq!(got, want);
+}

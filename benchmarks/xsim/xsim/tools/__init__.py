@@ -3,6 +3,7 @@ and returns the probe samples on the case grid plus timings."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -74,6 +75,19 @@ def timed_repeat(fn, repeat):
         last, dt = fn()
         times.append(dt)
     return last, float(np.median(times)), times
+
+
+def timed_repeat_json(fn, repeat, key="compute_time_s"):
+    """Like `timed_repeat` for a command that prints one JSON object with its own run time under
+    `key` (s). Returns (parsed JSON of the last run, median wall time, median of `key` or None)."""
+    walls, own, last = [], [], None
+    for _ in range(max(1, repeat)):
+        out, dt = fn()
+        walls.append(dt)
+        last = json.loads(out.stdout)
+        if isinstance(last.get(key), (int, float)):
+            own.append(float(last[key]))
+    return last, float(np.median(walls)), (float(np.median(own)) if own else None)
 
 
 def on_grid(t, y, grid):

@@ -30,6 +30,56 @@ def environment(versions: dict, opts) -> dict:
     }
 
 
+# What the two run times of each tool cover (same text in the Markdown and the HTML report).
+# total = `total_wall_s`, solver = `solve_s`; both are medians over the repeated runs.
+TIME_SCOPE = {
+    "jouleon": (
+        "Wall time of the `jouleon` CLI process: process start, reading and parsing the JSON input, "
+        "the solve, writing the JSON result to stdout.",
+        "`compute_time_s` that the CLI measures itself (`--timing`) around the tool call: input "
+        "conversion to the netlist, the transient solve, building the result (sampled probes, "
+        "statistics). No process start, file I/O or printing. Transformer cases go through the SPICE "
+        "import; there the time also includes turning the schematic into nets.",
+    ),
+    "ngspice": (
+        "Wall time of `ngspice -b deck.cir`: process start, reading the deck, the transient analysis, "
+        "writing the `wrdata` result file.",
+        "\"Transient analysis time\" that ngspice reports itself (`rusage trantime`): the transient "
+        "analysis only (time-step loop with matrix load and solve), in steps of 1 ms.",
+    ),
+    "openmodelica": (
+        "Build + run: `omc` translating the model and compiling the C code (build, shown separately), "
+        "plus the wall time of the compiled executable (start, initialisation, integration, writing "
+        "the CSV result).",
+        "\"simulation\" time that the executable reports itself (`-lv=LOG_STATS`): the integration "
+        "with DASSL only, without initialisation and result output.",
+    ),
+    "julia-mtk": (
+        "Wall time of the `julia` process: start, loading the packages, building and simplifying the "
+        "ModelingToolkit system, creating the ODE problem, the first solve including JIT compilation, "
+        "the warm repeat solves and writing the CSV.",
+        "Warm `solve` measured in the running Julia session with `@elapsed` (median of the repeats), "
+        "compiled code only. The first solve including JIT compilation is shown in brackets.",
+    ),
+}
+
+
+def total_cell(t: str, tm: dict) -> str:
+    """Total run time of tool `t` for one case, with its parts where the tool splits them."""
+    s = _t(tm.get("total_wall_s"))
+    if t == "openmodelica" and "build_s" in tm:
+        s = f"{s} (build {_t(tm.get('build_s'))} + run {_t(tm.get('run_wall_s'))})"
+    return s
+
+
+def solver_cell(t: str, tm: dict) -> str:
+    """Solver time of tool `t` for one case (– if the tool reported none)."""
+    s = _t(tm.get("solve_s"))
+    if t == "julia-mtk" and "first_solve_s" in tm:
+        s = f"{s} (first {_t(tm.get('first_solve_s'))})"
+    return s
+
+
 def _e(x) -> str:
     return "–" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:.1e}"
 
@@ -122,30 +172,28 @@ def markdown(env: dict, rows: list, tools: list) -> str:
     out.append("")
     out.append("## Run time")
     out.append("")
-    out.append("Wall time of the whole command-line run (process start, parsing, solve, output). In brackets: "
-               "the solve time the tool reports itself (ngspice: transient analysis time; OpenModelica: "
-               "`simulation` of the compiled executable, with the translate + C compile time listed as build; "
-               "Julia: warm `solve` in a running session, with the first solve including JIT compilation).")
+    out.append("Two times per tool and case, both the median of the repeated runs. *Total time* is what a "
+               "user waits for on the command line; *solver time* is the numerical work alone as the tool "
+               "measures it itself. Compare solver times between tools for the kernels, total times for "
+               "the user's view (process start, compilation and file output included).")
     out.append("")
-    out.append("| Case | Elements | " + " | ".join(tools) + " |")
-    out.append("|---|---|" + "---|" * len(tools))
-    for r in rows:
-        cells = []
-        for t in tools:
-            tr = r["tools"].get(t)
-            if tr is None or tr.get("error"):
-                cells.append("–")
-                continue
-            tm = tr["timings"]
-            s = _t(tm.get("total_wall_s"))
-            if t == "openmodelica":
-                s = f"build {_t(tm.get('build_s'))} + run {_t(tm.get('run_wall_s'))} ({_t(tm.get('solve_s'))})"
-            elif t == "julia-mtk":
-                s = f"{s} (first {_t(tm.get('first_solve_s'))}, warm {_t(tm.get('solve_s'))})"
-            elif "solve_s" in tm and t != "jouleon":
-                s = f"{s} ({_t(tm['solve_s'])})"
-            cells.append(s)
-        out.append(f"| {r['id']} | {r['size']} | " + " | ".join(cells) + " |")
+    out.append("| Tool | Total time covers | Solver time covers |")
+    out.append("|---|---|---|")
+    for t in tools:
+        total, solver = TIME_SCOPE.get(t, ("wall time of the command-line run", "time reported by the tool"))
+        out.append(f"| {t} | {total} | {solver} |")
+    for title, cell in (("Solver time", solver_cell), ("Total time", total_cell)):
+        out.append("")
+        out.append(f"### {title}")
+        out.append("")
+        out.append("| Case | Elements | " + " | ".join(tools) + " |")
+        out.append("|---|---|" + "---|" * len(tools))
+        for r in rows:
+            cells = []
+            for t in tools:
+                tr = r["tools"].get(t)
+                cells.append("–" if tr is None or tr.get("error") else cell(t, tr["timings"]))
+            out.append(f"| {r['id']} | {r['size']} | " + " | ".join(cells) + " |")
     errs = [(r["id"], t, tr["error"]) for r in rows for t, tr in r["tools"].items() if tr.get("error")]
     if errs:
         out.append("")
