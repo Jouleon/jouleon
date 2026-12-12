@@ -4,14 +4,17 @@
       "title": "v0.1.0-alpha – Alpha",
       "due_on": "2026-11-29",
       "state": "closed",
-      "description": "Phasen 0–4 und FEM-Kern (F1–F4). Pre-release mit Desktop-Paketen und Python-Wheels. Siehe docs/roadmap.md.",
+      "description": "Phases 0–4 and FEM core (F1–F4). Pre-release with desktop packages and Python wheels. See docs/roadmap.md.",
       "issues": []
     },
     {
-      "title": "v0.2.0-alpha – Phase 4/5 abrunden",
+      "title": "v0.2.0-alpha – Phase 4/5 completion",
+      "former_titles": [
+        "v0.2.0-alpha – Phase 4/5 abrunden"
+      ],
       "due_on": "2026-12-06",
       "state": "closed",
-      "description": "Phase-4-Nacharbeit (#132), Phase 5 Rest: Feldbilder in der App, Kopplung R_ac/L/C aus jouleon-fem2d in Verlust- und Thermomodell.",
+      "description": "Phase 4 follow-up work (#132), rest of phase 5: field maps in the app, coupling of R_ac/L/C from jouleon-fem2d into the loss and thermal models.",
       "issues": [
         132,
         134,
@@ -24,20 +27,26 @@
       ]
     },
     {
-      "title": "v0.3.0-beta – Desktop-Beta",
+      "title": "v0.3.0-beta – Desktop beta",
+      "former_titles": [
+        "v0.3.0-beta – Desktop-Beta"
+      ],
       "due_on": "2026-12-13",
       "state": "open",
-      "description": "Designfragen (#100), Praxistest, Bugfixes, Installer (MSI, AppImage), Onboarding, erste Messdaten-Validierung.",
+      "description": "Design questions (#100), field test, bug fixes, installers (MSI, AppImage), onboarding, first validation against measured data.",
       "issues": [
         100,
         144
       ]
     },
     {
-      "title": "v0.4.0-beta – Lokale KI",
+      "title": "v0.4.0-beta – Local AI",
+      "former_titles": [
+        "v0.4.0-beta – Lokale KI"
+      ],
       "due_on": "2026-12-23",
       "state": "open",
-      "description": "Phase 6: llama.cpp-Assistent über jouleon-ai-Werkzeuge, Datenblatt-Import mit Bestätigung, Cloud-Opt-in.",
+      "description": "Phase 6: llama.cpp assistant through the jouleon-ai tools, datasheet import with confirmation, cloud opt-in.",
       "issues": [
         158,
         159,
@@ -48,24 +57,33 @@
       ]
     },
     {
-      "title": "v1.0.0 – Desktop-App fertig",
+      "title": "v1.0.0 – Desktop app complete",
+      "former_titles": [
+        "v1.0.0 – Desktop-App fertig"
+      ],
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Windows und Linux (unsigniert; Signierung/Microsoft Store später), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS und iOS folgen mit v4.0.0 (on hold).",
+      "description": "Windows and Linux (unsigned; signing/Microsoft Store later), stable project format, user documentation, tested release process. macOS and iOS follow with v4.0.0 (on hold).",
       "issues": []
     },
     {
-      "title": "v1.1.0 – Android-App fertig",
+      "title": "v1.1.0 – Android app complete",
+      "former_titles": [
+        "v1.1.0 – Android-App fertig"
+      ],
       "due_on": "2027-02-05",
       "state": "open",
-      "description": "Phase 7 Android: Mobile-UI, Hintergrund-Rechnung, signiertes AAB im geschlossenen Play-Store-Test. Öffentlich nach 14 Tagen Test (ca. 19.02.2027).",
+      "description": "Phase 7 Android: mobile UI, background calculation, signed AAB in the closed Play Store test. Public after 14 days of testing (about 2027-02-19).",
       "issues": []
     },
     {
-      "title": "v1.2.0 – 2D-Feld ausgebaut",
+      "title": "v1.2.0 – 2D field extended",
+      "former_titles": [
+        "v1.2.0 – 2D-Feld ausgebaut"
+      ],
       "due_on": "2027-03-05",
       "state": "open",
-      "description": "Nächste Phase nach Android (Tausch mit den Apple-Apps, Lukas 01.12.2026): F5 transiente Feld-Netzwerk-Kopplung, F6 2D-Wärmeleitung, einfache freie Geometrie-Eingabe.",
+      "description": "Next phase after Android (swapped with the Apple apps, Lukas 2026-12-01): F5 transient field-circuit coupling, F6 2D heat conduction, simple free geometry input.",
       "issues": [
         180,
         181,
@@ -78,19 +96,25 @@
       ]
     },
     {
-      "title": "Windows-Signierung und Microsoft Store",
+      "title": "Windows signing and Microsoft Store",
+      "former_titles": [
+        "Windows-Signierung und Microsoft Store"
+      ],
       "due_on": null,
       "state": "open",
-      "description": "ON HOLD (Lukas, 01.12.2026): startet nur Lukas manuell. Windows-Pakete signieren, MSIX, Eintrag im Microsoft Partner Center, Store-Paket im Release-Lauf. Fertig: App im Microsoft Store.",
+      "description": "ON HOLD (Lukas, 2026-12-01): only Lukas starts it manually. Sign the Windows packages, MSIX, entry in the Microsoft Partner Center, store package in the release run. Done when: app in the Microsoft Store.",
       "issues": [
         209
       ]
     },
     {
-      "title": "v2.0.0 – Ausbau",
+      "title": "v2.0.0 – Expansion",
+      "former_titles": [
+        "v2.0.0 – Ausbau"
+      ],
       "due_on": "2027-05-28",
       "state": "open",
-      "description": "Phase 8: Schaltplan-Editor, Magnetik-Designer, Lastprofile (Modus 4), Optimierer, Follow-ups aus #189 (Sättigung F5, axialsymmetrisches F5/F6, transientes F6). Issues #191–#202. Web-Demo abgetrennt (jetzt v2.2.0).",
+      "description": "Phase 8: schematic editor, magnetics designer, load profiles (mode 4), optimizer, follow-ups from #189 (saturation F5, axisymmetric F5/F6, transient F6). Issues #191–#202. Web demo split off (now v2.2.0).",
       "issues": [
         189,
         191,
@@ -108,17 +132,23 @@
       ]
     },
     {
-      "title": "v2.2.0 – Bauteile und Thermik für eigene Schaltungen",
+      "title": "v2.2.0 – Components and thermal for own circuits",
+      "former_titles": [
+        "v2.2.0 – Bauteile und Thermik für eigene Schaltungen"
+      ],
       "due_on": "2026-12-01",
       "state": "closed",
-      "description": "Bibliotheksbauteile an Schaltplansymbolen (Projektformat v10), elektrothermische Kopplung, Parameter-Sweep und PDF-Bericht für eigene Schaltungen; Touch-Bedienung des Schaltplan-Editors auf Android; On-hold-Meilensteine vorbereitet (#208–#210).",
+      "description": "Library components on schematic symbols (project format v10), electro-thermal coupling, parameter sweep and PDF report for own circuits; touch operation of the schematic editor on Android; on-hold milestones prepared (#208–#210).",
       "issues": []
     },
     {
-      "title": "v2.3.0 – Zweisprachigkeit und Wandlervorlagen",
+      "title": "v2.3.0 – Bilingual UI and converter templates",
+      "former_titles": [
+        "v2.3.0 – Zweisprachigkeit und Wandlervorlagen"
+      ],
       "due_on": "2026-12-11",
       "state": "open",
-      "description": "App zweisprachig Deutsch/Englisch (#224, #226–#230); neue Projektvorlagen Boost, DAB, Vollbrücke, Flyback, Push-Pull, CLLC und bidirektionaler CLL mit hinterlegtem Schaltplan für alle Vorlagen, Transformator im Schaltungslöser, Projektformat v11 und Vorlagen-Register (#225, #231–#242).",
+      "description": "App bilingual German/English (#224, #226–#230); new project templates boost, DAB, full bridge, flyback, push-pull, CLLC and bidirectional CLL with a stored schematic for every template, transformer in the circuit solver, project format v11 and template registry (#225, #231–#242).",
       "issues": [
         224,
         225,
@@ -142,10 +172,13 @@
       ]
     },
     {
-      "title": "v2.4.0 – Kernel-Performance und Kreuzvalidierung",
+      "title": "v2.4.0 – Kernel performance and cross-validation",
+      "former_titles": [
+        "v2.4.0 – Kernel-Performance und Kreuzvalidierung"
+      ],
       "due_on": "2026-12-20",
       "state": "open",
-      "description": "Aus dem Kreuzvergleich mit ngspice, OpenModelica und Julia/MTK (benchmarks/xsim, 06.12.2026): dünnbesetzte LU, weniger Neufaktorisierungen, Löser-Statistik, xsim um Diode/IGBT/Transformator und Performance-Basislinie erweitert. Arbeitsanweisung: docs/roadmap/v2.4.0-kernel-performance.md.",
+      "description": "From the cross-comparison with ngspice, OpenModelica and Julia/MTK (benchmarks/xsim, 2026-12-06): sparse LU, fewer refactorisations, solver statistics, xsim extended by diode/IGBT/transformer and a performance baseline. Work instructions: docs/roadmap/v2.4.0-kernel-performance.md.",
       "issues": [
         248,
         249,
@@ -157,26 +190,35 @@
       ]
     },
     {
-      "title": "v2.5.0 – Web-Demo (optional)",
+      "title": "v2.5.0 – Web demo (optional)",
+      "former_titles": [
+        "v2.5.0 – Web-Demo (optional)"
+      ],
       "due_on": null,
       "state": "open",
-      "description": "Umgesetzt 07.12.2026 (Start durch Lukas): jouleon-ffi als threaded WebAssembly, Flutter Web mit Projektseite, Ergebnissen, Sweep und PDF-Download, Browser-Test in CI, Veröffentlichung auf GitHub Pages aus dem Release-Lauf. Doku: docs/web-demo.md. Ursprünglich aus v2.0.0 abgetrennt (01.12.2026).",
+      "description": "Implemented 2026-12-07 (started by Lukas): jouleon-ffi as threaded WebAssembly, Flutter Web with project page, results, sweep and PDF download, browser test in CI, publishing to GitHub Pages from the release run. Docs: docs/web-demo.md. Originally split off from v2.0.0 (2026-12-01).",
       "issues": [
         208
       ]
     },
     {
-      "title": "v2.6.0 – Plot für Simulationsergebnisse",
+      "title": "v2.6.0 – Plot for simulation results",
+      "former_titles": [
+        "v2.6.0 – Plot für Simulationsergebnisse"
+      ],
       "due_on": null,
       "state": "open",
-      "description": "Umgesetzt 07.12.2026 (Wunsch von Lukas, PR #271): Plot-Reiter mit Daten aus Projekt, Schaltplan-Editor und 2D-Feld-Transient, berechneten Signalen aus Ausdrücken, Cursor A/B mit Delta und Statistik, Notizen, Export CSV/PNG. Release Notes: docs/releases/v2.6.0.md.",
+      "description": "Implemented 2026-12-07 (requested by Lukas, PR #271): plot tab with data from the project, the schematic editor and the 2D field transient, calculated signals from expressions, cursors A/B with delta and statistics, notes, CSV/PNG export. Release notes: docs/releases/v2.6.0.md.",
       "issues": []
     },
     {
-      "title": "v2.7.0 – Warnungen und Absicherung",
+      "title": "v2.7.0 – Warnings and safeguards",
+      "former_titles": [
+        "v2.7.0 – Warnungen und Absicherung"
+      ],
       "due_on": "2026-12-18",
       "state": "open",
-      "description": "Umgesetzt 07.12.2026 (Release Notes: docs/releases/v2.7.0.md). Aus der Lückenliste vom 07.12.2026: T_j,max-Warnung je Bauteil, B_sat in der Materialbibliothek mit Sättigungswarnung, Grenzen/Warnungen des Magnetik-Designs in App und Werkzeugen, Größenlimit für Projektdateien, Token für den MCP-Server, Modell-Hash prüfen.",
+      "description": "Implemented 2026-12-07 (release notes: docs/releases/v2.7.0.md). From the gap list of 2026-12-07: T_j,max warning per component, B_sat in the material library with saturation warning, limits/warnings of the magnetics design in the app and tools, size limit for project files, token for the MCP server, model hash check.",
       "issues": [
         214,
         215,
@@ -187,10 +229,13 @@
       ]
     },
     {
-      "title": "v2.8.0 – Android-Gleichstand",
+      "title": "v2.8.0 – Android parity",
+      "former_titles": [
+        "v2.8.0 – Android-Gleichstand"
+      ],
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Umgesetzt 07.12.2026 (Release Notes: docs/releases/v2.8.0.md). Aus der Lückenliste vom 07.12.2026: Magnetik-Designer, Lastprofile (Modus 4), Optimierer und Buck-Rechner im Handy-Layout; lange Rechnungen ohne 3-Minuten-Grenze des shortService; Grenzen für 2D-Feld-Transient nach Gerätespeicher statt fest 2000 Schritte/20000 Dreiecke.",
+      "description": "Implemented 2026-12-07 (release notes: docs/releases/v2.8.0.md). From the gap list of 2026-12-07: magnetics designer, load profiles (mode 4), optimizer and buck calculator in the phone layout; long calculations without the 3-minute limit of shortService; limits for the 2D field transient from device memory instead of a fixed 2000 steps/20000 triangles.",
       "issues": [
         223,
         277,
@@ -198,10 +243,13 @@
       ]
     },
     {
-      "title": "v2.9.0 – 2D-Feld in der App vollständig",
+      "title": "v2.9.0 – 2D field complete in the app",
+      "former_titles": [
+        "v2.9.0 – 2D-Feld in der App vollständig"
+      ],
       "due_on": "2027-02-05",
       "state": "open",
-      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.9.0.md). Aus der Lückenliste vom 07.12.2026 (#203): F5-Transient auf eigener Geometrie, Leiter aus mehreren Formen, Rand-Editor, B-H-Kurve, axialsymmetrisches F5/F6 in der App, Materialzuordnung für Gmsh-Netze, Wärmestromdichte als Feldbild, DXF-Import.",
+      "description": "Implemented 2026-12-08 (release notes: docs/releases/v2.9.0.md). From the gap list of 2026-12-07 (#203): F5 transient on own geometry, conductors made of several shapes, boundary editor, B-H curve, axisymmetric F5/F6 in the app, material assignment for Gmsh meshes, heat flux density as field map, DXF import.",
       "issues": [
         279,
         280,
@@ -209,10 +257,13 @@
       ]
     },
     {
-      "title": "v2.10.0 – Magnetik und Lebensdauer",
+      "title": "v2.10.0 – Magnetics and lifetime",
+      "former_titles": [
+        "v2.10.0 – Magnetik und Lebensdauer"
+      ],
       "due_on": "2027-02-26",
       "state": "open",
-      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.10.0.md). Aus der Lückenliste vom 07.12.2026 (#203, #157): Transformatoren mit mehreren Wicklungen im Magnetik-Designer, mu_r-Abfall bei DC-Vormagnetisierung, temperaturabhängige Steinmetz-Parameter, Buck-Drossel in Modus 4, Lebensdauermodelle auf Rainflow-Zyklen.",
+      "description": "Implemented 2026-12-08 (release notes: docs/releases/v2.10.0.md). From the gap list of 2026-12-07 (#203, #157): transformers with several windings in the magnetics designer, mu_r drop under DC bias, temperature-dependent Steinmetz parameters, buck inductor in mode 4, lifetime models on rainflow cycles.",
       "issues": [
         282,
         283,
@@ -220,10 +271,13 @@
       ]
     },
     {
-      "title": "v2.11.0 – Schaltplan und Wandlermodelle",
+      "title": "v2.11.0 – Schematic and converter models",
+      "former_titles": [
+        "v2.11.0 – Schaltplan und Wandlermodelle"
+      ],
       "due_on": "2027-03-12",
       "state": "open",
-      "description": "Umgesetzt 08.12.2026 (Release Notes: docs/releases/v2.11.0.md). Aus der Lückenliste vom 07.12.2026 (#203, #246): Netz-Hervorhebung und mitgehende Drähte im Schaltplan-Editor, SPICE-Import für IGBT und STEP, Sweep und Optimierer vereinheitlicht, Modellgrenzen Flyback-CCM, Totzeit/C_oss bei CLLC/CLL, CLL rückwärts.",
+      "description": "Implemented 2026-12-08 (release notes: docs/releases/v2.11.0.md). From the gap list of 2026-12-07 (#203, #246): net highlighting and wires that follow in the schematic editor, SPICE import for IGBT and STEP, sweep and optimizer unified, model limits flyback CCM, dead time/C_oss for CLLC/CLL, CLL reverse.",
       "issues": [
         246,
         285,
@@ -231,29 +285,51 @@
       ]
     },
     {
-      "title": "v2.12.0 – Lokale KI Qualität",
+      "title": "v2.12.0 – Local AI quality",
+      "former_titles": [
+        "v2.12.0 – Lokale KI Qualität"
+      ],
       "due_on": "2027-03-26",
       "state": "open",
-      "description": "Umgesetzt 09.12.2026; Modell-Evaluation: 6 von 8 v1-Prüf-Prompts nach Mehrheit über 3 Seeds, Ziel 7/8 verfehlt, Folgeaufgabe offen (Release Notes: docs/releases/v2.12.0.md, Details: docs/assistant/model-eval.md). Aus der Lückenliste vom 07.12.2026 (#173, #203): lokales 7B-Modell auf 7/8 Prüf-Prompts, strukturierte Warnungen in Werkzeug-Ergebnissen, Compact-Werkzeugsatz um die 2.0-Werkzeuge, stabile Auswertung.",
+      "description": "Implemented 2026-12-09; model evaluation: 6 of 8 v1 check prompts by majority over 3 seeds, target 7/8 missed, follow-up open (release notes: docs/releases/v2.12.0.md, details: docs/assistant/model-eval.md). From the gap list of 2026-12-07 (#173, #203): local 7B model at 7/8 check prompts, structured warnings in tool results, compact tool set extended by the 2.0 tools, stable evaluation.",
       "issues": [
         173,
         287
       ]
     },
     {
-      "title": "v2.13.0 – Parallele Sweeps und Surrogatmodelle",
+      "title": "v2.13.0 – Parallel sweeps and surrogate models",
+      "former_titles": [
+        "v2.13.0 – Parallele Sweeps und Surrogatmodelle"
+      ],
       "due_on": null,
       "state": "open",
-      "description": "Gestartet von Lukas am 10.12.2026, umgesetzt 10.12.2026 (Release Notes: docs/releases/v2.13.0.md, Methode: docs/surrogate.md). Sweep-Punkte parallel in jouleon-io; Surrogat-gestützte Optimierung mit RBF (Standard) oder Burn-MLP-Ensemble bis 6 Parameter, nur Kernel-geprüfte Werte als Ergebnis; KI-Werkzeug, MCP, CLI und Optimierer-Seite der App.",
+      "description": "Started by Lukas on 2026-12-10, implemented 2026-12-10 (release notes: docs/releases/v2.13.0.md, method: docs/surrogate.md). Sweep points in parallel in jouleon-io; surrogate-assisted optimisation with RBF (default) or a Burn MLP ensemble up to 6 parameters, only kernel-checked values as result; AI tool, MCP, CLI and the optimizer page of the app.",
       "issues": [
         305
       ]
     },
     {
-      "title": "v3.0.0 – Aufteilung in mehrere Repositories",
+      "title": "v2.14.0 – Field probe, amplifier, measurement chain and 3D view",
+      "former_titles": [
+        "v2.14.0 – Feldsonde, Verstärker, Messkette und 3D-Ansicht"
+      ],
+      "due_on": null,
+      "state": "open",
+      "description": "Implemented 2026-12-10 to 2026-12-12 from proposal #308 (A1–A5) (release notes: docs/releases/v2.14.0.md): field probe, controlled sources and ideal operational amplifier, capacitor loops in the transient solver (#303), axisymmetric electrostatics, measurement chain blocks, 3D view of the 2D field results, compute time from the Rust core. Open until the release tag.",
+      "issues": [
+        303,
+        308
+      ]
+    },
+    {
+      "title": "v3.0.0 – Split into several repositories",
+      "former_titles": [
+        "v3.0.0 – Aufteilung in mehrere Repositories"
+      ],
       "due_on": "2027-01-29",
       "state": "open",
-      "description": "Startet nur Lukas. Jouleon in der GitHub-Organisation Rievadt: Bausteine (core, fem2d, library, io, ai, mcp, python, app) als eigene Repositories und Cargo-Pakete, Dach-Repo jouleon verbindet alles (Pins, Referenzfälle, Releases). Plan: docs/roadmap/multi-repo-strategie.md",
+      "description": "Started only by Lukas. Jouleon in the GitHub organisation Rievadt: building blocks (core, fem2d, library, io, ai, mcp, python, app) as separate repositories and Cargo packages, the umbrella repo jouleon connects everything (pins, reference cases, releases). Plan: docs/roadmap/multi-repo-strategy.md",
       "issues": [
         319,
         320,
@@ -265,10 +341,13 @@
       ]
     },
     {
-      "title": "v4.0.0 – Apple-Apps fertig (macOS + iOS)",
+      "title": "v4.0.0 – Apple apps complete (macOS + iOS)",
+      "former_titles": [
+        "v4.0.0 – Apple-Apps fertig (macOS + iOS)"
+      ],
       "due_on": null,
       "state": "open",
-      "description": "ON HOLD (Lukas, 01.12.2026): ganz am Schluss nach v2.0.0, startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",
+      "description": "ON HOLD (Lukas, 2026-12-01): at the very end after v2.0.0, only Lukas starts it manually. macOS and iOS only after the desktop app is complete: macOS build signed and notarised, Apple CI jobs on again; phase 7 iOS: XCFramework, TestFlight, App Store review.",
       "issues": [
         210
       ]

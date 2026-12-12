@@ -18,7 +18,7 @@ licence.
 
 ## How to contribute
 
-- Development setup and build commands: [docs/development.md](docs/development.md) (German).
+- Development setup and build commands: [docs/development.md](docs/development.md).
 - Rules for code, units, tests and physics verification: [AGENTS.md](AGENTS.md). They apply to
   human contributors as well.
 - Run `scripts/check.sh` before opening a pull request and fill in the pull request template.

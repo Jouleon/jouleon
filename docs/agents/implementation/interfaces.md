@@ -2,7 +2,7 @@
 
 Role: `interfaces`. Owned paths: `crates/jouleon-ai/**`, `crates/jouleon-mcp/**`,
 `crates/jouleon-cli/**`, `crates/jouleon-py/**`.
-Background: [strategy §7–8](../../strategy.md#7-ki-funktionen).
+Background: [strategy §7–8](../../strategy.md#7-ai-features).
 
 These crates are *access paths* to the core. They contain no physics. If you need a number that
 the core cannot produce yet, request a core task; do not compute it here.

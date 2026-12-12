@@ -2,7 +2,7 @@
 
 Role: `fem2d`. Owned paths: `crates/jouleon-fem2d/**` (created by P5-FEM-00; tools that call it
 live in `crates/jouleon-ai/src/tools.rs`, role `interfaces` or an additive change named in the task).
-Background: [strategy §6](../../strategy.md#6-elektrodynamische-feldsimulation-in-2d).
+Background: [strategy §6](../../strategy.md#6-electrodynamic-field-simulation-in-2d).
 
 ## Purpose
 
