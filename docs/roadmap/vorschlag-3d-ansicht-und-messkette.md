@@ -2,7 +2,8 @@
 
 Stand: 11.12.2026. **Entschieden und begonnen** (siehe Abschnitt 8): Aufteilung C, alle fünf
 Jouleon-Pakete A1 bis A5. A1 (Feldsonde), A3 (gesteuerte Quellen, Operationsverstärker),
-A2 (Elektrostatik rotationssymmetrisch) und A4 (Messketten-Blöcke) sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
+A2 (Elektrostatik rotationssymmetrisch), A4 (Messketten-Blöcke) und A5 (3D-Ansicht in der
+App) sind umgesetzt. Angefragt von Lukas aus dem NILM-Projekt.
 Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (allgemeiner Teil),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (Feldlabor als eigene Anwendung).
 Dieses Dokument legt die Möglichkeiten nebeneinander, empfiehlt eine davon und zerlegt sie in
@@ -154,8 +155,7 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   Schutzring und Deckel gegen Maxwells Formel (Treatise §201) 7,6e-5, Feld zwischen den Kugeln an fünf Winkeln (Pole
   eingeschlossen) 1e-3. Referenzfälle `field2d/custom-axisym-spheres-c` und
   `custom-axisym-cylinder-c`. **Nicht enthalten:** eine eigene Vorlage (das freie Modell deckt
-  Kugeln, Zylinder, Scheiben ab) und die App: dort rechnet F4 weiter nur eben, die
-  Ergebnisstruktur der App kennt nur F/m; das kommt mit A5. Nahe der Achse ist der Fehler von φ und E
+  Kugeln, Zylinder, Scheiben ab). Die App rechnet F4 axialsymmetrisch seit A5 (siehe dort). Nahe der Achse ist der Fehler von φ und E
   größer (das Gewicht 2π·r ist dort klein, die Ordnung bleibt h²), ein Punkt auf der Achse
   braucht ein feineres Netz.
 
@@ -252,6 +252,19 @@ Agenten-Tagen nach dem bisherigen Tempo, keine Zusagen.
   unverändert aus dem Kern.
 - **Offen:** ob Jouleon diese Ansicht überhaupt braucht, wenn das Feldlabor seine eigene
   behält (Entscheidung 3 in Abschnitt 8).
+- **Umgesetzt (11.12.2026):** `app/lib/src/widgets/field_3d_view.dart` mit `CustomPainter`
+  und `drawVertices`, ohne neue Abhängigkeit. Umschalter „2D | 3D“ an allen vier Feldbildern
+  (Vorlagen, Thermisch, eigenes Modell, Gmsh). Eben: Querschnitt um l_z ausgezogen (Ergebnisse
+  je Länge um die Größe des Querschnitts; unpassende Längen werden für die Ansicht auf
+  0,05–3 × Querschnitt begrenzt und so beschriftet), Feldbild auf den Stirnflächen, Wände
+  entlang der offenen Kanten in der Farbe des angrenzenden Dreiecks (das ebene Feld ändert sich
+  in z nicht). Rotationssymmetrisch: um die Achse gedreht, 270°, Feldbild auf beiden
+  Schnittflächen, Mantelflächen in der Farbe des angrenzenden Dreiecks. „Umgebung
+  ausblenden“ lässt die Bereiche weg, die den äußeren Rand berühren (Kanten auf der Achse
+  zählen nicht), so stehen Leiter und Kerne frei. Rückseiten werden verworfen, der Rest nach
+  Tiefe sortiert. Dazu F4 rotationssymmetrisch im Editor für eigene Modelle (Kapazität des
+  ganzen Körpers in F; Brücke ruft die A2-Funktionen, Test gegen Kugelkondensator nach Gauß
+  in Rust und in Dart). Gmsh-F4 bleibt eben. Keine Messwertanzeige in 3D (Werte im 2D-Bild).
 
 ### Reihenfolge
 
