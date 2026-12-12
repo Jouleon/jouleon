@@ -8,31 +8,28 @@ computed by Jouleon**, never by the model.
 The assistant is **off by default**. Jouleon works completely without it, and nothing is loaded
 or downloaded until you turn it on.
 
-The app shows German labels by default; the English labels are given here, with the German one in
-quotes where it differs.
-
 ## Turning it on
 
-Open "Einstellungen" (Settings) → "Assistent" and choose one of:
+Open "Settings" → "Assistant" and choose one of:
 
-| Mode | German label | What runs where |
-|------|--------------|-----------------|
-| Off | "Aus" | Default. No model, no network. |
-| Local model | "Lokales Modell" | A GGUF model runs on this computer through llama.cpp. **No data leaves the device.** |
+| Mode | Label | What runs where |
+|------|-------|-----------------|
+| Off | "Off" | Default. No model, no network. |
+| Local model | "Local model" | A GGUF model runs on this computer through llama.cpp. **No data leaves the device.** |
 | Cloud | "Cloud" | The Anthropic API with your own API key, only after you confirm the opt-in dialog. |
 
-"Sprache des Assistenten" sets the language of the answers (German or English).
+The "Language" setting ("Settings" → "Language") sets the language of the answers (German or English).
 
-Open the assistant panel with the rail button or **Ctrl+Shift+A** ("Assistent ein-/ausblenden").
-"Beispiele" offers example questions, "Abbrechen" stops an answer, "Gespräch leeren" starts over.
-Each answer has a collapsible list of the tool calls it made ("Werkzeugaufrufe"), with their
-arguments ("Argumente") and results ("Ergebnis").
+Open the assistant panel with the rail button or **Ctrl+Shift+A** ("Show/hide assistant").
+"Examples" offers example questions, "Cancel" stops an answer, "Clear chat" starts over.
+Each answer has a collapsible list of the tool calls it made ("Tool calls"), with their
+arguments ("Arguments") and results ("Result").
 
 ## Local models
 
-Under "Empfohlene Modelle" Jouleon offers these models for download ("Herunterladen"). The files
+Under "Recommended models" Jouleon offers these models for download ("Download"). The files
 are stored in Jouleon's data folder under `models/`, and **every file is checked against a
-SHA-256 hash** that was verified on 2026-11-30 before it is used ("SHA-256 wird geprüft …").
+SHA-256 hash** that was verified on 2026-11-30 before it is used ("Checking SHA-256 …").
 
 | Model | Download | RAM (recommended minimum) | Licence |
 |-------|----------|---------------------------|---------|
@@ -45,8 +42,8 @@ not values from the model vendors. Start with Qwen2.5 1.5B; the 7B model follows
 format more reliably but is slower. Qwen2.5 3B is deliberately not offered: its weights are not
 under an open licence.
 
-You can also choose any other GGUF file with "Datei wählen …" ("Modelldatei (.gguf)"). "Kontextgröße
-(Token)" and "Threads" ("0 = alle Kerne", all cores) tune the local model.
+You can also choose any other GGUF file with "Choose file …" ("Model file (.gguf)"). "Context size
+(tokens)" and "Threads" ("0 = all cores") tune the local model.
 
 **Compact tool set.** A local model sees a compact subset of the tools (about 23 500 characters
 of tool text instead of about 70 000): the component library, buck, half-bridge and B6 losses,
@@ -72,9 +69,9 @@ Android and iOS have no local model yet.
 
 ## Cloud (opt-in)
 
-The cloud mode uses the Anthropic API (`api.anthropic.com`) with your own API key ("API-Schlüssel
-(Anthropic)"). Before it is switched on, a dialog ("Cloud-Assistent einschalten?") states what
-leaves the device; it stays off until you tick the box and press "Cloud einschalten".
+The cloud mode uses the Anthropic API (`api.anthropic.com`) with your own API key ("API key
+(Anthropic)"). Before it is switched on, a dialog ("Turn on the cloud assistant?") states what
+leaves the device; it stays off until you tick the box and press "Turn on cloud".
 
 **What is sent**, with every message:
 - the conversation text (your questions and the answers), and
@@ -84,8 +81,8 @@ leaves the device; it stays off until you tick the box and press "Cloud einschal
 **What is not sent:** project files are not uploaded, and the calculations still run in Jouleon on
 your computer. The data is processed under the terms of your Anthropic API account.
 
-You can withdraw the consent at any time ("Zustimmung zurückziehen"). The panel shows a badge
-"lokal" or "Cloud" so you always see which mode is active.
+You can withdraw the consent at any time ("Withdraw consent"). The panel shows a badge
+"local" or "Cloud" so you always see which mode is active.
 
 **API key storage:** the key is stored **unencrypted** in `assistant.json` in Jouleon's config
 folder, readable only by your user account (file mode 600 on Linux and macOS), not in the
@@ -94,7 +91,7 @@ operating system's keychain.
 ## Marked numbers
 
 Jouleon checks every number in an answer against the tool results and your own messages. A number
-it cannot trace is **highlighted** (tooltip "nicht durch ein Werkzeug belegt / not backed by a tool
+it cannot trace is **highlighted** (tooltip "not backed by a tool
 result"), and the answer says how many there are. Treat marked numbers as unverified.
 
 This check is **best effort**: it compares values (with SI prefixes and units), not meaning. It
@@ -121,18 +118,18 @@ the cloud backend, the summary and the tool results leave the device like every 
 
 ## Datasheet import
 
-"Einstellungen" → "Eigene Bauteilbibliothek" → "Datenblatt importieren …" reads a PDF datasheet
+"Settings" → "User part library" → "Import datasheet …" reads a PDF datasheet
 (MOSFET, IGBT, diode) and proposes values. **Nothing is stored without your confirmation:**
 
-1. Choose the PDF. Jouleon reads it locally ("PDF wird gelesen …") and proposes values with the
-   unit as printed, the page and a quote ("Datenblatt prüfen").
-2. With the assistant on, "Mit Assistent ergänzen" adds the values the model finds. They are
+1. Choose the PDF. Jouleon reads it locally ("Reading PDF …") and proposes values with the
+   unit as printed, the page and a quote ("Review datasheet").
+2. With the assistant on, "Complete with assistant" adds the values the model finds. They are
    marked as coming from the assistant and are unconfirmed, like all others.
-3. Compare every value with the datasheet and press "Bestätigen" (confirm), "Ändern" (edit) or
-   "Eingeben" (enter a missing value). Required values ("Pflicht") must be confirmed or entered.
+3. Compare every value with the datasheet and press "Confirm", "Edit" or
+   "Enter". Required values ("required") must be confirmed or entered.
 4. Fill in the document data (part number, manufacturer, title, revision) and an ID; IDs
    `example-*` are reserved for Jouleon's generic example parts.
-5. "In Bibliothek speichern" stores the part with the datasheet, revision and page as the source
+5. "Save to library" stores the part with the datasheet, revision and page as the source
    of every value in `user_library.json` in the data folder.
 
 Parts of your own library cannot be selected in projects yet (planned follow-up).
