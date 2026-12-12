@@ -250,6 +250,21 @@
       ]
     },
     {
+      "title": "v2.14.0 – Aufteilung in mehrere Repositories",
+      "due_on": "2027-01-29",
+      "state": "open",
+      "description": "Startet nur Lukas. Jouleon als GitHub-Organisation: Bausteine (core, fem2d, library, io, ai, mcp, python, app) als eigene Repositories und Cargo-Pakete, Dach-Repo jouleon verbindet alles (Pins, Referenzfälle, Releases). Plan: docs/roadmap/multi-repo-strategie.md",
+      "issues": [
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325
+      ]
+    },
+    {
       "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",

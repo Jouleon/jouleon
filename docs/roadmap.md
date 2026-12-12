@@ -1,6 +1,6 @@
 # Jouleon – Zeitplan und Meilensteine
 
-Stand: 07.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
+Stand: 12.12.2026. Dieses Dokument ist der Zeitplan zur Roadmap in
 [strategy.md §11](strategy.md#11-roadmap). Die Meilensteine gibt es zusätzlich als
 [GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) mit Fälligkeitsdatum; sie
 werden aus [roadmap/milestones.json](roadmap/milestones.json) erzeugt
@@ -60,6 +60,12 @@ gantt
     v2.11.0 Schaltplan und Wandlermodelle   :milestone, done, m211, 2026-12-08, 0d
     v2.12.0 Lokale KI Qualität              :milestone, done, m212, 2026-12-09, 0d
     v2.13.0 Parallele Sweeps und Surrogate  :milestone, done, m213, 2026-12-10, 0d
+
+    section Organisation (Plan 12.12.2026, Start durch Lukas)
+    R0 Crates paketierbar, R1–R2 Organisation :mr1, 2027-01-07, 2027-01-15
+    Go/No-go nach R3 (core, fem2d, library)   :milestone, mrg, 2027-01-20, 0d
+    R4–R6 io, ai, mcp, python, app, Abschluss :mr2, 2027-01-20, 2027-01-29
+    v2.14.0 Aufteilung in mehrere Repositories :milestone, m214, 2027-01-29, 0d
 ```
 
 **On hold (Entscheidung Lukas, 01.12.2026):** v3.0.0 (Apple-Apps) und der Meilenstein
@@ -96,6 +102,7 @@ nach v2.0.0.
 | **v2.11.0 – Schaltplan und Wandlermodelle** | umgesetzt 08.12.2026 (geplant 12.03.2027; Release Notes [v2.11.0](releases/v2.11.0.md)) | Netz-Hervorhebung, mitgehende Drähte, SPICE-Import IGBT/STEP (#285), Sweep und Optimierer vereinheitlicht (#286), Modellgrenzen Flyback-CCM und Resonanzwandler (#246) | Flyback-Leistungsbilanz < 0,1 %, Resonanz-Schaltstrom gegen exakte Schaltung, Physik-Review bestanden |
 | **v2.12.0 – Lokale KI Qualität** | umgesetzt 09.12.2026; Modell-Evaluation: 6/8 nach Mehrheit über 3 Seeds, Ziel 7/8 verfehlt, Folgeaufgabe offen (Wertprüfungen, `tj-step`, `busbar-rl`, v2-Prompts; [model-eval.md](assistant/model-eval.md)) (geplant 26.03.2027; Release Notes [v2.12.0](releases/v2.12.0.md)) | Lokales 7B-Modell auf 7/8 Prüf-Prompts, strukturierte Warnungen (#173), Compact-Werkzeugsatz um die 2.0-Werkzeuge (#287) | `jouleon assistant --eval` mit 7/8 über mehrere Läufe stabil |
 | **v2.13.0 – Parallele Sweeps und Surrogatmodelle** | umgesetzt 10.12.2026, gestartet von Lukas (#305; Release Notes [v2.13.0](releases/v2.13.0.md), Methode [surrogate.md](surrogate.md)); Patch [v2.13.1](releases/v2.13.1.md) 11.12.2026: Reiter in den Einstellungen wählbar (Standard Projekt, Schaltplan, Plot), Windows-Release-Lauf repariert; Patch [v2.13.2](releases/v2.13.2.md): Assistent nur bei eingerichteter KI | Sweep-Punkte parallel in `jouleon-io` (bitgleich zu seriell); Surrogat-gestützte Optimierung bis 6 Parameter mit RBF (Standard) oder Burn-MLP-Ensemble, Kernel prüft jeden Kandidaten nach; KI-Werkzeug `optimize_design`, MCP, CLI `--surrogate`, Optimierer-Seite der App; MSRV 1.95 | Optimum innerhalb 1 % des Kernel-Minimierers mit höchstens 10 % der Kernel-Läufe eines Gitters; nur Kernel-Werte in Ergebnis, Bericht und Export |
+| **v2.14.0 – Aufteilung in mehrere Repositories** | 29.01.2027 (Plan 12.12.2026, Wunsch von Lukas; startet nur Lukas; Issues #319–#325; Plan [multi-repo-strategie.md](roadmap/multi-repo-strategie.md)) | Jouleon als GitHub-Organisation: Bausteine `jouleon-core`, `jouleon-fem2d`, `jouleon-library`, `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm), `jouleon-mcp`, `jouleon-python`, `jouleon-app` (Flutter + `jouleon-ffi`) als eigene Repositories und Cargo-Pakete mit eigener SemVer-Version (erst privat über Git-Tags, crates.io nach den Lizenzaufgaben); Dach-Repo `jouleon` (heutiges Repo, übertragen) mit CLI, Pins, Referenzfällen, Roadmap und Release-Pipeline; Org-Repo `.github` mit gemeinsamen Workflows; GitHub Project „Jouleon Roadmap“ über alle Repos; Go/No-go durch Lukas nach den unteren Bausteinen | Release v2.14.0 aus dem Verbund mit Kompatibilitätstabelle, alle Referenzfälle auf den gepinnten Versionen grün, Release-Pakete wie v2.13.x |
 | **v3.0.0 – Apple-Apps fertig (macOS + iOS)** | on hold, startet nur Lukas manuell (Entscheidung 01.12.2026; vorbereitet: #210, `docs/roadmap/on-hold.md`) | macOS- und iOS-Unterstützung erst nach der fertigen Desktop-App (Entscheidung Lukas, 30.11.2026): macOS-Build (universal, signiert, notarisiert, DMG) und CI-Jobs wieder einschalten, llama.cpp-Link auf Apple (OpenSSL in cpp-httplib, Metal); Phase 7 iOS: XCFramework, TestFlight, App-Store-Review (Modelle als Download) | Signiertes DMG und App in TestFlight bzw. im App Store |
 
 ## Annahmen der Schätzung
@@ -134,6 +141,9 @@ nach v2.0.0.
   Modellen als Download.
 - Der 2D-Feld-Ausbau (v1.2.0) hängt nur vom Kern ab; er läuft parallel zum geschlossenen
   Play-Store-Test von v1.1.0.
+- Die Aufteilung in mehrere Repositories (v2.14.0) braucht vor R2 die Organisation (Lukas, #320)
+  und für crates.io die Lizenzaufgaben #256–#261. Während R3–R5 sollten keine großen
+  Feature-Wellen parallel laufen, weil Ordner umziehen.
 
 ## Pflege
 
@@ -141,6 +151,7 @@ nach v2.0.0.
   `milestones.json` unter `issues`).
 - Nach jedem Meilenstein: Release taggen (`vX.Y.Z` bzw. `vX.Y.Z-beta`), Release Notes unter
   `docs/releases/<tag>.md`, Termine in diesem Dokument nachziehen.
-- Ein GitHub Project mit Roadmap-Ansicht ist optional: in GitHub *Projects → New project →
+- Mit v2.14.0 kommt das GitHub Project „Jouleon Roadmap“ auf Organisationsebene (alle Repos).
+  Bis dahin ist ein GitHub Project mit Roadmap-Ansicht optional: in GitHub *Projects → New project →
   Roadmap*, Issues des Repos hinzufügen, Gruppierung nach *Milestone*. Die Zeitachse übernimmt
   dann die Fälligkeitsdaten der Milestones.

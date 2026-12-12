@@ -119,6 +119,9 @@ Automatisierung keine Zusatzfunktionen, sondern andere Zugänge zum selben Kern.
 | `jouleon-ffi` | Schmale API-Schicht für `flutter_rust_bridge` (nur Datentypen + Aufrufe, keine Logik) |
 | `app/` | Flutter-Anwendung (Dart) |
 
+Geplant (v2.14.0, startet nur Lukas): Aufteilung dieser Crates auf eigene Repositories einer
+GitHub-Organisation mit einem Dach-Repo, siehe [roadmap/multi-repo-strategie.md](roadmap/multi-repo-strategie.md).
+
 ## 5. Rechenkern: elektrische und thermische Simulation
 
 ### 5.1 Ein Solver für beide Domänen
