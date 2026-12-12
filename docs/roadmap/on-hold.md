@@ -1,123 +1,125 @@
-# Vorbereitete Meilensteine (on hold)
+# Prepared milestones (on hold)
 
-Diese drei Meilensteine sind vorbereitet, aber **nicht gestartet**. Jeder startet nur, wenn
-Lukas ihn ausdrücklich anstößt (Entscheidung 01.12.2026). Die Abschnitte halten fest, was
-schon da ist, was zu tun ist und woran die Arbeit gemessen wird, damit ein späterer Thread ohne
-Rückfragen loslegen kann. Je Meilenstein gibt es ein GitHub-Issue mit derselben Checkliste.
+These three milestones are prepared but **not started**. Each one starts only when Lukas
+explicitly triggers it (decision 2026-12-01). The sections record what already exists, what
+has to be done and how the work is measured, so that a later thread can start without
+questions. Each milestone has a GitHub issue with the same checklist.
 
-| Meilenstein | Issue | Voraussetzung von Lukas |
+| Milestone | Issue | Prerequisite from Lukas |
 |---|---|---|
-| v2.5.0 – Web-Demo (optional) | #208 | ✅ umgesetzt 07.12.2026 (Start durch Lukas), siehe `docs/web-demo.md`; offen für Lukas: GitHub Pages einschalten |
-| Windows-Signierung und Microsoft Store | #209 | Partner-Center-Konto; Entscheidung Store-Signierung oder eigenes Zertifikat |
-| v4.0.0 – Apple-Apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
+| v2.5.0 – Web demo (optional) | #208 | ✅ implemented 2026-12-07 (started by Lukas), see `docs/web-demo.md`; open for Lukas: enable GitHub Pages |
+| Windows signing and Microsoft Store | #209 | Partner Center account; decision store signing or own certificate |
+| v4.0.0 – Apple apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/year), a Mac for testing |
 
 ---
 
-## v2.5.0 – Web-Demo (optional)
+## v2.5.0 – Web demo (optional)
 
-> **Umgesetzt am 07.12.2026** (Lukas hat den Meilenstein gestartet). Stand, Aufbau, Build und Test:
-> [`docs/web-demo.md`](../web-demo.md). Der Abschnitt bleibt als Auftrag stehen; die Haken unten
-> sind erfüllt. Hosting: GitHub Pages (Branch `gh-pages` aus dem Release-Lauf); Lukas schaltet
-> Pages einmalig in den Repository-Einstellungen ein.
+> **Implemented on 2026-12-07** (Lukas started the milestone). Status, structure, build and
+> test: [`docs/web-demo.md`](../web-demo.md). The section stays as the task description; the
+> checks below are met. Hosting: GitHub Pages (branch `gh-pages` from the release run); Lukas
+> enables Pages once in the repository settings.
 
-**Ziel.** Eine Demo im Browser, ohne Installation: Modus 1 (Verlustbilanz eines Buck-,
-Halbbrücken- oder B6-Projekts) mit Ergebnissen und Sweep, alles lokal im Browser gerechnet.
+**Goal.** A demo in the browser, without installation: mode 1 (loss balance of a buck, half
+bridge or B6 project) with results and sweep, everything calculated locally in the browser.
 
-**Ausgangslage.**
-- `jouleon-core` und `jouleon-library` bauen für `wasm32-unknown-unknown` (CI-Job „WASM build
-  check“ prüft das bei jedem PR).
-- `flutter_rust_bridge` 2.13 erzeugt bereits `frb_generated.web.dart`; `jouleon-ffi` selbst ist
-  noch nicht für WASM gebaut (es zieht `jouleon-io`, `jouleon-fem2d`, `jouleon-ai` und die
-  lokale KI mit llama.cpp).
-- Die App hat Dateidialoge, Hintergrunddienst und lokale KI über Plattform-Code; im Web fehlen
-  sie.
+**Starting point.**
+- `jouleon-core` and `jouleon-library` build for `wasm32-unknown-unknown` (CI job "WASM build
+  check" verifies this on every PR).
+- `flutter_rust_bridge` 2.13 already generates `frb_generated.web.dart`; `jouleon-ffi` itself
+  is not yet built for WASM (it pulls in `jouleon-io`, `jouleon-fem2d`, `jouleon-ai` and the
+  local AI with llama.cpp).
+- The app has file dialogs, background service and local AI through platform code; they are
+  missing on the web.
 
-**Arbeitspakete.**
-1. `jouleon-ffi` mit Feature-Schalter `web`: ohne llama.cpp, ohne Threads/Dateisystem;
+**Work packages.**
+1. `jouleon-ffi` with feature switch `web`: without llama.cpp, without threads/file system;
    `cargo check --target wasm32-unknown-unknown -p jouleon-ffi --no-default-features
    --features web` in CI.
-2. Flutter-Web-Build (`flutter build web --wasm`), Einstieg nur mit Projekt-Seite (Modus 1),
-   Ergebnissen, Sweep und PDF-Bericht (Download statt Speichern-Dialog). Schaltplan, 2D-Feld,
-   Assistent und Datei-Öffnen ausgeblendet oder als „nur in der Desktop-App“ markiert.
-3. Projekt laden/speichern über Browser-Download/-Upload (`.jouleon`).
-4. Veröffentlichung als statische Seite (GitHub Pages) aus dem Release-Lauf; kein Server, keine
-   Daten verlassen den Browser.
-5. Hinweis in `docs/user/README.md` und auf der Seite: Demo, Rechenkern identisch mit der App.
+2. Flutter web build (`flutter build web --wasm`), entry point only with project page (mode 1),
+   results, sweep and PDF report (download instead of save dialog). Schematic, 2D field,
+   assistant and file open hidden or marked "desktop app only".
+3. Load/save project by browser download/upload (`.jouleon`).
+4. Publication as a static page (GitHub Pages) from the release run; no server, no data leaves
+   the browser.
+5. Note in `docs/user/README.md` and on the page: demo, calculation core identical to the app.
 
-**Abnahmekriterien.**
-- [x] Die Demo lädt in aktuellem Chrome, Firefox und Edge (Desktop) und rechnet das
-      Beispielprojekt `examples/projects/buck.jouleon` mit denselben Zahlen wie die Desktop-App
-      (gleiche Verlustbilanz auf 4 signifikante Stellen, automatischer Test).
-- [x] Sweep über f_sw mit 20 Punkten läuft ohne Einfrieren der Seite (< 5 s auf einem
-      Mittelklasse-Laptop).
-- [x] PDF-Bericht wird als Download erzeugt.
-- [x] Kein Netzwerkzugriff nach dem Laden (geprüft mit den Entwicklerwerkzeugen).
-- [x] CI baut die Web-Version bei jedem PR (Linux), der Release-Lauf veröffentlicht sie.
+**Acceptance criteria.**
+- [x] The demo loads in current Chrome, Firefox and Edge (desktop) and calculates the example
+      project `examples/projects/buck.jouleon` with the same numbers as the desktop app (same
+      loss balance to 4 significant digits, automatic test).
+- [x] Sweep over f_sw with 20 points runs without freezing the page (< 5 s on a mid-range
+      laptop).
+- [x] PDF report is created as a download.
+- [x] No network access after loading (checked with the developer tools).
+- [x] CI builds the web version on every PR (Linux), the release run publishes it.
 
 ---
 
-## Windows-Signierung und Microsoft Store
+## Windows signing and Microsoft Store
 
-**Ziel.** Windows-Pakete ohne SmartScreen-Warnung und die App im Microsoft Store.
+**Goal.** Windows packages without SmartScreen warning and the app in the Microsoft Store.
 
-**Ausgangslage.**
-- `release.yml` kann bereits signieren: Azure Artifact Signing (bevorzugt) oder ein
-  PFX-Zertifikat; ohne Secrets bleiben die Pakete unsigniert (heutiger Stand, Entscheidung
-  30.11.2026). Einrichtung in [`docs/releasing.md`](../releasing.md).
-- MSI und ZIP werden gebaut; ein MSIX-Paket fehlt.
-- Store-Texte gibt es nur für Android (`docs/store/android/`).
+**Starting point.**
+- `release.yml` can already sign: Azure Artifact Signing (preferred) or a PFX certificate;
+  without secrets the packages stay unsigned (current state, decision 2026-11-30). Setup in
+  [`docs/releasing.md`](../releasing.md).
+- MSI and ZIP are built; an MSIX package is missing.
+- Store texts exist only for Android (`docs/store/android/`).
 
-**Arbeitspakete.**
-1. Entscheidung (Lukas): Store-Signierung (der Store signiert MSIX selbst, kostenlos für
-   Einzelentwickler) oder eigenes Zertifikat/Azure Artifact Signing für MSI/ZIP außerhalb des
-   Stores. Empfehlung: Store-Signierung für das MSIX, MSI/ZIP bleiben bis dahin unsigniert.
-2. MSIX-Paket im Release-Lauf (`msix`-Paket für Flutter oder `makeappx`), Identität aus dem
-   Partner Center (Publisher, Package Family Name) als Repository-Variablen.
-3. Store-Texte `docs/store/windows/` (de, en), Datenschutz-URL (`docs/privacy.md` veröffentlicht),
-   Altersfreigabe, Screenshots.
-4. Lokale KI im Store-Paket: Modelle als Download beim ersten Start (wie Android), nicht im Paket.
-5. Doku: Installation über den Store in `docs/user/README.md`, Release-Prozess in
+**Work packages.**
+1. Decision (Lukas): Store signing (the Store signs MSIX itself, free for individual
+   developers) or own certificate/Azure Artifact Signing for MSI/ZIP outside the Store.
+   Recommendation: Store signing for the MSIX, MSI/ZIP stay unsigned until then.
+2. MSIX package in the release run (`msix` package for Flutter or `makeappx`), identity from
+   the Partner Center (publisher, package family name) as repository variables.
+3. Store texts `docs/store/windows/` (de, en), privacy URL (`docs/privacy.md` published), age
+   rating, screenshots.
+4. Local AI in the Store package: models as a download on first start (like Android), not in
+   the package.
+5. Documentation: installation through the Store in `docs/user/README.md`, release process in
    `docs/releasing.md`.
 
-**Abnahmekriterien.**
-- [ ] Der Release-Lauf erzeugt ein MSIX, das `Windows App Certification Kit` ohne Fehler besteht.
-- [ ] Die App ist im Microsoft Store veröffentlicht und startet nach Installation aus dem Store
-      ohne SmartScreen-Warnung.
-- [ ] Projektdateien öffnen per Doppelklick (Dateizuordnung `.jouleon` im MSIX).
-- [ ] Die lokale KI lädt ihr Modell aus der Store-Version herunter und antwortet offline.
-- [ ] Falls ein eigenes Zertifikat gewählt wird: MSI und alle `.exe`/`.dll` sind signiert,
-      `signtool verify /pa` im Release-Lauf grün.
+**Acceptance criteria.**
+- [ ] The release run creates an MSIX that passes the `Windows App Certification Kit` without
+      errors.
+- [ ] The app is published in the Microsoft Store and starts after installation from the Store
+      without SmartScreen warning.
+- [ ] Project files open by double-click (file association `.jouleon` in the MSIX).
+- [ ] The local AI downloads its model in the Store version and answers offline.
+- [ ] If an own certificate is chosen: MSI and all `.exe`/`.dll` are signed, `signtool verify
+      /pa` green in the release run.
 
 ---
 
-## v4.0.0 – Apple-Apps (macOS + iOS)
+## v4.0.0 – Apple apps (macOS + iOS)
 
-**Ziel.** Jouleon auf macOS (DMG, signiert und notarisiert) und iOS (App Store), ganz am Schluss
-nach der fertigen Desktop-App.
+**Goal.** Jouleon on macOS (DMG, signed and notarized) and iOS (App Store), at the very end
+after the finished desktop app.
 
-**Ausgangslage.**
-- Die Quellen `app/macos`, `app/ios` und die Podspecs liegen im Repository; die macOS- und
-  iOS-Jobs in `ci.yml` und `release.yml` sind abgeschaltet (Kommentar oben in beiden Dateien).
-  `scripts/package/package.sh` kennt `macos` noch.
-- Offene technische Punkte aus früheren Läufen: llama.cpp auf Apple (Metal, OpenSSL in
-  cpp-httplib), XCFramework für iOS.
-- Die Touch-Bedienung (Schaltplan, Plots) und das Mobile-Layout aus v1.1/v2.2 sind die Basis
-  für iOS.
+**Starting point.**
+- The sources `app/macos`, `app/ios` and the podspecs are in the repository; the macOS and iOS
+  jobs in `ci.yml` and `release.yml` are switched off (comment at the top of both files).
+  `scripts/package/package.sh` still knows `macos`.
+- Open technical points from earlier runs: llama.cpp on Apple (Metal, OpenSSL in cpp-httplib),
+  XCFramework for iOS.
+- The touch operation (schematic, plots) and the mobile layout from v1.1/v2.2 are the basis
+  for iOS.
 
-**Arbeitspakete.**
-1. macOS- und iOS-Jobs in CI wieder einschalten (nur `main` und Label `ci:full`, wegen der
-   CI-Kosten), `cargo check --target aarch64-apple-ios -p jouleon-core` wieder in PR-CI.
-2. macOS: universal2-Build, Signierung mit Developer-ID, Notarisierung, DMG im Release-Lauf;
-   Secrets `APPLE_*` in `docs/releasing.md` beschreiben.
-3. iOS: XCFramework des Rust-Kerns, Dateizugriff über den Dokument-Picker, Hintergrundrechnung
-   im Rahmen der iOS-Grenzen, lokale KI (Modelle als Download, Größe prüfen).
-4. TestFlight-Verteilung, App-Store-Texte `docs/store/ios/`, Datenschutz-Angaben.
-5. Python-Wheel universal2 wieder im Release.
+**Work packages.**
+1. Switch the macOS and iOS jobs in CI back on (only `main` and label `ci:full`, because of CI
+   costs), `cargo check --target aarch64-apple-ios -p jouleon-core` back in PR CI.
+2. macOS: universal2 build, signing with Developer ID, notarization, DMG in the release run;
+   describe the `APPLE_*` secrets in `docs/releasing.md`.
+3. iOS: XCFramework of the Rust core, file access through the document picker, background
+   calculation within the iOS limits, local AI (models as a download, check size).
+4. TestFlight distribution, App Store texts `docs/store/ios/`, privacy details.
+5. Python wheel universal2 back in the release.
 
-**Abnahmekriterien.**
-- [ ] Release-Lauf erzeugt ein signiertes, notarisiertes DMG; es startet auf macOS 14+ ohne
-      Gatekeeper-Warnung.
-- [ ] Alle Flutter- und Rust-Tests laufen auf macOS grün (CI mit `ci:full`).
-- [ ] Die iOS-App läuft in TestFlight auf einem iPhone: Projekt öffnen, rechnen, Ergebnis und
-      Bericht; Schaltplan mit Touch bearbeiten.
-- [ ] App-Store-Review bestanden.
+**Acceptance criteria.**
+- [ ] The release run creates a signed, notarized DMG; it starts on macOS 14+ without a
+      Gatekeeper warning.
+- [ ] All Flutter and Rust tests run green on macOS (CI with `ci:full`).
+- [ ] The iOS app runs in TestFlight on an iPhone: open project, calculate, result and report;
+      edit schematic by touch.
+- [ ] App Store review passed.

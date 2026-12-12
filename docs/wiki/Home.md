@@ -56,9 +56,9 @@ The report exists from the first release after v2.12.0 on.
 ## Further documentation in the repository
 
 - [User guide](https://github.com/lki1354/jouleon/blob/main/docs/user/README.md) (English)
-- [Roadmap and schedule](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md) (German, source of the milestone plan)
-- [Implementation strategy](https://github.com/lki1354/jouleon/blob/main/docs/strategy.md) (German)
-- [Build instructions](https://github.com/lki1354/jouleon/blob/main/docs/development.md) (German)
+- [Roadmap and schedule](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md) (source of the milestone plan)
+- [Implementation strategy](https://github.com/lki1354/jouleon/blob/main/docs/strategy.md)
+- [Build instructions](https://github.com/lki1354/jouleon/blob/main/docs/development.md)
 - [Releases](https://github.com/lki1354/jouleon/releases) and [GitHub milestones](https://github.com/lki1354/jouleon/milestones)
 
 ## License

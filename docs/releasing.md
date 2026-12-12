@@ -99,14 +99,14 @@ Download the packages from the release and test on real machines, not on the bui
 - [ ] Tarball: unpack, start `./Jouleon`.
 
 **Functions (on one Windows and one Linux machine):**
-- [ ] Open each of the three examples on the start panel and calculate ("Berechnen").
-- [ ] Buck example in the modes "Schaltzyklus" and "Eingeschwungen": progress, waveforms,
-      analytical comparison; "Abbrechen" stops a run.
+- [ ] Open each of the three examples on the start panel and calculate ("Calculate").
+- [ ] Buck example in the modes "Switching cycle" and "Steady state": progress, waveforms,
+      analytical comparison; "Cancel" stops a run.
 - [ ] Parameter sweep over the load current.
-- [ ] Field page: round wire, field map, R_ac(f) sweep, "In Projekt übernehmen" into the buck
+- [ ] Field page: round wire, field map, R_ac(f) sweep, "Apply to project" into the buck
       example; recalculate.
 - [ ] Export the PDF report; it opens and shows the version `X.Y.Z`.
-- [ ] Save the project, close Jouleon, reopen it from "Zuletzt geöffnet"; open a project saved
+- [ ] Save the project, close Jouleon, reopen it from "Recently opened"; open a project saved
       by the previous release.
 - [ ] Settings → assistant: download Qwen2.5 1.5B, ask one example question; tool calls are
       listed. (Cloud only if a key is at hand.)

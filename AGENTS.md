@@ -11,7 +11,7 @@ solver. Rust core (Cargo workspace in `crates/`) and Flutter (Dart) UI in `app/`
 through `flutter_rust_bridge`. Desktop first (Windows, Linux); Android later; macOS and iOS
 only after the desktop application is finished (v4.0.0). Local first.
 
-- Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md) (German).
+- Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md).
 - Build commands: [docs/development.md](docs/development.md).
 - Multi-agent workflow, roles, ownership and task backlog: [docs/agents/README.md](docs/agents/README.md).
 
@@ -82,7 +82,9 @@ integrator role, may edit them:
 - Name physical quantities like the literature: `r_ds_on`, `t_j`, `z_th`, `f_sw`, `delta_skin`.
 - Tests live next to the code (`#[cfg(test)] mod tests`) for unit tests and in
   `crates/<crate>/tests/` for cross-module verification tests.
-- Docs and code comments in English. `docs/strategy.md`, `docs/roadmap.md` and `docs/development.md` stay German.
+- Everything in the repository and on GitHub is English: code, comments, docs, commit messages,
+  issues, PRs, milestones and release notes. Only the German app translation (`app_de.arb`,
+  German locale strings, the German store listing) stays German.
 
 ## Git and handoff
 

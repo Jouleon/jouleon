@@ -1,51 +1,51 @@
-# Entwicklung
+# Development
 
-## Aufbau
+## Layout
 
 ```
-Cargo.toml            Rust-Workspace
+Cargo.toml            Rust workspace
 crates/
-  jouleon-core/       Solver (Knotenanalyse), Verlustmodelle, Foster-Modelle, T_j-Kopplung
-  jouleon-library/    Bauteil-Bibliothek (Phase 0: generische Beispielteile, keine echten Datenblätter)
-  jouleon-io/         Projektformat .jouleon (JSON, versioniert)
-  jouleon-ai/         gemeinsame Werkzeuge für KI-Assistent und MCP, LLM-Schnittstelle
-  jouleon-mcp/        MCP-Server (stdio)
-  jouleon-ffi/        schmale API für die Flutter-App (flutter_rust_bridge)
-  jouleon-cli/        Kommandozeile `jouleon`
-  jouleon-py/         Python-Paket (PyO3 + maturin)
-app/                  Flutter-App, siehe app/README.md
-tests/reference/      Referenzfälle zur Validierung
-docs/strategy.md      Implementierungsstrategie
+  jouleon-core/       solver (nodal analysis), loss models, Foster models, T_j coupling
+  jouleon-library/    part library (phase 0: generic example parts, no real datasheets)
+  jouleon-io/         project format .jouleon (JSON, versioned)
+  jouleon-ai/         shared tools for AI assistant and MCP, LLM interface
+  jouleon-mcp/        MCP server (stdio)
+  jouleon-ffi/        thin API for the Flutter app (flutter_rust_bridge)
+  jouleon-cli/        command line `jouleon`
+  jouleon-py/         Python package (PyO3 + maturin)
+app/                  Flutter app, see app/README.md
+tests/reference/      reference cases for validation
+docs/strategy.md      implementation strategy
 ```
 
-## Rust-Kern
+## Rust core
 
 ```bash
-cargo test                       # alle Tests
+cargo test                       # all tests
 cargo clippy --all-targets -- -D warnings
 cargo run -p jouleon-cli -- components
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
 
-## MCP-Server
+## MCP server
 
 ```bash
 cargo build --release -p jouleon-cli
 ```
 
-Eintrag für Claude Desktop (`claude_desktop_config.json`) oder Claude Code (`.mcp.json`):
+Entry for Claude Desktop (`claude_desktop_config.json`) or Claude Code (`.mcp.json`):
 
 ```json
 {
   "mcpServers": {
-    "jouleon": { "command": "/pfad/zu/target/release/jouleon", "args": ["mcp"] }
+    "jouleon": { "command": "/path/to/target/release/jouleon", "args": ["mcp"] }
   }
 }
 ```
 
-Werkzeuge: `list_components`, `buck_losses`. Phase 0 implementiert den nötigen MCP-Teil
-selbst (JSON-RPC über stdio); in Phase 3 folgt der Wechsel auf das offizielle Rust-SDK `rmcp`
-mit HTTP-Transport, Ressourcen und Prompts.
+Tools: `list_components`, `buck_losses`. Phase 0 implements the required MCP part itself
+(JSON-RPC over stdio); in phase 3 it switches to the official Rust SDK `rmcp` with HTTP
+transport, resources and prompts.
 
 ## Python
 
@@ -55,84 +55,83 @@ cd crates/jouleon-py && maturin develop --release && pytest
 python -c "import jouleon; print(jouleon.buck_losses(v_in=48, v_out=12, i_out=20, i_ripple=4, f_sw=200e3, high_side='example-si-100v', low_side='example-si-100v', r_th_case_ambient=2.0)['total_w'])"
 ```
 
-Das Paket bietet jedes Werkzeug aus `jouleon_ai::tools` als Funktion mit gleichem Namen und
-gleichen Argumenten an (`jouleon.tools()`, `jouleon.call(name, ...)`), siehe
+The package offers every tool from `jouleon_ai::tools` as a function with the same name and
+the same arguments (`jouleon.tools()`, `jouleon.call(name, ...)`), see
 [crates/jouleon-py/README.md](../crates/jouleon-py/README.md).
 
-Beispiele mit Claude Code (MCP) und Python-Skripte: [examples/README.md](../examples/README.md).
+Examples with Claude Code (MCP) and Python scripts: [examples/README.md](../examples/README.md).
 
-## Flutter-App
+## Flutter app
 
-Siehe [app/README.md](../app/README.md). Die Plattform-Ordner und der generierte
-Brücken-Code entstehen einmalig mit `flutter create` und `flutter_rust_bridge_codegen`.
+See [app/README.md](../app/README.md). The platform folders and the generated bridge code are
+created once with `flutter create` and `flutter_rust_bridge_codegen`.
 
-### Web-Demo
+### Web demo
 
-Seit v2.5.0 läuft die Projektseite auch im Browser (Rust-Kern als WebAssembly, Einstieg
-`app/lib/main_web.dart`). Werkzeuge, Build und Browser-Test:
+Since v2.5.0 the project page also runs in the browser (Rust core as WebAssembly, entry point
+`app/lib/main_web.dart`). Tools, build and browser test:
 
 ```bash
-scripts/web/setup.sh --browser   # Nightly, wasm-pack, wasm-bindgen-cli, frb-Codegen, Playwright
+scripts/web/setup.sh --browser   # nightly, wasm-pack, wasm-bindgen-cli, frb codegen, Playwright
 scripts/web/build.sh             # -> app/build/web
-scripts/web/test.sh              # Web = nativ (4 signifikante Stellen), UI, kein Fremd-Request
+scripts/web/test.sh              # web = native (4 significant digits), UI, no third-party request
 ```
 
 Details in [web-demo.md](web-demo.md).
 
-### Desktop-Pakete
+### Desktop packages
 
-Der Workflow `.github/workflows/release.yml` baut die Desktop-Pakete. Er läuft nur bei einem
-Tag `v*` (z. B. `v0.1.0`) oder von Hand (Actions → Release → *Run workflow*), nicht bei Push
-oder Pull Request. Die Pakete liegen danach als Artefakte am Workflow-Lauf; bei einem Tag hängt
-er sie zusätzlich an ein GitHub-Release: Tags mit Pre-release-Zusatz (`v0.1.0-alpha`) werden
-sofort als Pre-release veröffentlicht, reine Versions-Tags (`v1.0.0`) als **Entwurf**, den Lukas
-von Hand veröffentlicht.
-Der Tag muss zu `version:` in `app/pubspec.yaml` passen, sonst bricht der Lauf ab. Ein
-Pre-release-Zusatz im Tag (`v0.1.0-alpha`, `v0.3.0-beta.1`) zählt dabei nicht; die Pakete tragen
-immer die pubspec-Version. Release Notes liegen unter `docs/releases/<tag>.md`.
+The workflow `.github/workflows/release.yml` builds the desktop packages. It runs only on a
+tag `v*` (e.g. `v0.1.0`) or by hand (Actions → Release → *Run workflow*), not on push or pull
+request. Afterwards the packages are artifacts of the workflow run; for a tag it also attaches
+them to a GitHub release: tags with a pre-release suffix (`v0.1.0-alpha`) are published
+immediately as a pre-release, plain version tags (`v1.0.0`) as a **draft** that Lukas
+publishes by hand.
+The tag must match `version:` in `app/pubspec.yaml`, otherwise the run aborts. A pre-release
+suffix in the tag (`v0.1.0-alpha`, `v0.3.0-beta.1`) does not count here; the packages always
+carry the pubspec version. Release notes are in `docs/releases/<tag>.md`.
 
-Lokal (jeweils auf dem Zielbetriebssystem, Voraussetzungen wie in `app/README.md`):
+Locally (each on the target operating system, prerequisites as in `app/README.md`):
 
 ```bash
-cd app && flutter pub get && flutter build linux --release && cd ..   # bzw. windows
-scripts/package/smoke-linux.sh          # nur Linux: startet die App unter xvfb-run (Paket xvfb)
-scripts/package/package.sh linux        # bzw. windows (Git Bash)
-scripts/package/package.sh appimage     # Linux: lädt appimagetool (fest gepinnt, SHA-256 geprüft)
-scripts/package/package.sh msi          # Windows (Git Bash): braucht `dotnet tool install --global wix --version 5.0.2` und `wix extension add -g WixToolset.UI.wixext/5.0.2`
+cd app && flutter pub get && flutter build linux --release && cd ..   # or windows
+scripts/package/smoke-linux.sh          # Linux only: starts the app under xvfb-run (package xvfb)
+scripts/package/package.sh linux        # or windows (Git Bash)
+scripts/package/package.sh appimage     # Linux: downloads appimagetool (pinned, SHA-256 checked)
+scripts/package/package.sh msi          # Windows (Git Bash): needs `dotnet tool install --global wix --version 5.0.2` and `wix extension add -g WixToolset.UI.wixext/5.0.2`
 scripts/package/smoke-linux.sh app/build/dist/jouleon-<version>-linux-x64.AppImage 15
-pwsh scripts/package/smoke-msi.ps1 -Msi app/build/dist/jouleon-<version>-windows-x64.msi   # installiert, prüft, deinstalliert
+pwsh scripts/package/smoke-msi.ps1 -Msi app/build/dist/jouleon-<version>-windows-x64.msi   # installs, checks, uninstalls
 ```
 
-Die Quellen der Installer liegen in `app/windows/packaging/jouleon.wxs` (WiX v5; der
-`UpgradeCode` darf sich nie ändern) und `app/linux/packaging/jouleon.desktop`. WiX und
-appimagetool sind nur Build-Werkzeuge, nichts davon wird in die App gelinkt.
+The installer sources are `app/windows/packaging/jouleon.wxs` (WiX v5; the `UpgradeCode` must
+never change) and `app/linux/packaging/jouleon.desktop`. WiX and appimagetool are build tools
+only, nothing of them is linked into the app.
 
-Ergebnis in `app/build/dist/`:
+Result in `app/build/dist/`:
 
-| Plattform | Datei | Inhalt |
+| Platform | File | Content |
 |-----------|-------|--------|
-| Linux | `jouleon-<version>-linux-x64.tar.gz` | Bundle-Ordner, Start mit `./Jouleon` (braucht GTK 3) |
-| Linux | `jouleon-<version>-linux-x64.AppImage` | eine Datei mit Desktop-Eintrag und Icon; `chmod +x`, dann starten (braucht GTK 3 und FUSE, sonst `--appimage-extract-and-run`) |
-| Windows | `jouleon-<version>-windows-x64.zip` | Ordner mit `Jouleon.exe` und `jouleon_ffi.dll` |
-| Windows | `jouleon-<version>-windows-x64.msi` | Installer pro Benutzer nach `%LOCALAPPDATA%\Programs\Jouleon`, ohne Administratorrechte; Startmenü-Eintrag, Deinstallation über *Apps & Features*; eine neuere Version ersetzt die ältere |
+| Linux | `jouleon-<version>-linux-x64.tar.gz` | bundle folder, start with `./Jouleon` (needs GTK 3) |
+| Linux | `jouleon-<version>-linux-x64.AppImage` | one file with desktop entry and icon; `chmod +x`, then start (needs GTK 3 and FUSE, otherwise `--appimage-extract-and-run`) |
+| Windows | `jouleon-<version>-windows-x64.zip` | folder with `Jouleon.exe` and `jouleon_ffi.dll` |
+| Windows | `jouleon-<version>-windows-x64.msi` | per-user installer to `%LOCALAPPDATA%\Programs\Jouleon`, without administrator rights; Start menu entry, uninstall via *Apps & Features*; a newer version replaces the older one |
 
-**macOS und iOS ruhen** (Entscheidung Lukas, 30.11.2026): Sie werden erst nach der fertigen
-Desktop-App (Windows, Linux) mit Meilenstein v4.0.0 wieder gebaut und getestet. CI und
-Release-Workflow haben keine macOS-Jobs; die Ordner `app/macos`, `app/ios` und
-`package.sh macos` bleiben im Repository, werden aber nicht gepflegt.
+**macOS and iOS are dormant** (decision Lukas, 2026-11-30): They will be built and tested again
+only after the finished desktop app (Windows, Linux) with milestone v4.0.0. CI and the release
+workflow have no macOS jobs; the folders `app/macos`, `app/ios` and `package.sh macos` stay in
+the repository but are not maintained.
 
-Die Pakete sind **nicht signiert** (Entscheidung Lukas, 30.11.2026: kein bezahltes Zertifikat;
-Signierung bzw. Microsoft Store frühestens 2027): Windows SmartScreen warnt beim ersten Start,
-die Prüfsummen stehen in `SHA256SUMS` am Release. `release.yml` kann optional signieren, sobald
-Secrets gesetzt sind (siehe `docs/releasing.md`, Abschnitt 5); ohne Secrets wird der Schritt
-übersprungen.
+The packages are **not signed** (decision Lukas, 2026-11-30: no paid certificate; signing or
+Microsoft Store 2027 at the earliest): Windows SmartScreen warns on first start, the checksums
+are in `SHA256SUMS` on the release. `release.yml` can optionally sign as soon as secrets are
+set (see `docs/releasing.md`, section 5); without secrets the step is skipped.
 
-## Arbeit mit mehreren Agenten
+## Working with several agents
 
-Regeln für Coding-Agenten stehen in [AGENTS.md](../AGENTS.md) (Claude Code liest sie über
-`CLAUDE.md`). Rollen, Zuständigkeiten, Ablauf und Backlog: [docs/agents/README.md](agents/README.md).
-Prüfschritt vor jeder Übergabe:
+Rules for coding agents are in [AGENTS.md](../AGENTS.md) (Claude Code reads them through
+`CLAUDE.md`). Roles, responsibilities, workflow and backlog: [docs/agents/README.md](agents/README.md).
+Check before every handoff:
 
 ```bash
-scripts/check.sh            # fmt, clippy, alle Tests inkl. Referenzfälle in tests/reference/
+scripts/check.sh            # fmt, clippy, all tests incl. reference cases in tests/reference/
 ```
