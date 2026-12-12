@@ -8,6 +8,52 @@ Jouleon is an electro-thermal simulation tool for power electronics. Its focus i
 calculation of power losses (Verlustleistung) in semiconductors and passive components
 and the resulting thermal behaviour of the system.
 
+## Start here
+
+New to Jouleon? Pick the link that matches what you want to do:
+
+| I want to … | Go to |
+|-------------|-------|
+| **Try Jouleon right now, without installing anything** | [Web demo](https://lki1354.github.io/Jouleon/) |
+| **Understand what Jouleon does and how it works** | [Wiki](https://github.com/lki1354/jouleon/wiki) |
+| **See how accurate and fast the solver is** | [Benchmark report](https://lki1354.github.io/Jouleon/benchmark/) |
+| **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
+| **Install the desktop or Android app** | [Releases](https://github.com/lki1354/jouleon/releases) and the [user guide](docs/user/README.md) |
+
+### Web demo
+
+The [web demo](https://lki1354.github.io/Jouleon/) runs Jouleon's calculation core as
+WebAssembly directly in your browser. Nothing is installed and nothing is sent to a server:
+every number is calculated on your own computer. Pick a converter template, change the
+operating point and press *Calculate* to get the losses of every component, the junction and
+heat-sink temperatures and the efficiency. You can also run a parameter sweep and export a PDF
+report. The schematic editor, the 2D field solver, the magnetics designer and the AI assistant
+need the desktop or Android app. Use a recent Chrome, Edge or Firefox. The demo always shows
+the latest release.
+
+### Wiki
+
+The [wiki](https://github.com/lki1354/jouleon/wiki) is the best place to get an overview.
+It explains in plain words what Jouleon calculates, walks through the pages of the app and the
+simulation modes, and shows the architecture and the interfaces (CLI, Python, MCP). It also has
+the full milestone plan with dates.
+
+### Benchmark
+
+Can you trust the numbers? The [benchmark report](https://lki1354.github.io/Jouleon/benchmark/)
+answers this. With every release, Jouleon's transient solver runs the same test circuits as three
+established simulators: ngspice, OpenModelica and Julia/ModelingToolkit. The report shows the
+expected and the simulated values side by side, every signal as an interactive chart (you can
+show or hide each simulator) and the run times. The method and the test cases are described in
+[benchmarks/xsim](benchmarks/xsim/README.md).
+
+### Roadmap
+
+The [roadmap](docs/roadmap.md) lists every milestone from the first alpha to the Apple apps,
+with dates, content and status. The same milestones are on GitHub as
+[milestones](https://github.com/lki1354/jouleon/milestones), so you can see the open issues of
+each one.
+
 ## The name
 
 **Jouleon** combines two parts:
@@ -47,7 +93,9 @@ Coding agents (multi-agent workflow, roles, verification) start at [AGENTS.md](A
 
 ## Status
 
-Early development. More to follow.
+Jouleon is in active development. The desktop app for Windows and
+Linux and the Android app are usable; see the [roadmap](docs/roadmap.md) for what comes next and
+the [releases](https://github.com/lki1354/jouleon/releases) for downloads.
 
 ## License
 
