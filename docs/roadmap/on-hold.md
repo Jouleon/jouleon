@@ -9,7 +9,7 @@ Rückfragen loslegen kann. Je Meilenstein gibt es ein GitHub-Issue mit derselben
 |---|---|---|
 | v2.5.0 – Web-Demo (optional) | #208 | ✅ umgesetzt 07.12.2026 (Start durch Lukas), siehe `docs/web-demo.md`; offen für Lukas: GitHub Pages einschalten |
 | Windows-Signierung und Microsoft Store | #209 | Partner-Center-Konto; Entscheidung Store-Signierung oder eigenes Zertifikat |
-| v3.0.0 – Apple-Apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
+| v4.0.0 – Apple-Apps (macOS + iOS) | #210 | Apple Developer Program (99 USD/Jahr), ein Mac für Tests |
 
 ---
 
@@ -90,7 +90,7 @@ Halbbrücken- oder B6-Projekts) mit Ergebnissen und Sweep, alles lokal im Browse
 
 ---
 
-## v3.0.0 – Apple-Apps (macOS + iOS)
+## v4.0.0 – Apple-Apps (macOS + iOS)
 
 **Ziel.** Jouleon auf macOS (DMG, signiert und notarisiert) und iOS (App Store), ganz am Schluss
 nach der fertigen Desktop-App.

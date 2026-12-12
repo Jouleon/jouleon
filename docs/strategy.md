@@ -119,6 +119,9 @@ Automatisierung keine Zusatzfunktionen, sondern andere Zugänge zum selben Kern.
 | `jouleon-ffi` | Schmale API-Schicht für `flutter_rust_bridge` (nur Datentypen + Aufrufe, keine Logik) |
 | `app/` | Flutter-Anwendung (Dart) |
 
+Geplant (v3.0.0, startet nur Lukas): Aufteilung dieser Crates auf eigene Repositories in der
+GitHub-Organisation Rievadt mit einem Dach-Repo, siehe [roadmap/multi-repo-strategie.md](roadmap/multi-repo-strategie.md).
+
 ## 5. Rechenkern: elektrische und thermische Simulation
 
 ### 5.1 Ein Solver für beide Domänen
@@ -342,7 +345,7 @@ einzubinden.
 | Plattform | Hinweis |
 |-----------|---------|
 | Windows / Linux | **Erste Zielplattform**, volle Funktion; Verteilung über MSI/MSIX, AppImage/Flatpak |
-| macOS | Erst nach der fertigen Desktop-App (v3.0.0, zusammen mit iOS): DMG universal, signiert und notarisiert; bis dahin keine macOS-Jobs in CI und Release |
+| macOS | Erst nach der fertigen Desktop-App (v4.0.0, zusammen mit iOS): DMG universal, signiert und notarisiert; bis dahin keine macOS-Jobs in CI und Release |
 | Android | Flutter-Build, Rust-Kern als `.so` (cargo-ndk); große Simulationen im Hintergrund-Service; Modelle zum Nachladen |
 | iOS | Flutter-Build, Rust-Kern als statische Bibliothek/XCFramework; App-Store-Regeln: Modelle als On-Demand-Download, keine Code-Nachladung |
 | Web (optional) | `jouleon-core` als WASM, UI über Flutter Web, für eine Demo im Browser |

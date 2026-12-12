@@ -1,6 +1,6 @@
 # Milestone plan
 
-As of 8 December 2026. Source: [docs/roadmap.md](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md)
+As of 12 December 2026. Source: [docs/roadmap.md](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md)
 (German) and [docs/roadmap/milestones.json](https://github.com/lki1354/jouleon/blob/main/docs/roadmap/milestones.json),
 which the workflow `roadmap.yml` syncs to the [GitHub milestones](https://github.com/lki1354/jouleon/milestones).
 Release notes for every version are in [docs/releases/](https://github.com/lki1354/jouleon/tree/main/docs/releases).
@@ -52,9 +52,12 @@ gantt
     v2.10.0 Magnetics and lifetime     :milestone, m210, 2027-02-26, 0d
     v2.11.0 Schematic + converter models :milestone, m211, 2027-03-12, 0d
     v2.12.0 Local AI quality           :milestone, m212, 2027-03-26, 0d
+
+    section Organisation
+    v3.0.0 Split into repositories    :milestone, m300, 2027-01-29, 0d
 ```
 
-*Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v3.0.0 on hold) are not in
+*Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v4.0.0 on hold) are not in
 the chart.*
 
 ## Milestones
@@ -83,14 +86,16 @@ the chart.*
 | **v2.11.0 – Schematic and converter models** | 12 Mar 2027 | 🟢 implemented 8 Dec | Net highlighting, wires that follow moved parts, SPICE import of IGBT/STEP; sweep and optimizer unified; model limits for flyback CCM and resonant converters | Flyback power balance < 0.1 %, resonant switching current vs. exact circuit, physics review passed |
 | **v2.12.0 – Local AI quality** | 26 Mar 2027 | 🟢 implemented 9 Dec; model evaluation 6 of 8 by majority over 3 seeds, 7/8 target missed, follow-up open | Local 7B model on 7 of 8 test prompts, structured warnings, compact tool set extended by the 2.0 tools | `jouleon assistant --eval` reaches 7/8 stably over several runs |
 | **v2.13.0 – Parallel sweeps and surrogate models** | – | 🟢 implemented 10 Dec (#305); patch 2.13.1 (11 Dec): tabs can be switched off (default Project, Schematic, Plot), Windows release build fixed; patch 2.13.2: assistant shown only with a configured AI | Sweep points in parallel (bit-identical to serial); surrogate-assisted optimisation up to 6 parameters with an RBF model (default) or a Burn MLP ensemble, every candidate checked by the kernel; AI tool, MCP, CLI `--surrogate` and the optimizer page | Optimum within 1 % of the kernel minimiser with at most 10 % of a grid's kernel runs; only kernel values in results and reports |
+| **v2.14.0 – Field probe, amplifiers, measurement chain, 3D view** | – | 🟢 implemented 10–12 Dec (#308) | Field probe, controlled sources and ideal op-amp, capacitor loops in the transient solver, axisymmetric electrostatics, measurement-chain blocks (sensor, sinc converter), 3D view of 2D field results, computation time from the Rust core | Reference cases vs. closed forms, physics review passed |
+| **v3.0.0 – Split into several repositories** | 29 Jan 2027 | 📅 planned 12 Dec, started only by Lukas (#319–#325) | Jouleon in the GitHub organisation Rievadt: `jouleon-core`, `jouleon-fem2d`, `jouleon-library`, `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm), `jouleon-mcp`, `jouleon-python` and `jouleon-app` (Flutter + `jouleon-ffi`) as separate repositories and Cargo packages with their own SemVer versions (private Git tags first, crates.io after the licence tasks); umbrella repository `jouleon` (today's repository, transferred) with the CLI, version pins, reference cases, roadmap and release pipeline; GitHub Project across the Jouleon repositories; go/no-go by Lukas after the lower layers. Plan (German): [multi-repo-strategie.md](https://github.com/lki1354/jouleon/blob/main/docs/roadmap/multi-repo-strategie.md) | Release v3.0.0 built from the pinned packages with a compatibility table, all reference cases green, same release packages as v2.14.x |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
-| **v3.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
+| **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 
 ## Order and rules
 
 - **Desktop first:** Windows and Linux → Android → 2D field extension → extensions (v2.x) →
-  Apple (v3.0.0) last.
-- **On hold:** v3.0.0 and *Windows signing and Microsoft Store* have no date. Only Lukas starts
+  Apple (v4.0.0) last.
+- **On hold:** v4.0.0 and *Windows signing and Microsoft Store* have no date. Only Lukas starts
   them; no agent starts them as "next phase" on its own.
 - **Release tags** (`vX.Y.Z`) are set by Lukas; the release workflow then builds Windows, Linux,
   Android, web and Python packages. Release notes go to `docs/releases/<tag>.md` first.
@@ -100,7 +105,7 @@ the chart.*
 - **Development** runs in AI agent waves; Lukas reviews, tests and decides. Usage limits allow
   about 4–5 productive agent days per week.
 - **CI budget:** few, larger pull requests; Windows jobs only on `main` or with the `ci:full`
-  label; macOS and iOS jobs are off until v3.0.0.
+  label; macOS and iOS jobs are off until v4.0.0.
 - **Human bottlenecks** set the pace from the beta on: field tests, Play Store account and
   12 testers for 14 days, real-device tests, store reviews.
 - **Holidays** 24 Dec 2026 – 6 Jan 2027 with low capacity; every date from v0.3.0 on has about

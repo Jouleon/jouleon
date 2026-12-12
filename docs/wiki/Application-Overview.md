@@ -10,7 +10,7 @@ Design goals:
 - **Local first.** Simulations, models and project data stay on the device. No account and no
   network connection are needed to calculate.
 - **Desktop first.** Windows and Linux are the main targets, Android follows with the same
-  pages in a phone layout. macOS and iOS come last (milestone v3.0.0, on hold).
+  pages in a phone layout. macOS and iOS come last (milestone v4.0.0, on hold).
 - **One core, many access paths.** The app, the AI assistant, the MCP server, the command line
   and the Python package all call the same Rust core.
 - **Verified physics.** Every model change comes with a reference case against an independent
@@ -196,6 +196,6 @@ permissively licensed dependencies are linked into the product.
 | Android 9+ | APK and AAB; Play Store closed test pending |
 | Web | [Demo on GitHub Pages](https://lki1354.github.io/Jouleon/) (with the [benchmark report](https://lki1354.github.io/Jouleon/benchmark/) of the release) and as `jouleon-<version>-web.zip` |
 | Python | Wheels from the release workflow |
-| macOS, iOS | After the desktop application is finished (v3.0.0, on hold) |
+| macOS, iOS | After the desktop application is finished (v4.0.0, on hold) |
 
 See the [Milestone plan](Milestone-Plan) for dates and status.
