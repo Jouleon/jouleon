@@ -316,7 +316,7 @@
       ],
       "due_on": null,
       "state": "open",
-      "description": "Implemented 2026-12-10 to 2026-12-12 from proposal #308 (A1–A5) (release notes: docs/releases/v2.14.0.md): field probe, controlled sources and ideal operational amplifier, capacitor loops in the transient solver (#303), axisymmetric electrostatics, measurement chain blocks, 3D view of the 2D field results, compute time from the Rust core. Open until the release tag.",
+      "description": "Implemented 2026-12-10 to 2026-12-12 from proposal #308 (A1–A5) (release notes: docs/releases/v2.14.0.md): field probe, controlled sources and ideal operational amplifier, capacitor loops in the transient solver (#303), axisymmetric electrostatics, measurement chain blocks, 3D view of the 2D field results, compute time from the Rust core. Patch 2.14.1 (release notes: docs/releases/v2.14.1.md): VCVS, VCCS and op-amp (ideal or single-pole) in the schematic editor, field probe in the 2D field tab, measurement chain page in the app. Open until the release tag.",
       "issues": [
         303,
         308
