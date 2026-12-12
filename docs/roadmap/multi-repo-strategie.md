@@ -1,8 +1,9 @@
-# Strategie: Jouleon als GitHub-Organisation mit mehreren Repositories
+# Strategie: Jouleon in mehrere Repositories der GitHub-Organisation Rievadt aufteilen
 
 Stand: 12.12.2026. Auftrag von Lukas (12.12.2026): Jouleon in eine GitHub-Organisation
 umwandeln, Kern, MCP, Oberfläche usw. als eigene Repositories mit Cargo-Paketen führen und ein
-abschließendes Repository haben, das alles verbindet. Meilenstein
+abschließendes Repository haben, das alles verbindet. Lukas (12.12.2026): Dafür die bestehende
+Organisation **Rievadt** nehmen (Dach der App-Familie) statt einer neuen. Meilenstein
 **v2.14.0 – Aufteilung in mehrere Repositories** (siehe [roadmap.md](../roadmap.md)); er
 startet wie alle Meilensteine nach v2.13.0 nur, wenn Lukas ihn anstößt.
 
@@ -10,8 +11,9 @@ Dieses Dokument ist der Plan. Es ändert noch nichts an Code, CI oder Repositori
 
 ## Kurzfassung
 
-- **Organisation** `jouleon` (Ausweichname `jouleon-sim`, falls vergeben) mit **neun
-  Repositories**: acht Bausteine und ein **Dach-Repo `jouleon`**.
+- Bestehende **Organisation Rievadt** mit **neun Jouleon-Repositories**: acht Bausteine
+  (`jouleon-*`) und ein **Dach-Repo `jouleon`**. Alle Jouleon-Repos tragen das Präfix
+  `jouleon`, damit sie sich von den anderen Rievadt-Projekten abheben.
 - Das heutige Repo `lki1354/Jouleon` wird **in die Organisation übertragen und bleibt das
   Dach-Repo**. Issues, PRs, Wiki, Releases, Meilensteine und Weiterleitungen bleiben erhalten.
   Die Bausteine werden mit `git filter-repo` samt Historie herausgelöst.
@@ -27,8 +29,8 @@ Dieses Dokument ist der Plan. Es ändert noch nichts an Code, CI oder Repositori
 - Umsetzung in **sieben Schritten**, zuerst ohne Umzug im Monorepo (Schritt R0). Nach den
   unteren Bausteinen (R3) gibt es einen **Go/No-go-Punkt**: Wenn Verbund-Änderungen die Wellen
   zu sehr bremsen, bleiben die oberen Ebenen zusammen.
-- Aufwand grob **5–7 Agenten-Tage** plus **1–2 Stunden Lukas** (Organisation anlegen, Claude-App
-  installieren, Geheimnisse, Abrechnung).
+- Aufwand grob **5–7 Agenten-Tage** plus **etwa 1 Stunde Lukas** (Claude-App und Projekt-Ressourcen
+  für die neuen Repos, Geheimnis, Abrechnung prüfen).
 
 ## 1. Ausgangslage
 
@@ -70,9 +72,11 @@ Der Graph ist kreisfrei, die Schichten sind sauber. Hindernisse für eine Auftei
 | `jouleon-app` | `app/` (Flutter), `jouleon-ffi`, `docs/user`, Store-Texte | alle bis ai, llm | App-Quellen | flutter-app |
 | **`jouleon`** (Dach) | `jouleon-cli`, `tests/reference`, `tests/oracle`, `benchmarks/xsim`, `examples/`, `docs/` (Strategie, Roadmap, Agenten, Releases, Wiki), Release- und Pages-Workflow | alle (gepinnt) | Produkt-Releases, `cargo install jouleon-cli` | integrator, physics-verifier, task-planner, test-engineer |
 
-Dazu das Organisations-Repo **`.github`**: gemeinsame Issue- und PR-Vorlagen, `CONTRIBUTING.md`,
-CLA-Hinweis (GitHub zeigt sie in allen Repos ohne eigene Datei) und **wiederverwendbare
-Workflows** (`workflow_call`) für fmt/clippy/test, cargo-deny, MSRV und Android-/WASM-Build-Check.
+Dazu ein Repo **`jouleon-ci`** mit **wiederverwendbaren Workflows** (`workflow_call`) für
+fmt/clippy/test, cargo-deny, MSRV und Android-/WASM-Build-Check sowie den gemeinsamen Issue- und
+PR-Vorlagen, `CONTRIBUTING.md` und CLA-Hinweis, die ein Skript in jedes Jouleon-Repo kopiert.
+Das Organisations-Repo `.github` von Rievadt wird bewusst **nicht** benutzt: Seine Vorlagen
+gälten für alle Rievadt-Repos, auch für die anderen Apps.
 `LICENSE` (AGPL-3.0-or-later) und `LICENSING.md` liegen in jedem Repo selbst.
 
 Warum diese Schnitte:
@@ -122,11 +126,11 @@ Ein-Zeilen-Änderung je Abhängigkeit:
 
 ```toml
 [workspace.dependencies]
-jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v2.14.0", version = "2.14.0" }
+jouleon-core = { git = "https://github.com/Rievadt/jouleon-core", tag = "v2.14.0", version = "2.14.0" }
 ```
 
-Für Stufe A bekommt die Organisation ein Geheimnis `JOULEON_DEPS_TOKEN` (fein granularer Token
-nur „Contents: read“ auf die Organisations-Repos, oder Token einer GitHub-App über
+Für Stufe A bekommt die Organisation ein Geheimnis `JOULEON_DEPS_TOKEN`, freigegeben nur für die
+Jouleon-Repos (fein granularer Token nur „Contents: read“ auf die `jouleon*`-Repos, oder Token einer GitHub-App über
 `actions/create-github-app-token`). Die gemeinsamen Workflows setzen
 `CARGO_NET_GIT_FETCH_WITH_CLI=true` und `git config url."https://x-access-token:…@github.com/".insteadOf`.
 
@@ -160,28 +164,31 @@ Aufgaben:
    `docs/strategy.md` gelten für alle Repos; jedes Baustein-Repo hat eine kurze eigene
    `AGENTS.md`, die darauf verweist und die Regeln seines Bereichs enthält.
 5. **Lokale Arbeit über mehrere Repos:** `scripts/workspace.sh` klont alle Repos nebeneinander
-   und schreibt eine `.cargo/config.toml` mit `[patch."https://github.com/jouleon/jouleon-core"]
+   und schreibt eine `.cargo/config.toml` mit `[patch."https://github.com/Rievadt/jouleon-core"]
    jouleon-core = { path = "../jouleon-core" }` usw. Damit baut und testet man eine
    Verbund-Änderung lokal wie heute im Monorepo; `scripts/check-all.sh` ruft `check.sh` in allen
    Repos auf. Git-Submodule werden bewusst **nicht** verwendet (losgelöste HEADs, doppelte
    Pflege der Pins).
 
-## 5. GitHub-Organisation und Project
+## 5. Organisation Rievadt und Project
 
-- **Organisation** im Free-Plan anlegen (macht Lukas im Browser; per API nicht möglich).
-  Mitglieder: Lukas als Owner. Teams sind erst nötig, wenn weitere Personen mitarbeiten.
-- **Abrechnung:** Die Organisation hat ein eigenes Actions-Kontingent, getrennt vom persönlichen
-  Konto. Vor dem Umzug die aktuellen Freiminuten für private Repos in den Billing-Einstellungen
-  prüfen; öffentliche Repos (Stufe B) haben unbegrenzte Standard-Runner-Minuten.
-- **Claude:** Claude-GitHub-App auf der Organisation für alle Repos installieren; im
+- **Organisation:** die bestehende Organisation Rievadt; nichts neu anzulegen. Optional ein Team
+  „jouleon“, falls später weitere Personen nur an Jouleon mitarbeiten.
+- **Abrechnung:** Jouleon nutzt dann das Actions-Kontingent von Rievadt, nicht mehr das des
+  persönlichen Kontos, und teilt es mit den anderen Rievadt-Repos. Vor dem Umzug Plan und
+  Freiminuten für private Repos in den Billing-Einstellungen von Rievadt prüfen; öffentliche Repos
+  (Stufe B) haben unbegrenzte Standard-Runner-Minuten.
+- **Claude:** Claude-GitHub-App auf Rievadt für die Jouleon-Repos freigeben (falls sie dort schon
+  mit „ausgewählte Repos“ läuft, die neuen Repos hinzufügen); im
   Claude-Projekt die neuen Repos als Ressourcen eintragen, sonst erreichen Cloud-Sitzungen sie
   nicht.
-- **GitHub Project „Jouleon Roadmap“** (Projects v2, Organisationsebene): alle Issues aller Repos,
+- **GitHub Project „Jouleon Roadmap“** (Projects v2, in Rievadt): alle Issues der Jouleon-Repos
+  (automatisch hinzufügen per Filter `repo:Rievadt/jouleon*`),
   Ansichten *Roadmap* (Zeitachse aus den Meilenstein-Daten), *Board nach Status* und *Tabelle
   nach Repo*. Meilensteine bleiben im Dach; Issues in Baustein-Repos bekommen ein Feld
   „Meilenstein“ im Project, weil GitHub-Meilensteine nicht repo-übergreifend sind.
 - **Labels** (`agent-task`, `role:*`, `status:*`, `phase:*`, `ci:full`, `cross-repo`) über ein
-  Skript in allen Repos gleich anlegen.
+  Skript in allen Jouleon-Repos gleich anlegen, nicht als Organisations-Standard.
 
 ## 6. Umsetzung in Schritten
 
@@ -191,8 +198,8 @@ Repo und lässt sich ohne Aufwand zurücknehmen.
 | Schritt | Inhalt | Fertig, wenn | Wer |
 |---|---|---|---|
 | **R0 – Vorbereitung im Monorepo** | Alle 66 Pfadverweise über Crate-Grenzen auflösen (Testdaten ins Crate kopieren oder Tests ins Dach verschieben); `jouleon-fem2d` als Workspace-Abhängigkeit; Paket-Metadaten (`description`, `readme`, `keywords`, `categories`) und README je Crate; Workspace-Abhängigkeiten mit `version`; `cargo-semver-checks`-Basis; cargokit-Pfad der App als eine Variable | `cargo package --workspace` und `cargo publish --dry-run --workspace` grün; `check.sh` grün; kein Crate liest Dateien außerhalb seines Ordners | Agent (integrator) |
-| **R1 – Organisation und Entscheidungen** | Organisation anlegen, Name, Free-Plan, Claude-App, Projekt-Ressourcen, `JOULEON_DEPS_TOKEN`; Entscheidung Stufe A/B | Organisation existiert, Cloud-Sitzung kann ein Test-Repo darin lesen | **Lukas** (~1 h), Anleitung im Issue |
-| **R2 – Dach übertragen, `.github`-Repo** | `lki1354/Jouleon` → `jouleon/jouleon` übertragen; Org-Repo `.github` mit Vorlagen und wiederverwendbaren Workflows; Labels; Org-Project anlegen | Weiterleitungen funktionieren, CI läuft im neuen Ort grün, Wiki-Sync und Meilenstein-Sync laufen | Lukas (Übertragung, 1 Klick) + Agent |
+| **R1 – Rievadt vorbereiten und Entscheidungen** | Abrechnung von Rievadt prüfen, Claude-App für Jouleon-Repos, Projekt-Ressourcen, `JOULEON_DEPS_TOKEN` (nur Jouleon-Repos); Entscheidung Stufe A/B | Cloud-Sitzung kann ein Test-Repo `Rievadt/jouleon-…` lesen | **Lukas** (~1 h), Anleitung im Issue |
+| **R2 – Dach übertragen, `jouleon-ci`** | `lki1354/Jouleon` → `Rievadt/jouleon` übertragen; Repo `jouleon-ci` mit Vorlagen und wiederverwendbaren Workflows; Labels; Org-Project anlegen | Weiterleitungen funktionieren, CI läuft im neuen Ort grün, Wiki-Sync und Meilenstein-Sync laufen | Lukas (Übertragung, 1 Klick) + Agent |
 | **R3 – Untere Ebene** | `jouleon-core`, `jouleon-fem2d`, `jouleon-library` mit Historie herauslösen, CI über gemeinsame Workflows, release-plz, Tag `v2.14.0`; Dach auf Git-Tags umstellen, Ordner im Dach löschen; `scripts/workspace.sh` | Dach baut nur aus den neuen Repos, alle Referenzfälle grün, Android-/WASM-Check des Kerns im Kern-Repo grün | Agent |
 | **Go/No-go** | Messen über eine Welle: Anzahl Verbund-PRs, Durchlaufzeit, Actions-Minuten gegenüber vorher | Lukas entscheidet: weiter mit R4 oder obere Ebenen im Dach lassen | Lukas |
 | **R4 – Mittlere und obere Ebene** | `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm, `tests/assistant`), `jouleon-mcp`, `jouleon-python` | wie R3; MCP-Server und Wheels aus dem Dach-Release funktionieren | Agent |
@@ -243,11 +250,12 @@ die Rücknahme billig.
 | Cloud-Sitzungen erreichen die neuen Repos nicht (Proxy-Bindung an konfigurierte Repos) | R1: Repos im Claude-Projekt eintragen, Probe-Lesezugriff als Abnahmekriterium |
 | flutter_rust_bridge-Codegen und cargokit erwarten das Monorepo-Layout | `jouleon-ffi` zieht mit der App um; Pfade in R0 auf eine Variable reduziert |
 | Release-Pipeline bricht beim Umzug | Probelauf per `workflow_dispatch` in R5 vor dem ersten Tag; alter Workflow bleibt bis dahin |
-| Name `jouleon` als Organisation vergeben | Ausweichname `jouleon-sim`; Crate-Namen sind unabhängig davon |
+| Jouleon-CI verbraucht das Actions-Kontingent der anderen Rievadt-Apps | Ausgaben-Limit in Rievadt setzen; Jouleon-CI bleibt Linux-only auf PRs (wie heute) |
+| Org-weite Einstellungen (Vorlagen, Labels, Regeln) treffen fremde Repos | Alles Jouleon-Spezifische in `jouleon-ci` und per Skript nur in `jouleon*`-Repos; Regelsätze auf `jouleon*` beschränken |
 
 ## 10. Offene Entscheidungen für Lukas
 
-1. Name der Organisation (`jouleon`, sonst `jouleon-sim`).
+1. ✅ Organisation: bestehende Organisation Rievadt (Lukas, 12.12.2026).
 2. Stufe A (privat, Git-Tags) zum Start, Stufe B (crates.io) erst nach den Lizenzaufgaben –
    Empfehlung: so.
 3. Start des Meilensteins und Go/No-go nach R3.
