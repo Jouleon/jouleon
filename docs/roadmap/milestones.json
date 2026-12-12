@@ -51,7 +51,7 @@
       "title": "v1.0.0 – Desktop-App fertig",
       "due_on": "2027-01-15",
       "state": "open",
-      "description": "Windows und Linux (unsigniert; Signierung/Microsoft Store später), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS und iOS folgen mit v3.0.0 (on hold).",
+      "description": "Windows und Linux (unsigniert; Signierung/Microsoft Store später), stabiles Projektformat, Benutzer-Doku, erprobter Release-Prozess. macOS und iOS folgen mit v4.0.0 (on hold).",
       "issues": []
     },
     {
@@ -250,7 +250,7 @@
       ]
     },
     {
-      "title": "v2.14.0 – Aufteilung in mehrere Repositories",
+      "title": "v3.0.0 – Aufteilung in mehrere Repositories",
       "due_on": "2027-01-29",
       "state": "open",
       "description": "Startet nur Lukas. Jouleon in der GitHub-Organisation Rievadt: Bausteine (core, fem2d, library, io, ai, mcp, python, app) als eigene Repositories und Cargo-Pakete, Dach-Repo jouleon verbindet alles (Pins, Referenzfälle, Releases). Plan: docs/roadmap/multi-repo-strategie.md",
@@ -265,7 +265,7 @@
       ]
     },
     {
-      "title": "v3.0.0 – Apple-Apps fertig (macOS + iOS)",
+      "title": "v4.0.0 – Apple-Apps fertig (macOS + iOS)",
       "due_on": null,
       "state": "open",
       "description": "ON HOLD (Lukas, 01.12.2026): ganz am Schluss nach v2.0.0, startet nur Lukas manuell. macOS und iOS erst nach fertiger Desktop-App: macOS-Build signiert und notarisiert, Apple-CI-Jobs wieder an; Phase 7 iOS: XCFramework, TestFlight, App-Store-Review.",

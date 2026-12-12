@@ -4,8 +4,10 @@ Stand: 12.12.2026. Auftrag von Lukas (12.12.2026): Jouleon in eine GitHub-Organi
 umwandeln, Kern, MCP, Oberfläche usw. als eigene Repositories mit Cargo-Paketen führen und ein
 abschließendes Repository haben, das alles verbindet. Lukas (12.12.2026): Dafür die bestehende
 Organisation **Rievadt** nehmen (Dach der App-Familie) statt einer neuen. Meilenstein
-**v2.14.0 – Aufteilung in mehrere Repositories** (siehe [roadmap.md](../roadmap.md)); er
-startet wie alle Meilensteine nach v2.13.0 nur, wenn Lukas ihn anstößt.
+**v3.0.0 – Aufteilung in mehrere Repositories** (siehe [roadmap.md](../roadmap.md)); er
+startet wie alle Meilensteine nach v2.13.0 nur, wenn Lukas ihn anstößt. Die Aufteilung ist ein
+Major-Release, weil sich Bezugsweg und Struktur der Pakete ändern (Lukas, 12.12.2026). Die
+Apple-Apps (bisher v3.0.0, on hold) heißen seitdem v4.0.0; der aktuelle Stand auf `main` ist 2.14.0.
 
 Dieses Dokument ist der Plan. Es ändert noch nichts an Code, CI oder Repositories.
 
@@ -34,7 +36,7 @@ Dieses Dokument ist der Plan. Es ändert noch nichts an Code, CI oder Repositori
 
 ## 1. Ausgangslage
 
-Ein Repository, ein Cargo-Workspace mit elf Crates in Gleichschritt-Version (`2.13.2`), dazu
+Ein Repository, ein Cargo-Workspace mit elf Crates in Gleichschritt-Version (`2.14.0`), dazu
 die Flutter-App in `app/`. Abhängigkeiten (Stand `main` a2bf17d):
 
 ```
@@ -102,7 +104,7 @@ und laufen im Dach gegen genau die gepinnten Versionen. Die Verifikationstests j
 
 - **Produktversion** `vX.Y.Z` bleibt im Dach: Tags, Releases, App-Version (`pubspec.yaml`),
   Meilensteine. Für Nutzer ändert sich nichts.
-- **Crates** bekommen beim Umzug alle die Version `2.14.0` und laufen danach **unabhängig nach
+- **Crates** bekommen beim Umzug alle die Version `3.0.0` und laufen danach **unabhängig nach
   SemVer**. Bruch der öffentlichen API = Major-Sprung des Crates; `cargo-semver-checks` im CI
   verhindert vergessene Sprünge. Das ersetzt die heutige Regel „Umbenennung im Kern braucht eine
   API-Change-Aufgabe“ durch eine maschinell geprüfte.
@@ -126,7 +128,7 @@ Ein-Zeilen-Änderung je Abhängigkeit:
 
 ```toml
 [workspace.dependencies]
-jouleon-core = { git = "https://github.com/Rievadt/jouleon-core", tag = "v2.14.0", version = "2.14.0" }
+jouleon-core = { git = "https://github.com/Rievadt/jouleon-core", tag = "v3.0.0", version = "3.0.0" }
 ```
 
 Für Stufe A bekommt die Organisation ein Geheimnis `JOULEON_DEPS_TOKEN`, freigegeben nur für die
@@ -192,7 +194,7 @@ Aufgaben:
 
 ## 6. Umsetzung in Schritten
 
-Jeder Schritt ist ein Issue im Meilenstein v2.14.0. Bis einschließlich R2 bleibt alles in einem
+Jeder Schritt ist ein Issue im Meilenstein v3.0.0. Bis einschließlich R2 bleibt alles in einem
 Repo und lässt sich ohne Aufwand zurücknehmen.
 
 | Schritt | Inhalt | Fertig, wenn | Wer |
@@ -200,11 +202,11 @@ Repo und lässt sich ohne Aufwand zurücknehmen.
 | **R0 – Vorbereitung im Monorepo** | Alle 66 Pfadverweise über Crate-Grenzen auflösen (Testdaten ins Crate kopieren oder Tests ins Dach verschieben); `jouleon-fem2d` als Workspace-Abhängigkeit; Paket-Metadaten (`description`, `readme`, `keywords`, `categories`) und README je Crate; Workspace-Abhängigkeiten mit `version`; `cargo-semver-checks`-Basis; cargokit-Pfad der App als eine Variable | `cargo package --workspace` und `cargo publish --dry-run --workspace` grün; `check.sh` grün; kein Crate liest Dateien außerhalb seines Ordners | Agent (integrator) |
 | **R1 – Rievadt vorbereiten und Entscheidungen** | Abrechnung von Rievadt prüfen, Claude-App für Jouleon-Repos, Projekt-Ressourcen, `JOULEON_DEPS_TOKEN` (nur Jouleon-Repos); Entscheidung Stufe A/B | Cloud-Sitzung kann ein Test-Repo `Rievadt/jouleon-…` lesen | **Lukas** (~1 h), Anleitung im Issue |
 | **R2 – Dach übertragen, `jouleon-ci`** | `lki1354/Jouleon` → `Rievadt/jouleon` übertragen; Repo `jouleon-ci` mit Vorlagen und wiederverwendbaren Workflows; Labels; Org-Project anlegen | Weiterleitungen funktionieren, CI läuft im neuen Ort grün, Wiki-Sync und Meilenstein-Sync laufen | Lukas (Übertragung, 1 Klick) + Agent |
-| **R3 – Untere Ebene** | `jouleon-core`, `jouleon-fem2d`, `jouleon-library` mit Historie herauslösen, CI über gemeinsame Workflows, release-plz, Tag `v2.14.0`; Dach auf Git-Tags umstellen, Ordner im Dach löschen; `scripts/workspace.sh` | Dach baut nur aus den neuen Repos, alle Referenzfälle grün, Android-/WASM-Check des Kerns im Kern-Repo grün | Agent |
+| **R3 – Untere Ebene** | `jouleon-core`, `jouleon-fem2d`, `jouleon-library` mit Historie herauslösen, CI über gemeinsame Workflows, release-plz, Tag `v3.0.0`; Dach auf Git-Tags umstellen, Ordner im Dach löschen; `scripts/workspace.sh` | Dach baut nur aus den neuen Repos, alle Referenzfälle grün, Android-/WASM-Check des Kerns im Kern-Repo grün | Agent |
 | **Go/No-go** | Messen über eine Welle: Anzahl Verbund-PRs, Durchlaufzeit, Actions-Minuten gegenüber vorher | Lukas entscheidet: weiter mit R4 oder obere Ebenen im Dach lassen | Lukas |
 | **R4 – Mittlere und obere Ebene** | `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm, `tests/assistant`), `jouleon-mcp`, `jouleon-python` | wie R3; MCP-Server und Wheels aus dem Dach-Release funktionieren | Agent |
-| **R5 – App** | `jouleon-app` mit `app/` und `jouleon-ffi`; cargokit und frb-Codegen auf das eigene Repo; Release-Workflow im Dach baut die App am gepinnten Tag | Release-Probelauf (`workflow_dispatch`) erzeugt dieselben Pakete wie v2.13.x; Web-Demo läuft | Agent |
-| **R6 – Abschluss** | Offene Issues per Übertragung in die Baustein-Repos verschieben; `AGENTS.md`, `docs/agents/`, `docs/strategy.md` §4.1, `docs/development.md`, Wiki und Projekt-Gedächtnis anpassen; Kompatibilitätstabelle im Release; erstes Release v2.14.0 aus dem Verbund | Release v2.14.0 mit Pins veröffentlicht; ein Beispiel-Agent erledigt eine Ein-Repo-Aufgabe und eine Verbund-Aufgabe nach neuer Anleitung | Agent, Tag durch Lukas |
+| **R5 – App** | `jouleon-app` mit `app/` und `jouleon-ffi`; cargokit und frb-Codegen auf das eigene Repo; Release-Workflow im Dach baut die App am gepinnten Tag | Release-Probelauf (`workflow_dispatch`) erzeugt dieselben Pakete wie v2.14.x; Web-Demo läuft | Agent |
+| **R6 – Abschluss** | Offene Issues per Übertragung in die Baustein-Repos verschieben; `AGENTS.md`, `docs/agents/`, `docs/strategy.md` §4.1, `docs/development.md`, Wiki und Projekt-Gedächtnis anpassen; Kompatibilitätstabelle im Release; erstes Release v3.0.0 aus dem Verbund | Release v3.0.0 mit Pins veröffentlicht; ein Beispiel-Agent erledigt eine Ein-Repo-Aufgabe und eine Verbund-Aufgabe nach neuer Anleitung | Agent, Tag durch Lukas |
 
 Historie: `git filter-repo --path crates/jouleon-core/ --path-rename crates/jouleon-core/:` (und
 entsprechend je Baustein) erhält Commits und Autoren. Die `Implemented-by`-Trailer bleiben

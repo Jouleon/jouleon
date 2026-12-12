@@ -39,7 +39,7 @@ The report exists from the first release after v2.12.0 on.
 | Page | Content |
 |------|---------|
 | [Application overview](Application-Overview) | What Jouleon does, the app pages, simulation modes, architecture and interfaces |
-| [Milestone plan](Milestone-Plan) | All milestones from v0.1.0-alpha to v3.0.0 with dates, content and status |
+| [Milestone plan](Milestone-Plan) | All milestones from v0.1.0-alpha to v4.0.0 with dates, content and status |
 
 ## The name
 
