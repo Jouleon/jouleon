@@ -16,7 +16,7 @@ Open "Settings" → "Assistant" and choose one of:
 |------|-------|-----------------|
 | Off | "Off" | Default. No model, no network. |
 | Local model | "Local model" | A GGUF model runs on this computer through llama.cpp. **No data leaves the device.** |
-| Cloud | "Cloud" | The Anthropic API with your own API key, only after you confirm the opt-in dialog. |
+| Cloud | "Cloud" | Claude from Anthropic, only after you confirm the opt-in dialog: the Anthropic API with your own API key, or (desktop) your Claude subscription through your own Claude Code. |
 
 The "Language" setting ("Settings" → "Language") sets the language of the answers (German or English).
 
@@ -87,6 +87,33 @@ You can withdraw the consent at any time ("Withdraw consent"). The panel shows a
 **API key storage:** the key is stored **unencrypted** in `assistant.json` in Jouleon's config
 folder, readable only by your user account (file mode 600 on Linux and macOS), not in the
 operating system's keychain.
+
+### Claude subscription instead of an API key (desktop)
+
+On Linux, Windows (and later macOS) the cloud mode can run on your Claude subscription (Pro,
+Max, Team, …) instead of an API key: "How to reach Claude" → "Claude subscription". Jouleon then
+starts your own, installed and signed-in **Claude Code** command line (`claude -p`) once per
+model turn. Claude Code signs in by itself; Jouleon offers no claude.ai login and never reads,
+stores or forwards a Claude token. Usage counts against your plan's limits. The API key stays
+the default; Android always uses the API key.
+
+1. Install Claude Code (https://code.claude.com/docs/en/setup) and sign in once: run `claude` in
+   a terminal and use `/login`.
+2. In Jouleon: "Settings" → "Assistant" → "Cloud" → "Claude subscription", then "Test
+   connection". It shows "signed in", "not signed in" or "not found".
+3. Jouleon looks for `claude` on `PATH` and in the installer folders (`~/.local/bin`,
+   `~/.claude/local`, Homebrew, npm global, `%USERPROFILE%\.local\bin\claude.exe`,
+   `%APPDATA%\npm\claude.cmd`). If it is elsewhere, enter the path in "Path to claude".
+
+Each turn runs in a new empty temporary folder (deleted afterwards) with Claude Code's own tools,
+MCP servers, user/project settings and session history switched off
+(`--tools "" --strict-mcp-config --setting-sources "" --no-session-persistence --max-turns 1`).
+The conversation loop, the Jouleon tools and the number check stay in Jouleon: Claude answers in
+the same JSON reply format as Gemini Nano on Android, without native tool use. Replies can
+therefore be a little less reliable than with the API key, and each turn has a start-up
+overhead of about 1–3 s. "Cancel" ends the running `claude` process. The same consent dialog
+applies: the conversation and the tool results go to Anthropic through Claude Code under your
+plan's terms. The model name field is passed as `--model`.
 
 ## Marked numbers
 

@@ -323,6 +323,15 @@
       ]
     },
     {
+      "title": "v2.15.0 – Cloud assistant with the Claude subscription",
+      "due_on": null,
+      "state": "open",
+      "description": "Implemented 2026-12-13 (release notes: docs/releases/v2.15.0.md): on desktop the cloud assistant can run on the user's Claude subscription through their own installed, signed-in Claude Code CLI (claude -p) instead of an Anthropic API key. API key stays the default; Android API key only. Open until the release tag.",
+      "issues": [
+        341
+      ]
+    },
+    {
       "title": "v3.0.0 – Split into several repositories",
       "former_titles": [
         "v3.0.0 – Aufteilung in mehrere Repositories"
