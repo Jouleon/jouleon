@@ -326,7 +326,7 @@
       "title": "v2.15.0 – Cloud assistant with the Claude subscription",
       "due_on": null,
       "state": "open",
-      "description": "Implemented 2026-12-13 (release notes: docs/releases/v2.15.0.md): on desktop the cloud assistant can run on the user's Claude subscription through their own installed, signed-in Claude Code CLI (claude -p) instead of an Anthropic API key. API key stays the default; Android API key only. Open until the release tag.",
+      "description": "Implemented 2026-12-13 (release notes: docs/releases/v2.15.0.md): on desktop the cloud assistant can run on the user's Claude subscription through their own installed, signed-in Claude Code CLI (claude -p) instead of an Anthropic API key. API key stays the default; Android API key only. Patch 2.15.1 (release notes: docs/releases/v2.15.1.md): fixes and texts from a GUI review (SI-prefix input, stale schematic results, shortcuts, cut labels, German texts, demo pages hidden in release builds). Open until the release tag.",
       "issues": [
         341
       ]
