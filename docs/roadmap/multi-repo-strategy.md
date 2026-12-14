@@ -4,7 +4,7 @@ As of 2026-12-12. Order from Lukas (2026-12-12): turn Jouleon into a GitHub orga
 the core, MCP, user interface and so on as separate repositories with their own Cargo packages,
 and have one final repository that ties everything together. Lukas (2026-12-12): use the existing
 organisation **Rievadt** (the umbrella of the app family) instead of a new one. Milestone
-**v3.0.0 – Split into several repositories** (see [roadmap.md](../roadmap.md)); like all
+**v3.0.0 – Split into several repositories and Git support** (see [roadmap.md](../roadmap.md)); like all
 milestones after v2.13.0, it starts only when Lukas triggers it. The split is a major release
 because the way packages are obtained and their structure change (Lukas, 2026-12-12). The Apple
 apps (formerly v3.0.0, on hold) are now called v4.0.0; the current state on `main` is 2.17.1.
@@ -13,7 +13,7 @@ This document is the plan. It does not change any code, CI or repositories yet.
 
 ## Summary
 
-- Existing **organisation Rievadt** with **nine Jouleon repositories**: eight building blocks
+- Existing **organisation Rievadt** with **ten Jouleon repositories**: nine building blocks (including `jouleon-vcs` for the Git support)
   (`jouleon-*`) and one **umbrella repo `jouleon`**. All Jouleon repos carry the prefix
   `jouleon` so that they stand apart from the other Rievadt projects.
 - The current repo `lki1354/Jouleon` is **transferred into the organisation and stays the
@@ -31,6 +31,9 @@ This document is the plan. It does not change any code, CI or repositories yet.
 - Implementation in **seven steps**, first without a move, inside the monorepo (step R0). After
   the lower building blocks (R3) there is a **go/no-go point**: if changes across several
   repos slow the waves down too much, the upper layers stay together.
+- **Git support in the app** (sync of projects and library between devices, releases through
+  tags, team work through branches) is part of this milestone as steps **G0–G6** with a new
+  building block `jouleon-vcs`, see [git-in-the-app.md](git-in-the-app.md) (Lukas, 2026-12-14).
 - Effort roughly **5–7 agent days** plus **about 1 hour for Lukas** (Claude app and project
   resources for the new repos, secret, check billing).
 
@@ -72,6 +75,7 @@ The graph has no cycles, and the layers are clean. Obstacles to a split:
 | `jouleon-ai` | `jouleon-ai` (tool definitions = MCP contract), `jouleon-llm`, `tests/assistant` | core … io | 2 crates | interfaces |
 | `jouleon-mcp` | `jouleon-mcp` | ai, library | crate (library + server) | interfaces |
 | `jouleon-python` | `jouleon-py`, `examples/python` | ai | crate, wheels are built in the umbrella | interfaces |
+| `jouleon-vcs` (new, Git support, [git-in-the-app.md](git-in-the-app.md)) | `jouleon-vcs` (Git operations through `gix`) | io, library | crate | interfaces |
 | `jouleon-app` | `app/` (Flutter), `jouleon-ffi`, `docs/user`, store texts | all up to ai, llm | app sources | flutter-app |
 | **`jouleon`** (umbrella) | `jouleon-cli`, `tests/reference`, `tests/oracle`, `benchmarks/xsim`, `examples/`, `docs/` (strategy, roadmap, agents, releases, wiki), release and pages workflow | all (pinned) | product releases, `cargo install jouleon-cli` | integrator, physics-verifier, task-planner, test-engineer |
 
@@ -209,6 +213,12 @@ repo and can be rolled back at no cost.
 | **R5 – App** | `jouleon-app` with `app/` and `jouleon-ffi`; cargokit and frb codegen moved to the own repo; release workflow in the umbrella builds the app at the pinned tag | Release trial run (`workflow_dispatch`) produces the same packages as v2.14.x; web demo runs | Agent |
 | **R6 – Completion** | Move open issues into the building block repos by transfer; adapt `AGENTS.md`, `docs/agents/`, `docs/strategy.md` §4.1, `docs/development.md`, wiki and project memory; compatibility table in the release; first release v3.0.0 from the combined set | Release v3.0.0 with pins published; a sample agent completes a single-repo task and a cross-repo task following the new instructions | Agent, tag by Lukas |
 
+**Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
+[git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
+milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6
+(`jouleon-vcs`, sync, tags and branches in the app, completion) after R5 and before R6.
+Issues #351–#357.
+
 History: `git filter-repo --path crates/jouleon-core/ --path-rename crates/jouleon-core/:` (and
 accordingly for each building block) keeps commits and authors. The `Implemented-by` trailers are
 kept as a result.
@@ -236,7 +246,7 @@ kept as a result.
 |---|---|
 | Core, FEM and MCP usable as standalone packages (also for the NILM field lab, Python users, third-party tools) | Cross-cutting features need several PRs in a fixed order |
 | Clear boundaries per agent role, fewer conflicts in parallel waves | Version upkeep and bump PRs (partly automated) |
-| Smaller, faster CI for single-repo changes | More setup: 9 repos, secrets, shared workflows |
+| Smaller, faster CI for single-repo changes | More setup: 10 repos, secrets, shared workflows |
 | Machine-checked API contracts (SemVer) instead of convention | Cloud sessions need all repos as resources; locally a script for the combined set |
 | Later publication of single parts (e.g. only the core) possible | Issues and milestones are spread out (the Project evens this out) |
 
