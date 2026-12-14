@@ -346,13 +346,14 @@
       "issues": []
     },
     {
-      "title": "v3.0.0 – Split into several repositories",
+      "title": "v3.0.0 – Split into several repositories and Git support",
       "former_titles": [
-        "v3.0.0 – Aufteilung in mehrere Repositories"
+        "v3.0.0 – Aufteilung in mehrere Repositories",
+        "v3.0.0 – Split into several repositories"
       ],
-      "due_on": "2027-01-29",
+      "due_on": "2027-02-12",
       "state": "open",
-      "description": "Started only by Lukas. Jouleon in the GitHub organisation Rievadt: building blocks (core, fem2d, library, io, ai, mcp, python, app) as separate repositories and Cargo packages, the umbrella repo jouleon connects everything (pins, reference cases, releases). Plan: docs/roadmap/multi-repo-strategy.md",
+      "description": "Started only by Lukas. Jouleon in the GitHub organisation Rievadt: building blocks (core, fem2d, library, io, ai, mcp, python, app, vcs) as separate repositories and Cargo packages, the umbrella repo jouleon connects everything (pins, reference cases, releases). Git support in the app: projects and library synced between devices through a Git workspace, releases via tags, team work via branches. Plans: docs/roadmap/multi-repo-strategy.md, docs/roadmap/git-in-the-app.md",
       "issues": [
         319,
         320,
@@ -360,7 +361,14 @@
         322,
         323,
         324,
-        325
+        325,
+        351,
+        352,
+        353,
+        354,
+        355,
+        356,
+        357
       ]
     },
     {
