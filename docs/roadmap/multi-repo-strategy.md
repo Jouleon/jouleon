@@ -7,7 +7,7 @@ organisation **Rievadt** (the umbrella of the app family) instead of a new one. 
 **v3.0.0 – Split into several repositories** (see [roadmap.md](../roadmap.md)); like all
 milestones after v2.13.0, it starts only when Lukas triggers it. The split is a major release
 because the way packages are obtained and their structure change (Lukas, 2026-12-12). The Apple
-apps (formerly v3.0.0, on hold) are now called v4.0.0; the current state on `main` is 2.17.0.
+apps (formerly v3.0.0, on hold) are now called v4.0.0; the current state on `main` is 2.17.1.
 
 This document is the plan. It does not change any code, CI or repositories yet.
 
@@ -36,7 +36,7 @@ This document is the plan. It does not change any code, CI or repositories yet.
 
 ## 1. Starting point
 
-One repository, one Cargo workspace with eleven crates at the same version (`2.17.0`), plus
+One repository, one Cargo workspace with eleven crates at the same version (`2.17.1`), plus
 the Flutter app in `app/`. Dependencies (state of `main` a2bf17d):
 
 ```
