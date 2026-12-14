@@ -339,6 +339,13 @@
       "issues": []
     },
     {
+      "title": "v2.17.0 – Schematic editor and forms from the GUI review",
+      "due_on": null,
+      "state": "open",
+      "description": "Implemented 2026-12-13 (release notes: docs/releases/v2.17.0.md): undo and redo in the project form, losses before the solver details and one SI prefix per loss-table column, template tiles with a Cancel button in the New dialog, schematic palette with symbol pictures and keys, part values drawn in the schematic, missing connections shown quietly while drawing (full check on Simulate), File menu and right-click menu in the schematic editor, strong selection colour, larger result area after a run, checked PWL input, the 2D field view zoomed to the conductors, lengths in mm, one input-field style on every page, one axis per unit in the load profile. Open until the release tag.",
+      "issues": []
+    },
+    {
       "title": "v3.0.0 – Split into several repositories",
       "former_titles": [
         "v3.0.0 – Aufteilung in mehrere Repositories"
