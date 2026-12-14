@@ -332,6 +332,13 @@
       ]
     },
     {
+      "title": "v2.16.0 – Onboarding from the GUI review",
+      "due_on": null,
+      "state": "open",
+      "description": "Implemented 2026-12-13 (release notes: docs/releases/v2.16.0.md): the start page offers the hidden pages (\"More tools\") and opens every example on its page (analytic examples calculated), empty pages explain themselves, descriptive form labels, clickable user guide and first steps in every help page, range checks at the input fields, the plot page selects the newest run, tab switches in the settings, wired flyback and push-pull schematics. Open until the release tag.",
+      "issues": []
+    },
+    {
       "title": "v3.0.0 – Split into several repositories",
       "former_titles": [
         "v3.0.0 – Aufteilung in mehrere Repositories"
