@@ -5,10 +5,10 @@ rectangles in the free geometry (issue #293).
 At f = 0 the current density in a solid conductor is uniform, so the P1 solution gives
 R' = 1/(σ·S) with the meshed conductor area S exactly, whatever the triangulation. Two
 rectangles w1 × t and w2 × t that touch along a full side form one conductor of area
-(w1 + w2)·t: the same R' as a single rectangle (w1 + w2) × t. Only the shape list of the
-conductor differs from the single-rectangle model, so a wrong merge (one shape dropped, the
-shared edge counted as a cut, the shapes treated as two parallel conductors with separate
-currents) shows up as a different R'.
+(w1 + w2)·t: the same R' as a single rectangle (w1 + w2) × t. A conductor that loses one of
+its shapes, or a model in which each shape carries the full current, gives a different R'
+(twice or half the value). At DC, a merge that keeps the shapes as parallel parts or treats the
+shared edge as a cut still gives the same R', so this case does not detect those.
 
 Usage: python3 tests/reference/field2d/custom-multi-shape-conductor-rdc/oracle.py
 (exit 0 = case.json agrees)

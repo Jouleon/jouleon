@@ -5,9 +5,10 @@
 
 The grid has spacing h in the core and winding region and grows by 1.15 per cell to the box.
 At the gap edges and the inner core corners the field is singular, so the solver converges like
-h^1.3 (observed); the value is the Richardson extrapolation of h = 62.5 µm, 31.25 µm, 15.625 µm
-(about 25 s). The solver reproduces the closed form of the long cored solenoid
-(``axisym_solenoid.py``) to 2e-7 at h = 0.125 mm (second order without singular corners).
+h^1.3 (observed); the value is the Richardson extrapolation of h = 62.5 µm, 31.25 µm,
+15.625 µm (several minutes: about 18 CPU-minutes on a 4-core cloud container). The solver
+reproduces the closed form of the long cored solenoid (``axisym_solenoid.py``) to 2e-7 at
+h = 0.125 mm and a manufactured solution at second order, see ``axisym_fd_selftest.py``.
 
 Usage: python3 tests/reference/field2d/axisym-pot-core-gapped/oracle.py  (exit 0 = case.json agrees)
 """
