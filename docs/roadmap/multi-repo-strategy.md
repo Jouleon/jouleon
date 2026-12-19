@@ -213,6 +213,16 @@ repo and can be rolled back at no cost.
 | **R5 – App** | `jouleon-app` with `app/` and `jouleon-ffi`; cargokit and frb codegen moved to the own repo; release workflow in the umbrella builds the app at the pinned tag | Release trial run (`workflow_dispatch`) produces the same packages as v2.14.x; web demo runs | Agent |
 | **R6 – Completion** | Move open issues into the building block repos by transfer; adapt `AGENTS.md`, `docs/agents/`, `docs/strategy.md` §4.1, `docs/development.md`, wiki and project memory; compatibility table in the release; first release v3.0.0 from the combined set | Release v3.0.0 with pins published; a sample agent completes a single-repo task and a cross-repo task following the new instructions | Agent, tag by Lukas |
 
+**R0 result (2026-12-19, #319):** every crate reads only files in its own folder; shared test
+data is copied below `crates/<crate>/tests/shared/` and checked by `scripts/test-data.sh`
+(`docs/development.md`, "Each crate on its own"). Tests that need the whole repository moved to
+the umbrella crate `jouleon-cli` (reference case runner, example-project check). The dev-dependency
+cycle `jouleon-io` → `jouleon-ai` is gone (the cross-check of `evaluate` against the tools now
+lives in `jouleon-ai`). The example prompts moved to `crates/jouleon-ai/tests/assistant/`.
+`cargo publish --dry-run --workspace` builds all 11 packages; `scripts/semver-check.sh` compares
+the APIs with the last release tag. Cargokit reads the path of `jouleon-ffi` from
+`app/rust_builder/ffi_crate_path`.
+
 **Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
 [git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
 milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6

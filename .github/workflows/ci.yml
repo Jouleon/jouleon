@@ -59,6 +59,10 @@ jobs:
             echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
           fi
       - run: cargo fmt --all --check
+      # Copies of shared test data in the crates equal their sources (multi-repo split R0, #319).
+      - name: Shared test data copies
+        if: runner.os == 'Linux'
+        run: bash scripts/test-data.sh
       # The workspace build already compiles jouleon-llm with `local,cloud`, because jouleon-ffi
       # (a default member) enables both on desktop targets.
       - run: cargo clippy --all-targets -- -D warnings

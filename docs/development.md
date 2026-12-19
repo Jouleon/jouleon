@@ -27,6 +27,30 @@ cargo run -p jouleon-cli -- components
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
 
+### Each crate on its own (multi-repo preparation)
+
+Every crate builds, packages and tests from its own folder, so it can move into its own
+repository ([multi-repo strategy](roadmap/multi-repo-strategy.md), R0 #319):
+
+- **No file outside the crate folder.** Test data that several crates use is a byte-identical
+  copy below `crates/<crate>/tests/shared/`, mirroring the source: `examples/<path>` →
+  `tests/shared/examples/<path>`, `tests/reference/<path>` → `tests/shared/reference/<path>`,
+  `crates/jouleon-io/tests/<path>` → `tests/shared/jouleon-io/<path>`.
+  `scripts/test-data.sh` checks the copies (part of `scripts/check.sh` and CI),
+  `scripts/test-data.sh --sync` refreshes them after a source changed, and
+  `scripts/test-data.sh --add <crate> <source>...` adds a copy.
+- **Exception: the umbrella crate `jouleon-cli`** reads `tests/reference` and `examples/projects`
+  of the repository root (reference cases, example projects); those files belong to the
+  umbrella repository.
+- **Dependencies between Jouleon crates** go through `[workspace.dependencies]` with `path` and
+  `version`; no crate uses a `path` dependency of its own, and no dev-dependency points to a
+  higher layer (for example `jouleon-io` → `jouleon-ai`), so `cargo publish` can order them.
+- **Packaging check:** `cargo publish --dry-run --workspace` (builds every package from its
+  `.crate` file, about 8 min) and `scripts/semver-check.sh` (API changes against a baseline,
+  see the script).
+- **App:** the path of `jouleon-ffi` for Cargokit is in `app/rust_builder/ffi_crate_path`
+  (Linux, Windows, Android; the Apple podspecs follow at the Apple milestone).
+
 ## MCP server
 
 ```bash

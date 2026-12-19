@@ -38,7 +38,7 @@ pub struct AssistantArgs {
     /// `project_file` is read relative to the file's folder.
     #[arg(long, requires = "eval", conflicts_with = "prompt_set")]
     prompts: Option<PathBuf>,
-    /// Built-in prompts for `--eval`: v1 (tests/assistant/prompts.json, default), v2 (the 2.0
+    /// Built-in prompts for `--eval`: v1 (crates/jouleon-ai/tests/assistant/prompts.json, default), v2 (the 2.0
     /// tools, each with its project open) or all.
     #[arg(long, value_enum, requires = "eval")]
     prompt_set: Option<PromptSetArg>,
@@ -77,7 +77,7 @@ pub struct AssistantArgs {
 /// `--prompt-set` values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 enum PromptSetArg {
-    /// The example prompts of the Phase 6 milestone (tests/assistant/prompts.json).
+    /// The example prompts of the Phase 6 milestone (crates/jouleon-ai/tests/assistant/prompts.json).
     V1,
     /// The 2.0 tool prompts (optimizer, inductor design, drive cycle) with their projects.
     V2,

@@ -18,7 +18,7 @@ impl Drop for TempDir {
 }
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../jouleon-io/tests/data/v3_buck.jouleon")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/shared/jouleon-io/data/v3_buck.jouleon")
 }
 
 /// `<tmp>/projects/buck.jouleon` plus `<tmp>/secret.jouleon` outside the project dir.

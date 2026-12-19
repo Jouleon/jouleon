@@ -4,9 +4,9 @@
 the stored template schematic `study.schematic`; the studies and values are those of the former
 versions 5, 7 and 8, see [`docs/project-format.md`](../../docs/project-format.md)). The stored
 schematic is laid out by `jouleon_io::schematic::templates`; the test
-`example_projects_carry_a_current_schematic` (`crates/jouleon-io/tests/template_schematic.rs`)
-checks it and `app/assets/examples/`, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-io
---test template_schematic` rewrites both (then copy the files into the `input.project` of
+`example_projects_carry_a_current_schematic` (`crates/jouleon-cli/tests/example_projects.rs`)
+checks it and `app/assets/examples/`, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-cli
+--test example_projects` rewrites both (then copy the files into the `input.project` of
 `tests/reference/examples/*/case.json`). They use only generic `example-*`
 parts and the generic `example-ferrite` core material (illustrative values, no real
 datasheet). All

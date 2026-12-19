@@ -248,7 +248,7 @@ fn project_dir_over_http() {
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../jouleon-io/tests/data/v3_buck.jouleon");
+        .join("tests/shared/jouleon-io/data/v3_buck.jouleon");
     std::fs::copy(&fixture, base.join("buck.jouleon")).unwrap();
     let dir = base.to_str().unwrap().to_string();
     let (_server, _, authority) = start(&["--project-dir", &dir]);

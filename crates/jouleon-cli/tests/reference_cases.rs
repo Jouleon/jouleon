@@ -3,13 +3,15 @@
 //!
 //! Format: docs/agents/verification/reference-cases.md. Cases with `"status": "pending"` describe a
 //! tool that does not exist yet; they are parsed (format check) but not run. The checking logic
-//! lives in `jouleon_ai::reference` and is shared with `jouleon check`.
+//! lives in `jouleon_ai::reference` and is shared with `jouleon check`. The test lives in the
+//! umbrella crate `jouleon-cli` because `tests/reference` belongs to the umbrella repository
+//! (multi-repo split, #319); the building block crates read no files outside their folder.
 //!
 //! Slow cases (`"slow": true`) run once per CI run, in the release-mode
 //! `jouleon check tests/reference` (CI and `scripts/check.sh`). In a debug build `reference_cases`
 //! format-checks them and reports them as skipped (`JOULEON_SLOW_CASES=1` runs them);
 //! `reference_cases_with_slow` always runs them
-//! (`cargo test -p jouleon-ai --test reference_cases -- --ignored`).
+//! (`cargo test -p jouleon-cli --test reference_cases -- --ignored`).
 
 use std::path::{Path, PathBuf};
 
