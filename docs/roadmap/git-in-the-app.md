@@ -121,7 +121,7 @@ Rules:
 
 | Part | Where | Content |
 |---|---|---|
-| `jouleon-vcs` (new crate and repo `Rievadt/jouleon-vcs`) | layer 2, depends on `jouleon-io`, `jouleon-library` | open/init/clone, status, commit, fetch, pull, push, branches, tags, log; credentials callback; no UI, no physics |
+| `jouleon-vcs` (new crate and repo `jouleon/jouleon-vcs`) | layer 2, depends on `jouleon-io`, `jouleon-library` | open/init/clone, status, commit, fetch, pull, push, branches, tags, log; credentials callback; no UI, no physics |
 | Semantic diff and three-way merge | `jouleon-io` (projects), `jouleon-library` (parts, materials) | pure functions on documents, no Git; also used by "compare versions" |
 | Canonical JSON writer, workspace manifest, library split | `jouleon-io`, `jouleon-library` | format bump (project format 14, library format 3) |
 | Bridge | `jouleon-ffi` in `jouleon-app` | DTOs for status, log, diff, conflicts; background sync as a stream |
@@ -171,5 +171,5 @@ together, `jouleon-vcs` lives in the umbrella instead and the steps stay the sam
 1. Recommended: Git support as part of v3.0.0 (steps G0–G6), date moved to 2027-02-12 – taken
    as recommended (Lukas, 2026-11-30: always take the recommendation).
 2. `gix` as the Git library; libgit2 only with an explicit decision.
-3. Whether GitHub OAuth device flow needs a registered OAuth app under Rievadt (client id only,
+3. Whether GitHub OAuth device flow needs a registered OAuth app under the organisation `jouleon` (client id only,
    no secret) – needed for G4, about 10 minutes for Lukas.

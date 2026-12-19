@@ -1,9 +1,10 @@
-# Strategy: Split Jouleon into several repositories of the GitHub organisation Rievadt
+# Strategy: Split Jouleon into several repositories of its own GitHub organisation `jouleon`
 
-As of 2026-12-12, updated 2026-12-19 (all new repos public). Order from Lukas (2026-12-12): turn Jouleon into a GitHub organisation, keep
+As of 2026-12-12, updated 2026-12-19 (all new repos public, own organisation `jouleon`). Order from Lukas (2026-12-12): turn Jouleon into a GitHub organisation, keep
 the core, MCP, user interface and so on as separate repositories with their own Cargo packages,
-and have one final repository that ties everything together. Lukas (2026-12-12): use the existing
-organisation **Rievadt** (the umbrella of the app family) instead of a new one. Milestone
+and have one final repository that ties everything together. Lukas (2026-12-19): create a **new
+organisation `jouleon`** and open all new repos there (replaces the decision of 2026-12-12 for the
+existing organisation Rievadt). Milestone
 **v3.0.0 – Split into several repositories and Git support** (see [roadmap.md](../roadmap.md)); like all
 milestones after v2.13.0, it starts only when Lukas triggers it. The split is a major release
 because the way packages are obtained and their structure change (Lukas, 2026-12-12). The Apple
@@ -13,11 +14,11 @@ This document is the plan. It does not change any code, CI or repositories yet.
 
 ## Summary
 
-- Existing **organisation Rievadt** with **ten Jouleon repositories**: nine building blocks (including `jouleon-vcs` for the Git support)
-  (`jouleon-*`) and one **umbrella repo `jouleon`**. All Jouleon repos carry the prefix
-  `jouleon` so that they stand apart from the other Rievadt projects.
-- The current repo `lki1354/Jouleon` is **transferred into the organisation and stays the
-  umbrella repo**. Issues, PRs, wiki, releases, milestones and redirects are kept.
+- New **organisation `jouleon`** (github.com/jouleon) with **ten repositories**: nine building blocks (including `jouleon-vcs` for the Git support)
+  (`jouleon-*`, named like their main crate) and one **umbrella repo `jouleon`**. Only Jouleon
+  lives there, so organisation-wide templates, labels and rulesets apply without filters.
+- The current repo `lki1354/Jouleon` is **transferred into the organisation (`jouleon/jouleon`)
+  and stays the umbrella repo**. Issues, PRs, wiki, releases, milestones and redirects are kept.
   The building blocks are extracted with `git filter-repo`, including their history.
 - **All new Jouleon repositories are public** (Lukas, 2026-12-19). Their history is extracted
   with the author e-mails rewritten to the GitHub noreply address (section 6, R3).
@@ -37,7 +38,7 @@ This document is the plan. It does not change any code, CI or repositories yet.
   tags, team work through branches) is part of this milestone as steps **G0–G6** with a new
   building block `jouleon-vcs`, see [git-in-the-app.md](git-in-the-app.md) (Lukas, 2026-12-14).
 - Effort roughly **5–7 agent days** plus **about 1 hour for Lukas** (Claude app and project
-  resources for the new repos, security settings of the public repos).
+  resources for the new repos, creating the organisation, security settings).
 
 ## 1. Starting point
 
@@ -81,11 +82,11 @@ The graph has no cycles, and the layers are clean. Obstacles to a split:
 | `jouleon-app` | `app/` (Flutter), `jouleon-ffi`, `docs/user`, store texts | all up to ai, llm | app sources | flutter-app |
 | **`jouleon`** (umbrella) | `jouleon-cli`, `tests/reference`, `tests/oracle`, `benchmarks/xsim`, `examples/`, `docs/` (strategy, roadmap, agents, releases, wiki), release and pages workflow | all (pinned) | product releases, `cargo install jouleon-cli` | integrator, physics-verifier, task-planner, test-engineer |
 
-In addition there is a repo **`jouleon-ci`** with **reusable workflows** (`workflow_call`) for
-fmt/clippy/test, cargo-deny, MSRV and the Android/WASM build check, as well as the shared issue and
-PR templates, `CONTRIBUTING.md` and CLA notice, which a script copies into every Jouleon repo.
-The organisation repo `.github` of Rievadt is deliberately **not** used: its templates
-would apply to all Rievadt repos, including the other apps.
+In addition there are two organisation repos: **`.github`** with the shared issue and PR
+templates, `CONTRIBUTING.md`, `SECURITY.md`, CLA notice and the organisation profile (GitHub applies
+them to every repo of the organisation that has none of its own; possible because the organisation
+holds only Jouleon), and **`jouleon-ci`** with **reusable workflows** (`workflow_call`) for
+fmt/clippy/test, cargo-deny, MSRV and the Android/WASM build check plus the settings script.
 `LICENSE` (AGPL-3.0-or-later) and `LICENSING.md` live in each repo itself.
 
 Why these cuts:
@@ -136,7 +137,7 @@ one-line change per dependency:
 
 ```toml
 [workspace.dependencies]
-jouleon-core = { git = "https://github.com/Rievadt/jouleon-core", tag = "v3.0.0", version = "3.0.0" }
+jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.0.0", version = "3.0.0" }
 ```
 
 Stage A needs no secret: all Jouleon repos are public (Lukas, 2026-12-19), so Cargo fetches the
@@ -173,36 +174,39 @@ Tasks:
    `docs/strategy.md` apply to all repos; each building block repo has a short `AGENTS.md` of its own
    that points to them and holds the rules of its area.
 5. **Local work across several repos:** `scripts/workspace.sh` clones all repos side by side
-   and writes a `.cargo/config.toml` with `[patch."https://github.com/Rievadt/jouleon-core"]
+   and writes a `.cargo/config.toml` with `[patch."https://github.com/jouleon/jouleon-core"]
    jouleon-core = { path = "../jouleon-core" }` and so on. With this, a change across repos is built and tested locally as it is
    today in the monorepo; `scripts/check-all.sh` calls `check.sh` in all
    repos. Git submodules are deliberately **not** used (detached HEADs, double
    upkeep of the pins).
 
-## 5. Organisation Rievadt and Project
+## 5. Organisation `jouleon` and Project
 
-- **Organisation:** the existing organisation Rievadt; nothing to create. Optionally a team
-  "jouleon", in case more people later work only on Jouleon.
-- **Public repos (Lukas, 2026-12-19):** every new `jouleon*` repo is created public. Standard
-  GitHub-hosted runners are free for public repos, so the CI budget limit largely falls away and
-  the Actions quota of the other Rievadt apps is not touched. A spending limit in Rievadt still
-  guards against larger runners and the umbrella repo while it is private.
-- **Settings of every public repo** (applied by the `jouleon-ci` script, see
+- **Organisation (Lukas, 2026-12-19):** a new organisation `jouleon` on the free plan, created by
+  Lukas in the browser (github.com/account/organizations/new); Lukas is owner. If the name is
+  taken: `jouleon-dev`, then `jouleon-sim`. Rievadt stays the organisation of the app family and
+  gets no Jouleon repos. Later, teams per role if other people join.
+- **Public repos (Lukas, 2026-12-19):** every new repo is created public. Standard
+  GitHub-hosted runners are free for public repos, so the CI budget limit largely falls away; the
+  free organisation has its own quota and shares nothing with Rievadt or the personal account.
+  Private repos of the organisation (the umbrella, if it is still private at the transfer) use the
+  2000 free minutes of the free plan; no payment method, so no surprise costs.
+- **Settings of every public repo** (organisation defaults where GitHub has them, the rest by the `jouleon-ci` script, see
   `todo-vor-veroeffentlichung` of 2026-12-12): secret scanning with push protection, Dependabot
   alerts and updates, private vulnerability reporting with a `SECURITY.md`; Actions approval for
   fork PRs of external contributors and read-only default workflow permissions; wiki off (only
   the umbrella has a wiki, editing restricted to collaborators); CLA notice and CLA Assistant
   before the first external PR (#256); branch ruleset with required checks.
-- **Claude:** release the Claude GitHub app on Rievadt for the Jouleon repos (if it already runs there
-  with "selected repos", add the new repos); enter the new repos as resources in the
-  Claude project, otherwise cloud sessions cannot reach them.
-- **GitHub Project "Jouleon Roadmap"** (Projects v2, in Rievadt): all issues of the Jouleon repos
-  (added automatically with the filter `repo:Rievadt/jouleon*`),
+- **Claude:** install the Claude GitHub app on the organisation `jouleon` with "All repositories";
+  enter the new repos as resources in the Claude project, otherwise cloud sessions cannot reach
+  them.
+- **GitHub Project "Jouleon Roadmap"** (Projects v2, in the organisation): all issues of the
+  organisation's repos (added automatically with the filter `org:jouleon`),
   views *Roadmap* (timeline from the milestone dates), *Board by status* and *Table
   by repo*. Milestones stay in the umbrella; issues in building block repos get a field
   "Milestone" in the Project, because GitHub milestones do not span repos.
-- **Labels** (`agent-task`, `role:*`, `status:*`, `phase:*`, `ci:full`, `cross-repo`) are created identically in
-  all Jouleon repos by a script, not as an organisation default.
+- **Labels** (`agent-task`, `role:*`, `status:*`, `phase:*`, `ci:full`, `cross-repo`) are organisation defaults
+  (repository labels of the organisation) and are added to the transferred umbrella by script.
 
 ## 6. Implementation in steps
 
@@ -212,8 +216,8 @@ repo and can be rolled back at no cost.
 | Step | Content | Done when | Who |
 |---|---|---|---|
 | **R0 – Preparation in the monorepo** | Resolve all 66 path references across crate boundaries (copy test data into the crate or move tests to the umbrella); `jouleon-fem2d` as a workspace dependency; package metadata (`description`, `readme`, `keywords`, `categories`) and a README per crate; workspace dependencies with `version`; `cargo-semver-checks` baseline; cargokit path of the app as one variable | `cargo package --workspace` and `cargo publish --dry-run --workspace` green; `check.sh` green; no crate reads files outside its folder | Agent (integrator) |
-| **R1 – Prepare Rievadt and decisions** | Claude app for the (public) Jouleon repos, project resources, spending limit in Rievadt, e-mail privacy settings of the GitHub account; decision on stage A/B | Cloud session can read a test repo `Rievadt/jouleon-…` | **Lukas** (~1 h), instructions in the issue |
-| **R2 – Transfer the umbrella, `jouleon-ci`** | Transfer `lki1354/Jouleon` → `Rievadt/jouleon`; repo `jouleon-ci` with templates and reusable workflows; labels; create the org Project | Redirects work, CI runs green in the new place, wiki sync and milestone sync run | Lukas (transfer, 1 click) + agent |
+| **R1 – Organisation `jouleon` and decisions** | Create the organisation `jouleon` (free plan), Claude app with all repositories, project resources, e-mail privacy settings of the GitHub account; decision on stage A/B | Cloud session can read a test repo `jouleon/jouleon-…` | **Lukas** (~1 h), instructions in the issue |
+| **R2 – Transfer the umbrella, `jouleon-ci`** | Transfer `lki1354/Jouleon` → `jouleon/jouleon`; repos `.github` (templates) and `jouleon-ci` (reusable workflows, settings script); labels; create the org Project | Redirects work, CI runs green in the new place, wiki sync and milestone sync run | Lukas (transfer, 1 click) + agent |
 | **R3 – Lower layers** | Extract `jouleon-core`, `jouleon-fem2d`, `jouleon-library` with history, CI through shared workflows, release-plz, tag `v3.0.0`; switch the umbrella to Git tags, delete the folders in the umbrella; `scripts/workspace.sh` | Umbrella builds only from the new repos, all reference cases green, Android/WASM check of the core green in the core repo | Agent |
 | **Go/no-go** | Measure over one wave: number of cross-repo PRs, lead time, Actions minutes compared with before | Lukas decides: continue with R4 or keep the upper layers in the umbrella | Lukas |
 | **R4 – Middle and upper layers** | `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm, `tests/assistant`), `jouleon-mcp`, `jouleon-python` | as R3; MCP server and wheels from the umbrella release work | Agent |
@@ -286,12 +290,12 @@ the rollback cheap.
 | Cloud sessions cannot reach the new repos (proxy bound to configured repos) | R1: enter repos in the Claude project, test read access as acceptance criterion |
 | flutter_rust_bridge codegen and cargokit expect the monorepo layout | `jouleon-ffi` moves with the app; paths reduced to one variable in R0 |
 | Release pipeline breaks at the move | Trial run through `workflow_dispatch` in R5 before the first tag; old workflow stays until then |
-| Jouleon CI uses up the Actions quota of the other Rievadt apps | Public repos run on free standard runners; spending limit in Rievadt for the rest; Jouleon CI stays Linux-only on PRs (as today) |
-| Organisation-wide settings (templates, labels, rules) hit other repos | Keep everything Jouleon-specific in `jouleon-ci` and apply it by script only to `jouleon*` repos; limit rulesets to `jouleon*` |
+| Jouleon CI runs out of Actions minutes | Public repos run on free standard runners; the organisation's own quota is separate from Rievadt and the personal account; Jouleon CI stays Linux-only on PRs (as today) |
+| Organisation name `jouleon` is taken | Fallback `jouleon-dev`, then `jouleon-sim`; repo and crate names stay the same, only URLs change |
 
 ## 10. Open decisions for Lukas
 
-1. ✅ Organisation: existing organisation Rievadt (Lukas, 2026-12-12).
+1. ✅ Organisation: new organisation `jouleon` (Lukas, 2026-12-19; replaces Rievadt of 2026-12-12).
 2. ✅ All new Jouleon repos are public (Lukas, 2026-12-19). Stage A (Git tags of the public
    repos) to start, stage B (crates.io) only after the licence tasks – recommendation: do so.
 3. Start of the milestone and go/no-go after R3.
