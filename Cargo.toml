@@ -35,13 +35,18 @@ repository = "https://github.com/lki1354/Jouleon"
 rust-version = "1.95"
 
 [workspace.dependencies]
-jouleon-core = { path = "crates/jouleon-core" }
-jouleon-library = { path = "crates/jouleon-library" }
-jouleon-io = { path = "crates/jouleon-io" }
-jouleon-ai = { path = "crates/jouleon-ai" }
-jouleon-mcp = { path = "crates/jouleon-mcp" }
-jouleon-llm = { path = "crates/jouleon-llm" }
-jouleon-surrogate = { path = "crates/jouleon-surrogate" }
+# Jouleon's own crates: `path` inside this workspace, `version` for `cargo package` and later
+# publishing (multi-repo split R0, #319). The requirement "2.17.1" means ^2.17.1, so later 2.x
+# bumps of [workspace.package] keep it valid; at the split (3.0.0) these lines become
+# `git` + `tag` + `version` (docs/roadmap/multi-repo-strategy.md, section 3.2).
+jouleon-core = { path = "crates/jouleon-core", version = "2.17.1" }
+jouleon-library = { path = "crates/jouleon-library", version = "2.17.1" }
+jouleon-fem2d = { path = "crates/jouleon-fem2d", version = "2.17.1" }
+jouleon-io = { path = "crates/jouleon-io", version = "2.17.1" }
+jouleon-ai = { path = "crates/jouleon-ai", version = "2.17.1" }
+jouleon-mcp = { path = "crates/jouleon-mcp", version = "2.17.1" }
+jouleon-llm = { path = "crates/jouleon-llm", version = "2.17.1" }
+jouleon-surrogate = { path = "crates/jouleon-surrogate", version = "2.17.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
