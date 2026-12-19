@@ -14,15 +14,15 @@ New to Jouleon? Pick the link that matches what you want to do:
 
 | I want to … | Go to |
 |-------------|-------|
-| **Try Jouleon right now, without installing anything** | [Web demo](https://lki1354.github.io/Jouleon/) |
-| **Understand what Jouleon does and how it works** | [Wiki](https://github.com/lki1354/jouleon/wiki) |
-| **See how accurate and fast the solver is** | [Benchmark report](https://lki1354.github.io/Jouleon/benchmark/) |
+| **Try Jouleon right now, without installing anything** | [Web demo](https://jouleon.github.io/jouleon/) |
+| **Understand what Jouleon does and how it works** | [Wiki](https://github.com/jouleon/jouleon/wiki) |
+| **See how accurate and fast the solver is** | [Benchmark report](https://jouleon.github.io/jouleon/benchmark/) |
 | **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
-| **Install the desktop or Android app** | [Releases](https://github.com/lki1354/jouleon/releases) and the [user guide](docs/user/README.md) |
+| **Install the desktop or Android app** | [Releases](https://github.com/jouleon/jouleon/releases) and the [user guide](docs/user/README.md) |
 
 ### Web demo
 
-The [web demo](https://lki1354.github.io/Jouleon/) runs Jouleon's calculation core as
+The [web demo](https://jouleon.github.io/jouleon/) runs Jouleon's calculation core as
 WebAssembly directly in your browser. Nothing is installed and nothing is sent to a server:
 every number is calculated on your own computer. Pick a converter template, change the
 operating point and press *Calculate* to get the losses of every component, the junction and
@@ -33,14 +33,14 @@ the latest release.
 
 ### Wiki
 
-The [wiki](https://github.com/lki1354/jouleon/wiki) is the best place to get an overview.
+The [wiki](https://github.com/jouleon/jouleon/wiki) is the best place to get an overview.
 It explains in plain words what Jouleon calculates, walks through the pages of the app and the
 simulation modes, and shows the architecture and the interfaces (CLI, Python, MCP). It also has
 the full milestone plan with dates.
 
 ### Benchmark
 
-Can you trust the numbers? The [benchmark report](https://lki1354.github.io/Jouleon/benchmark/)
+Can you trust the numbers? The [benchmark report](https://jouleon.github.io/jouleon/benchmark/)
 answers this. With every release, Jouleon's transient solver runs the same test circuits as three
 established simulators: ngspice, OpenModelica and Julia/ModelingToolkit. The report shows the
 expected and the simulated values side by side, every signal as an interactive chart (you can
@@ -51,7 +51,7 @@ show or hide each simulator) and the run times. The method and the test cases ar
 
 The [roadmap](docs/roadmap.md) lists every milestone from the first alpha to the Apple apps,
 with dates, content and status. The same milestones are on GitHub as
-[milestones](https://github.com/lki1354/jouleon/milestones), so you can see the open issues of
+[milestones](https://github.com/jouleon/jouleon/milestones), so you can see the open issues of
 each one.
 
 ## The name
@@ -95,7 +95,7 @@ Coding agents (multi-agent workflow, roles, verification) start at [AGENTS.md](A
 
 Jouleon is in active development. The desktop app for Windows and
 Linux and the Android app are usable; see the [roadmap](docs/roadmap.md) for what comes next and
-the [releases](https://github.com/lki1354/jouleon/releases) for downloads.
+the [releases](https://github.com/jouleon/jouleon/releases) for downloads.
 
 ## License
 

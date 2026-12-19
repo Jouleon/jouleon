@@ -226,7 +226,7 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
           description: Jouleon
-          description-url: https://github.com/lki1354/Jouleon
+          description-url: https://github.com/jouleon/jouleon
       - name: Sign app files (PFX)
         if: steps.signing.outputs.mode == 'pfx'
         shell: pwsh
@@ -268,7 +268,7 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
           description: Jouleon
-          description-url: https://github.com/lki1354/Jouleon
+          description-url: https://github.com/jouleon/jouleon
       - name: Sign MSI (PFX)
         if: steps.signing.outputs.mode == 'pfx'
         shell: pwsh

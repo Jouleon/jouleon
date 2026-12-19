@@ -18,4 +18,4 @@ You need written permission to:
 - use the name or logo for a product, service, company or domain name, or in a way that
   suggests endorsement by the Jouleon project.
 
-Questions: open an issue at <https://github.com/lki1354/Jouleon>.
+Questions: open an issue at <https://github.com/jouleon/jouleon>.

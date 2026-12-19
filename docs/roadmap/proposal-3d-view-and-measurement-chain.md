@@ -4,7 +4,7 @@ Status: 2026-12-11. **Decided and started** (see section 8): split C, all five J
 packages A1 to A5. A1 (field probe), A3 (controlled sources, operational amplifiers),
 A2 (axisymmetric electrostatics), A4 (measurement chain blocks) and A5 (3D view in the app)
 are implemented. Requested by Lukas from the NILM project.
-Issues: Jouleon [#308](https://github.com/lki1354/Jouleon/issues/308) (general part),
+Issues: Jouleon [#308](https://github.com/jouleon/jouleon/issues/308) (general part),
 NILM_poc [#30](https://github.com/lki1354/NILM_poc/issues/30) (field lab as a separate application).
 This document sets the options side by side, recommends one and breaks it down into work
 packages. Lukas's decisions are in section 8. `docs/strategy.md` and the schedule stay unchanged.

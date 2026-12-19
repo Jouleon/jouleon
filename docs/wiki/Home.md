@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/lki1354/jouleon/main/assets/logo.svg" width="128" alt="Jouleon logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/jouleon/jouleon/main/assets/logo.svg" width="128" alt="Jouleon logo"></p>
 
 # Jouleon
 
@@ -12,7 +12,7 @@ Android, with a browser demo, a local AI assistant and an MCP server for AI agen
 
 ## Try it in the browser
 
-**[Open the web demo](https://lki1354.github.io/Jouleon/)**: Jouleon's calculation core runs as
+**[Open the web demo](https://jouleon.github.io/jouleon/)**: Jouleon's calculation core runs as
 WebAssembly directly in your browser. Nothing is installed and nothing is sent anywhere; every
 number is calculated on your own computer.
 
@@ -22,16 +22,16 @@ number is calculated on your own computer.
 - Run a parameter sweep (e.g. efficiency over load current), save the project as a download and
   export the PDF report.
 - The schematic editor, 2D field page, magnetics designer, load profiles, optimizer, assistant
-  and MCP server need the [desktop or Android app](https://github.com/lki1354/jouleon/releases).
+  and MCP server need the [desktop or Android app](https://github.com/jouleon/jouleon/releases).
 - A recent Chrome, Edge or Firefox is needed (threaded WebAssembly). The demo always shows the
   latest release.
 
-**[Benchmark report](https://lki1354.github.io/Jouleon/benchmark/)**: every release runs the
+**[Benchmark report](https://jouleon.github.io/jouleon/benchmark/)**: every release runs the
 cross-simulator benchmark and publishes its report next to the demo (also linked from the
 demo's banner). It compares Jouleon's transient kernel with ngspice, OpenModelica and
 Julia/ModelingToolkit on the same circuits: expected vs. simulated values, every time signal as
 an interactive chart (each simulator can be shown or hidden) and the run times. Method and cases:
-[`benchmarks/xsim`](https://github.com/lki1354/jouleon/blob/main/benchmarks/xsim/README.md).
+[`benchmarks/xsim`](https://github.com/jouleon/jouleon/blob/main/benchmarks/xsim/README.md).
 The report exists from the first release after v2.12.0 on.
 
 ## Pages
@@ -55,17 +55,17 @@ The report exists from the first release after v2.12.0 on.
 
 ## Further documentation in the repository
 
-- [User guide](https://github.com/lki1354/jouleon/blob/main/docs/user/README.md) (English)
-- [Roadmap and schedule](https://github.com/lki1354/jouleon/blob/main/docs/roadmap.md) (source of the milestone plan)
-- [Implementation strategy](https://github.com/lki1354/jouleon/blob/main/docs/strategy.md)
-- [Build instructions](https://github.com/lki1354/jouleon/blob/main/docs/development.md)
-- [Releases](https://github.com/lki1354/jouleon/releases) and [GitHub milestones](https://github.com/lki1354/jouleon/milestones)
+- [User guide](https://github.com/jouleon/jouleon/blob/main/docs/user/README.md) (English)
+- [Roadmap and schedule](https://github.com/jouleon/jouleon/blob/main/docs/roadmap.md) (source of the milestone plan)
+- [Implementation strategy](https://github.com/jouleon/jouleon/blob/main/docs/strategy.md)
+- [Build instructions](https://github.com/jouleon/jouleon/blob/main/docs/development.md)
+- [Releases](https://github.com/jouleon/jouleon/releases) and [GitHub milestones](https://github.com/jouleon/jouleon/milestones)
 
 ## License
 
 Jouleon is dual-licensed: GNU AGPL v3 or later, or a commercial licence for closed-source use
-(see [LICENSING.md](https://github.com/lki1354/jouleon/blob/main/LICENSING.md)). Contributions
-need the [CLA](https://github.com/lki1354/jouleon/blob/main/CLA.md).
+(see [LICENSING.md](https://github.com/jouleon/jouleon/blob/main/LICENSING.md)). Contributions
+need the [CLA](https://github.com/jouleon/jouleon/blob/main/CLA.md).
 
 ---
 *The wiki pages are generated from `docs/wiki/` in the repository. Edit them there, not in the wiki.*

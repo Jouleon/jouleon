@@ -47,7 +47,7 @@ Before creating the tag, start the workflow **Cross-simulator benchmark** (`xsim
 `benchmarks/xsim/baselines/ubuntu-latest.json` or misses an accuracy tolerance; see
 [benchmarks/xsim/README.md](../benchmarks/xsim/README.md) for refreshing the baseline.
 The release run itself runs the benchmark again (job *Cross-simulator benchmark*) and publishes
-its report with the web demo as `https://lki1354.github.io/Jouleon/benchmark/`; there a failed
+its report with the web demo as `https://jouleon.github.io/jouleon/benchmark/`; there a failed
 gate is only a warning, so this manual run before the tag is the gate.
 
 ## 3. Tag and release run (Lukas, GitHub web UI)
@@ -70,7 +70,7 @@ gate is only a warning, so this manual run before the tag is the gate.
      `SHA256SUMS`;
    - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each;
    - [ ] the job *Cross-simulator benchmark* is green without a gate warning, and
-     `https://lki1354.github.io/Jouleon/benchmark/` shows the report with the new version in its
+     `https://jouleon.github.io/jouleon/benchmark/` shows the report with the new version in its
      top bar (after the job *Publish the web demo*).
 
 The tag must match `app/pubspec.yaml` (a pre-release suffix such as `-beta` is ignored for the
