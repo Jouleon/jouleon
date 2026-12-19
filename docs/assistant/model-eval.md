@@ -11,7 +11,7 @@ here; nothing is estimated unless marked.
   CPU only).
 - Command per prompt: `jouleon assistant --eval --json --model <gguf> --lang <de|en>
   --prompts <file with one prompt>`. Each of the 8 built-in prompts
-  ([`tests/assistant/prompts.json`](../../tests/assistant/prompts.json)) ran in its own
+  ([`crates/jouleon-ai/tests/assistant/prompts.json`](../../crates/jouleon-ai/tests/assistant/prompts.json)) ran in its own
   process so that wall time and peak RSS (`VmHWM` from `/proc/<pid>/status`, sampled every
   0.5 s) can be given per prompt. Wall time includes loading the model.
 - Defaults of the local backend: compact tool set, grammar-constrained JSON output, sampling
@@ -332,7 +332,7 @@ and majority scoring, the call log with arguments, and `prompt_tokens_max` per p
 - **One process per prompt × seed:** `jouleon assistant --model <gguf> --eval --prompts
   <file with one prompt> --runs 1 --seed <seed> --json --out <file>`, timeout 3 000 s, driven
   by a shell loop that skips finished reports. A container restart therefore loses at most the
-  run in progress. The per-prompt files are the entries of `tests/assistant/prompts.json` and
+  run in progress. The per-prompt files are the entries of `crates/jouleon-ai/tests/assistant/prompts.json` and
   `crates/jouleon-ai/tests/assistant/prompts_v2.json`, unchanged (checked by comparison), with
   the v2 projects next to them. The aggregation below (k/3 per check, majority ≥ 2 of 3,
   score) is the one of `--runs 3 --seed 0x4A4F554C` (`eval::run_repeated`: seeds base + i,

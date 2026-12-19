@@ -146,7 +146,7 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
   download.
 - The 2D field extension (v1.2.0) depends only on the core; it runs in parallel with the closed
   Play Store test of v1.1.0.
-- The split into several repositories (v3.0.0) needs the prepared organisation Rievadt before
+- The split into several repositories (v3.0.0) needs the new organisation `jouleon` (public repos) before
   R2 (Lukas, #320) and the licence tasks #256–#261 for crates.io. Its Git support (G0–G6)
   needs the `jouleon-io`/`jouleon-library` repos (R4) for G1–G2 and the app repo (R5) for G4–G6. No large feature waves should
   run in parallel during R3–R5, because folders move.
@@ -157,7 +157,7 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
   `milestones.json` under `issues`).
 - After every milestone: tag the release (`vX.Y.Z` or `vX.Y.Z-beta`), release notes under
   `docs/releases/<tag>.md`, update the dates in this document.
-- With v3.0.0 the GitHub Project "Jouleon Roadmap" comes to Rievadt (all Jouleon repositories).
+- With v3.0.0 the GitHub Project "Jouleon Roadmap" comes to the organisation `jouleon` (all Jouleon repositories).
   Until then a GitHub Project with a roadmap view is optional: in GitHub *Projects → New project →
   Roadmap*, add the issues of the repository, group by *Milestone*. The timeline then takes the
   due dates of the milestones.

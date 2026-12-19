@@ -2,7 +2,7 @@
 
 Reference cases are end-to-end physics checks with independently known results. They live in
 `tests/reference/<area>/<case-name>/` and run in every CI build through
-`crates/jouleon-ai/tests/reference_cases.rs` (later also through `jouleon check tests/reference`).
+`crates/jouleon-cli/tests/reference_cases.rs` and `jouleon check tests/reference`.
 
 Each case runs **through a `jouleon-ai` tool**, the same path the AI assistant and MCP clients
 use. So a reference case checks the physics *and* the public interface.
@@ -60,14 +60,14 @@ A case with `"slow": true` runs in one place only: the release-mode `jouleon che
 active case, slow or not, on every PR.
 
 The runner (`jouleon_ai::reference::run_dir`) decides by build profile: **release builds run slow
-cases, debug builds skip them**. So the debug `cargo test` (`jouleon-ai` test `reference_cases`
+cases, debug builds skip them**. So the debug `cargo test` (`jouleon-cli` tests `reference_cases`
 and `jouleon-cli` test `repository_reference_cases_pass`) still checks their format but does not
 run them, and reports each one as `SKIP <id> (slow, skipped in debug builds; …)` plus the count
 in the summary (`… skipped, N of them slow`). `jouleon check --json` gives `skip_reason`
 (`pending` or `slow`) per case and `skipped_slow` in total.
 
-To run slow cases in debug: `JOULEON_SLOW_CASES=1 cargo test -p jouleon-ai --test reference_cases`,
-or the `#[ignore]`d test `cargo test -p jouleon-ai --test reference_cases -- --ignored`.
+To run slow cases in debug: `JOULEON_SLOW_CASES=1 cargo test -p jouleon-cli --test reference_cases`,
+or the `#[ignore]`d test `cargo test -p jouleon-cli --test reference_cases -- --ignored`.
 `JOULEON_SLOW_CASES=0` skips them in a release build.
 
 Mark a case slow when it takes more than ~2 s in a debug build. Never mark a case slow to hide a

@@ -1,7 +1,7 @@
 # Assistant example prompts
 
 The Phase 6 milestone says: *the assistant answers the example prompts locally*. The prompts
-live in [`tests/assistant/prompts.json`](../../tests/assistant/prompts.json); `jouleon assistant
+live in [`crates/jouleon-ai/tests/assistant/prompts.json`](../../crates/jouleon-ai/tests/assistant/prompts.json); `jouleon assistant
 --eval` and `jouleon_ai::assistant::eval::run` score a backend against them.
 
 | id | language | topic | expected tool(s) |

@@ -353,7 +353,7 @@
       ],
       "due_on": "2027-02-12",
       "state": "open",
-      "description": "Started only by Lukas. Jouleon in the GitHub organisation Rievadt: building blocks (core, fem2d, library, io, ai, mcp, python, app, vcs) as separate repositories and Cargo packages, the umbrella repo jouleon connects everything (pins, reference cases, releases). Git support in the app: projects and library synced between devices through a Git workspace, releases via tags, team work via branches. Plans: docs/roadmap/multi-repo-strategy.md, docs/roadmap/git-in-the-app.md",
+      "description": "Started only by Lukas. Jouleon in its own public GitHub organisation jouleon: building blocks (core, fem2d, library, io, ai, mcp, python, app, vcs) as separate repositories and Cargo packages, the umbrella repo jouleon connects everything (pins, reference cases, releases). Git support in the app: projects and library synced between devices through a Git workspace, releases via tags, team work via branches. Plans: docs/roadmap/multi-repo-strategy.md, docs/roadmap/git-in-the-app.md",
       "issues": [
         319,
         320,

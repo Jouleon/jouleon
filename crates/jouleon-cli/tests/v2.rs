@@ -25,8 +25,8 @@ fn example(name: &str) -> String {
 }
 
 fn schematic_file() -> String {
-    root()
-        .join("crates/jouleon-io/tests/data/schematic_buck.jsch.json")
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/shared/jouleon-io/data/schematic_buck.jsch.json")
         .to_string_lossy()
         .into_owned()
 }

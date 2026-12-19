@@ -1,7 +1,7 @@
 # Reference cases
 
 Validation cases with independently known results (closed form, literature, measurement, or a
-reference solver). They run in CI through `crates/jouleon-ai/tests/reference_cases.rs`, which
+reference solver). They run in CI through `crates/jouleon-cli/tests/reference_cases.rs`, which
 calls each case's tool exactly as the AI assistant and the MCP server do.
 
 Format and rules: [docs/agents/verification/reference-cases.md](../../docs/agents/verification/reference-cases.md).

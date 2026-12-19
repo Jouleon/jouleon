@@ -44,6 +44,9 @@ cargo fmt --all --check
 step "scripts/check-l10n.sh (German text outside the ARB files)"
 bash scripts/check-l10n.sh
 
+step "scripts/test-data.sh (copies of shared test data in the crates)"
+bash scripts/test-data.sh
+
 if [[ $quick -eq 1 ]]; then
   step "cargo test ${pkgs[*]:-(workspace)}"
   cargo test "${pkgs[@]}"

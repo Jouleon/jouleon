@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+readme = "README.md"
+keywords = ["power-electronics", "simulation", "cli", "mcp", "electro-thermal"]
+categories = ["command-line-utilities", "science", "simulation"]
 
 [[bin]]
 name = "jouleon"
@@ -30,4 +33,6 @@ clap = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+# Checks the example projects of the umbrella repository (tests/example_projects.rs).
+jouleon-io = { workspace = true }
 serde_json = { workspace = true }

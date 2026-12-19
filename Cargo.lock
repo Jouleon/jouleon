@@ -2179,6 +2179,7 @@ dependencies = [
  "clap",
  "jouleon-ai",
  "jouleon-core",
+ "jouleon-io",
  "jouleon-library",
  "jouleon-llm",
  "jouleon-mcp",
@@ -2226,7 +2227,6 @@ dependencies = [
 name = "jouleon-io"
 version = "2.17.1"
 dependencies = [
- "jouleon-ai",
  "jouleon-core",
  "jouleon-fem2d",
  "jouleon-library",
