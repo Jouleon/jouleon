@@ -363,7 +363,7 @@ On every `v*` tag the release workflow (`release.yml`, job `xsim`) calls this wo
 `soft-gate: true` (a failed gate becomes a warning, the report is kept) and its web job adds the
 report to the web demo as the page `benchmark/` (`scripts/web/add_benchmark.py`: report.html with a
 version bar, report.md, results.json), published on GitHub Pages at
-`https://lki1354.github.io/Jouleon/benchmark/` and linked from the demo's banner.
+`https://jouleon.github.io/jouleon/benchmark/` and linked from the demo's banner.
 
 ## Known limits
 

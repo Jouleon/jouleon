@@ -2,7 +2,7 @@
 
 Status: 2026-12-12. This document is the schedule for the roadmap in
 [strategy.md §11](strategy.md#11-roadmap). The milestones also exist as
-[GitHub Milestones](https://github.com/lki1354/Jouleon/milestones) with a due date; they are
+[GitHub Milestones](https://github.com/jouleon/jouleon/milestones) with a due date; they are
 generated from [roadmap/milestones.json](roadmap/milestones.json)
 (workflow `.github/workflows/roadmap.yml`, runs on every change to the file on `main`).
 Whoever moves a date changes it here **and** in `milestones.json`.

@@ -31,7 +31,7 @@ default-members = [
 version = "2.17.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/lki1354/Jouleon"
+repository = "https://github.com/jouleon/jouleon"
 rust-version = "1.95"
 
 [workspace.dependencies]

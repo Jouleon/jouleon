@@ -105,7 +105,7 @@ parameter sweep, open/save via upload/download and the PDF report. Everything is
 the browser and nothing is sent anywhere. Schematic editor, field page, magnetics designer, load
 profiles, optimizer, assistant and MCP server are desktop and Android only.
 
-[Open the web demo](https://lki1354.github.io/Jouleon/) (latest release, GitHub Pages).
+[Open the web demo](https://jouleon.github.io/jouleon/) (latest release, GitHub Pages).
 
 ## AI features
 
@@ -133,7 +133,7 @@ Tools available through all paths include converter losses for every template
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
 (`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,
-since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/lki1354/jouleon/blob/main/docs/surrogate.md)) and
+since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/jouleon/jouleon/blob/main/docs/surrogate.md)) and
 project/library access (`validate_project`, `evaluate_project`, `list_components`,
 `get_component`, `propose_component`).
 
@@ -184,7 +184,7 @@ permissively licensed dependencies are linked into the product.
 - Python (NumPy/SciPy) oracles for single models.
 - A cross-simulator benchmark compares the transient kernel with ngspice, OpenModelica and
   Julia/ModelingToolkit (`benchmarks/xsim`). Every release runs it and publishes the report
-  with the web demo: [benchmark report](https://lki1354.github.io/Jouleon/benchmark/).
+  with the web demo: [benchmark report](https://jouleon.github.io/jouleon/benchmark/).
 - Every pull request that changes physics needs a review by a verification role before merge.
 
 ## Platforms and distribution
@@ -194,7 +194,7 @@ permissively licensed dependencies are linked into the product.
 | Windows 10/11 (x86-64) | MSI installer and portable ZIP; unsigned for now (signing and Microsoft Store is a separate milestone, on hold) |
 | Linux (x86-64) | AppImage and tar.gz |
 | Android 9+ | APK and AAB; Play Store closed test pending |
-| Web | [Demo on GitHub Pages](https://lki1354.github.io/Jouleon/) (with the [benchmark report](https://lki1354.github.io/Jouleon/benchmark/) of the release) and as `jouleon-<version>-web.zip` |
+| Web | [Demo on GitHub Pages](https://jouleon.github.io/jouleon/) (with the [benchmark report](https://jouleon.github.io/jouleon/benchmark/) of the release) and as `jouleon-<version>-web.zip` |
 | Python | Wheels from the release workflow |
 | macOS, iOS | After the desktop application is finished (v4.0.0, on hold) |
 

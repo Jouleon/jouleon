@@ -24,7 +24,7 @@ you must offer the complete corresponding source code under the same licence.
 If the AGPL does not fit your use, for example because you want to ship Jouleon or parts of it
 (the Rust core, the field solver, the Python package) inside a closed-source product or service,
 a commercial licence is available from the copyright holder. Contact: open an issue or a
-discussion at <https://github.com/lki1354/Jouleon> or write to the maintainer through the GitHub
+discussion at <https://github.com/jouleon/jouleon> or write to the maintainer through the GitHub
 profile <https://github.com/lki1354>.
 
 The copyright holder can offer this licence because every contribution is made under the
