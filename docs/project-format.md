@@ -399,6 +399,133 @@ part), tested in `crates/jouleon-io/tests/golden.rs`; versions 9, 10 and 11 are 
 `tests/data/v11_dab.jouleon`, `tests/data/v11_buck_schematic.jouleon`). Example with an embedded part:
 [`examples/projects/user-component.jouleon`](../examples/projects/user-component.jouleon).
 
+## Git workspaces
+
+Since Jouleon 3.0 (Git support G1/G2, #352, #353) projects and the user's own part library can
+live in a **Git workspace**: an ordinary Git repository with a fixed layout, which the app syncs
+between devices (user guide, chapter "Sync and versions with Git" in
+[jouleon-app](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md)). The project
+format is unchanged (version 13); the library file format is version 4, which adds the record
+file. Layout, manifest and merge: `jouleon_io::workspace`
+([jouleon-io](https://github.com/jouleon/jouleon-io), `src/workspace.rs`); record files:
+`jouleon_library` (`src/file.rs`); Git operations: [jouleon-vcs](https://github.com/jouleon/jouleon-vcs).
+
+### Layout
+
+```text
+jouleon-workspace.json        manifest (below)
+projects/<slug>.jouleon       one project per file, the project format of this document
+library/parts/<file>.json     one library record (MOSFET or IGBT) per file
+.gitignore                    written by Jouleon: .jouleon-cache/, *.tmp, *.jouleon.bak
+.gitattributes                written by Jouleon: merge driver and LF line endings
+.jouleon-cache/               results and clones of pinned libraries; never committed
+```
+
+- `<slug>` comes from the project name: lower-case ASCII letters and digits, every other run of
+  characters one `-`, German umlauts and ß spelled out (`ä` → `ae`, `ß` → `ss`), at most 60
+  bytes, `project` if nothing is left (`project_slug`, `project_path`).
+- `<file>` is the record id with every byte other than ASCII letters, digits, `-`, `_` and a
+  `.` that is not the first character written as `%XX` (`record_file_name`); two ids that
+  differ only in letter case are refused, so that they cannot overwrite each other on Windows
+  and Android.
+- **Results are never stored in the workspace.** A project file holds inputs only; results are
+  recalculated after a pull. Datasheet PDFs, AI models and other binary files stay outside.
+
+### Manifest `jouleon-workspace.json`
+
+```json
+{
+  "format_version": 1,
+  "name": "Power stage team",
+  "libraries": [
+    { "name": "team-parts", "url": "https://github.com/acme/team-parts.git", "tag": "library/v1.3.0" }
+  ]
+}
+```
+
+| Key | Type | Meaning |
+|-----|------|---------|
+| `format_version` | integer | Version of the manifest format, currently `1`; another version is `IoError::UnsupportedVersion` |
+| `name` | string | Display name of the workspace; must not be blank |
+| `libraries` | array, optional (default empty) | Team libraries: other workspaces whose parts this one uses, read-only, each pinned at a tag |
+| `libraries[].name` | string | Short name, unique in the manifest (case-insensitive); letters, digits, `-`, `_` and `.` only, not starting with `.`; also the folder of its clone below `.jouleon-cache/libraries/` |
+| `libraries[].url` | string | Clone URL (https or a local folder) |
+| `libraries[].tag` | string | Tag the parts are read from, e.g. `library/v1.3.0` |
+
+The manifest is written with `format_version` first, 2-space indentation and a trailing newline
+(`WorkspaceManifest::to_json`).
+
+### Canonical files
+
+Every file Jouleon writes into a workspace is **canonical JSON**: keys in a fixed order, numbers
+in their shortest round-trip form, one value per line, LF line endings. The same content always
+gives the same bytes (save → load → save is identical for every example project), and changing
+one value changes one line. Project files use `ProjectDocument::to_json` (no trailing newline,
+compatibility promise 4 above); manifest and record files end with a newline.
+
+### Library record files (library format 4)
+
+One record per file, the record's fields after `format_version` and `kind`
+(`jouleon_library::write_record` / `read_record`):
+
+```json
+{
+  "format_version": 4,
+  "kind": "mosfet",
+  "id": "example-fixture-si-60v",
+  "description": "Generic 60 V silicon MOSFET (example values, test fixture)",
+  ...
+  "source": { "kind": "example" }
+}
+```
+
+- `kind` is `mosfet` (a `parts` record of the library file) or `igbt` (an `igbts` record).
+  The fields are those of the library file format, with the same provenance rules: every
+  record has a `source`.
+- `library_record_files` and `library_from_record_files` split a whole library into record
+  files and join them again. A new workspace converts the app's `user_library.json` once into
+  `library/parts/` (the single library file keeps its shape; library format 3 → 4 needs no
+  migration).
+
+### `.gitignore` and `.gitattributes`
+
+A new workspace gets both files (`GITIGNORE`, `GITATTRIBUTES`):
+
+```text
+# .gitattributes
+*.jouleon text eol=lf merge=jouleon
+library/**/*.json text eol=lf merge=jouleon
+jouleon-workspace.json text eol=lf merge=jouleon
+```
+
+`eol=lf` keeps the files canonical on Windows checkouts. `merge=jouleon` names the **merge by
+meaning**: objects are merged key by key, arrays of objects by their `id`, `name` or `part`,
+everything else as one value; only the same value changed differently on both sides is a
+conflict. The app merges this way itself. For command-line Git the driver is registered once
+per clone:
+
+```bash
+git config merge.jouleon.name "Jouleon merge by meaning"
+git config merge.jouleon.driver "jouleon merge %O %A %B --path %P"
+```
+
+`jouleon merge BASE OURS THEIRS` writes the result into OURS and exits with 0; on a conflict it
+leaves OURS unchanged, lists the conflicts on stderr and exits with 1, so Git marks the file as
+conflicted. `jouleon diff OLD NEW` lists the changes in readable form, e.g.
+`study.operating_point.f_sw: 200 kHz → 250 kHz`. Neither calculates anything.
+
+### Tags
+
+Released versions are annotated Git tags:
+
+| Tag | Released item |
+|-----|---------------|
+| `project/<slug>/vX.Y.Z` | the project `projects/<slug>.jouleon` |
+| `library/vX.Y.Z` | the workspace's library (`library/parts/`); team libraries are pinned at these tags |
+
+`X.Y.Z` is a version without pre-release or build part. A tagged version opens read-only and can
+be compared with another version or the current state.
+
 ## Rust API (`jouleon-io`)
 
 - `ProjectDocument::from_json` / `to_json`: the whole file, with components. Use it for
