@@ -8,7 +8,8 @@ Jouleon calculates the losses and temperatures of power electronic converters: c
 switching and reverse-recovery losses of every semiconductor, core and winding losses of
 inductors and transformers, junction and heat-sink temperatures, and 2D finite-element field
 solutions for conductors, windings and PCB cross-sections. It runs locally on Windows, Linux and
-Android, with a browser demo, a local AI assistant and an MCP server for AI agents.
+Android, with a browser demo, a local AI assistant and an MCP server for AI agents. Projects and
+your own part library can sync between devices and teams through Git ([Git support](Git-Support)).
 
 ## Try it in the browser
 
@@ -39,6 +40,7 @@ The report exists from the first release after v2.12.0 on.
 | Page | Content |
 |------|---------|
 | [Application overview](Application-Overview) | What Jouleon does, the app pages, simulation modes, architecture and interfaces |
+| [Git support](Git-Support) | Sync projects and your own part library between devices through Git, released versions, team library, branches |
 | [Milestone plan](Milestone-Plan) | All milestones from v0.1.0-alpha to v4.0.0 with dates, content and status |
 
 ## The name

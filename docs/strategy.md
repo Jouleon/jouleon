@@ -119,6 +119,7 @@ them to Git tags and builds the product from exactly those pins. Plan and reason
 | `jouleon-fem2d` | `jouleon-fem2d` | 2D field simulation with finite elements: geometry, meshing, formulations, post-processing (section 6) |
 | `jouleon-library` | `jouleon-library` | Part library, import of datasheet values, Foster/Cauer models, characteristic curves |
 | `jouleon-io` | `jouleon-io`, `jouleon-surrogate` | Project format (`.jouleon`), export (CSV), import of SPICE netlists (subset), Gmsh/DXF; surrogate models for sweeps and the optimiser |
+| `jouleon-vcs` | `jouleon-vcs` | Git workspaces for projects and the user's library: commit, sync with any Git host or a folder, merge by meaning, branches, tags ([roadmap/git-in-the-app.md](roadmap/git-in-the-app.md)); no physics |
 | `jouleon-ai` | `jouleon-ai`, `jouleon-llm` | Tool definitions (the single source for assistant, MCP, CLI and Python), agent loop; LLM backends (local llama.cpp, Gemini Nano on Android, optional cloud) |
 | `jouleon-mcp` | `jouleon-mcp` | MCP server based on `rmcp` |
 | `jouleon-python` | `jouleon-py` | Python bindings (PyO3/maturin) |

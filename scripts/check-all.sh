@@ -7,6 +7,7 @@
 # scripts/check.sh of this repo against the local checkouts. Arguments are passed on to this
 # repo's scripts/check.sh (e.g. --deny).
 #
+# The repositories and their order come from scripts/workspace.sh --list (REPOS there).
 # Leaves the [patch] blocks in place; scripts/workspace.sh --off removes them.
 set -euo pipefail
 cd "$(dirname "$0")/.."

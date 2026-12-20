@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Application overview](Application-Overview)
+- [Git support](Git-Support)
 - [Milestone plan](Milestone-Plan)
 - [Web demo](https://jouleon.github.io/jouleon/)
 - [Benchmark report](https://jouleon.github.io/jouleon/benchmark/)

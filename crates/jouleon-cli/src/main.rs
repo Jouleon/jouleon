@@ -8,6 +8,7 @@ use clap::{Parser, Subcommand};
 
 mod assistant;
 mod v2;
+mod vcs;
 
 #[derive(Parser)]
 #[command(
@@ -590,6 +591,13 @@ enum Command {
     /// (opt-in, build feature `cloud`, ANTHROPIC_API_KEY). Exit code 0 ok, 1 eval failure or
     /// backend error, 2 usage error.
     Assistant(assistant::AssistantArgs),
+    /// Readable changes between two versions of a project, library part or workspace manifest
+    /// file (`f_sw: 200 kHz → 250 kHz`).
+    Diff(vcs::DiffArgs),
+    /// Three-way merge of a project, library part or workspace manifest file by meaning; also a
+    /// Git merge driver (`git config merge.jouleon.driver "jouleon merge %O %A %B --path %P"`).
+    /// Exit code 0 merged, 1 conflicts (listed on stderr, OURS unchanged).
+    Merge(vcs::MergeArgs),
     /// Run the MCP server on stdin/stdout (for Claude Desktop, Claude Code, IDEs).
     ///
     /// With `--http`, serve MCP over Streamable HTTP on `http://<bind>:<port>/mcp` instead.
@@ -996,6 +1004,8 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
 
 fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match cli.command {
+        Command::Diff(a) => return vcs::diff(&a).map_err(Into::into),
+        Command::Merge(a) => return vcs::merge(&a).map_err(Into::into),
         Command::Components => {
             for s in jouleon_library::builtin() {
                 println!("{:<20} {:<12} {}", s.id, s.technology, s.description);
