@@ -3,20 +3,26 @@
 ## Layout
 
 ```
-Cargo.toml            Rust workspace
+Cargo.toml            Rust workspace (building blocks pinned to Git tags)
 crates/
-  jouleon-core/       solver (nodal analysis), loss models, Foster models, T_j coupling
-  jouleon-library/    part library (phase 0: generic example parts, no real datasheets)
-  jouleon-io/         project format .jouleon (JSON, versioned)
-  jouleon-ai/         shared tools for AI assistant and MCP, LLM interface
-  jouleon-mcp/        MCP server (stdio)
   jouleon-ffi/        thin API for the Flutter app (flutter_rust_bridge)
-  jouleon-cli/        command line `jouleon`
-  jouleon-py/         Python package (PyO3 + maturin)
+  jouleon-cli/        command line `jouleon` (also runs the MCP server and the reference cases)
 app/                  Flutter app, see app/README.md
 tests/reference/      reference cases for validation
 docs/strategy.md      implementation strategy
 ```
+
+Building blocks in their own repositories of the organisation jouleon:
+
+| Repo | Crates | Content |
+|---|---|---|
+| [jouleon-core](https://github.com/jouleon/jouleon-core) | `jouleon-core` | solver (nodal analysis), loss models, thermal models, T_j coupling |
+| [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | 2D field solver |
+| [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | part library |
+| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | project format `.jouleon`, surrogate models |
+| [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | tools for AI assistant and MCP, LLM backends |
+| [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server (library; the binary is `jouleon mcp`) |
+| [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python package (PyO3 + maturin) and Python examples |
 
 ## Rust core
 
@@ -27,15 +33,14 @@ cargo run -p jouleon-cli -- components
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
 
-### Building blocks in their own repositories (multi-repo split R3, #322)
+### Building blocks in their own repositories (multi-repo split R3 #322, R4 #323)
 
-`jouleon-core`, `jouleon-fem2d` and `jouleon-library` live in their own public repositories
-([jouleon-core](https://github.com/jouleon/jouleon-core),
-[jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d),
-[jouleon-library](https://github.com/jouleon/jouleon-library)), each with its history, CI
-through [jouleon-ci](https://github.com/jouleon/jouleon-ci), `scripts/check.sh` and release-plz
-(tags `vX.Y.Z`, SemVer, `CHANGELOG.md`). This workspace pins them in `[workspace.dependencies]`
-as `git` + `tag` + `version`.
+The building blocks in the table above live in their own public repositories, each with its
+history, CI through [jouleon-ci](https://github.com/jouleon/jouleon-ci), `scripts/check.sh` and
+release-plz (tags `vX.Y.Z`, SemVer, `CHANGELOG.md`). This workspace pins them in
+`[workspace.dependencies]` as `git` + `tag` + `version`; a repo with two crates (jouleon-io,
+jouleon-ai) has one tag for both. `jouleon-python` is pinned under `[workspace.metadata.pins]`:
+the release workflow builds the Python wheels from that tag.
 
 - **A change only in a building block:** branch and PR in that repo; after the merge,
   release-plz opens a release PR, and its merge sets the tag. The workflow `bump.yml` here then
@@ -47,31 +52,32 @@ as `git` + `tag` + `version`.
   blocks; never commit them or a `Cargo.lock` written while they are active. Same branch name in
   every repo, label `cross-repo`; the PRs merge bottom-up, and each upper PR switches to the new
   tag before its merge (strategy, section 7).
-- **Shared test data:** `jouleon-library/tests/shared/reference/` copies files of
-  `tests/reference/` here; `scripts/test-data.sh --repo ../jouleon-library` (part of
-  `check-all.sh`) checks them.
+- **Shared test data:** the building block repos copy files of `tests/reference/` and
+  `examples/` here into their `tests/shared/`; `scripts/test-data.sh --repo <clones>` (part of
+  `check-all.sh`) checks them. Copies of jouleon-io test files (`tests/shared/jouleon-io/`) are
+  checked against a jouleon-io checkout (`../jouleon-io` or `JOULEON_IO_DIR`; CI clones the
+  pinned tag).
 
 ### Each crate on its own (multi-repo preparation)
 
 Every crate builds, packages and tests from its own folder, so it can move into its own
-repository ([multi-repo strategy](roadmap/multi-repo-strategy.md), R0 #319):
+repository ([multi-repo strategy](roadmap/multi-repo-strategy.md), R0 #319). In this workspace
+this now applies to `jouleon-ffi` (moves with the app in R5):
 
 - **No file outside the crate folder.** Test data that several crates use is a byte-identical
   copy below `crates/<crate>/tests/shared/`, mirroring the source: `examples/<path>` →
   `tests/shared/examples/<path>`, `tests/reference/<path>` → `tests/shared/reference/<path>`,
-  `crates/jouleon-io/tests/<path>` → `tests/shared/jouleon-io/<path>`.
+  `tests/<path>` of jouleon-io → `tests/shared/jouleon-io/<path>`.
   `scripts/test-data.sh` checks the copies (part of `scripts/check.sh` and CI),
   `scripts/test-data.sh --sync` refreshes them after a source changed, and
   `scripts/test-data.sh --add <crate> <source>...` adds a copy.
 - **Exception: the umbrella crate `jouleon-cli`** reads `tests/reference` and `examples/projects`
   of the repository root (reference cases, example projects); those files belong to the
   umbrella repository.
-- **Dependencies between Jouleon crates** go through `[workspace.dependencies]` with `path` and
-  `version`; no crate uses a `path` dependency of its own, and no dev-dependency points to a
-  higher layer (for example `jouleon-io` → `jouleon-ai`), so `cargo publish` can order them.
-- **Packaging check:** `cargo publish --dry-run --workspace` (builds every package from its
-  `.crate` file, about 8 min) and `scripts/semver-check.sh` (API changes against a baseline,
-  see the script).
+- **Dependencies between Jouleon crates** go through `[workspace.dependencies]`; no crate uses a
+  `path` dependency of its own, and no dev-dependency points to a higher layer.
+- **API checks:** release-plz runs cargo-semver-checks in each building block repo before its
+  release PR (the former `scripts/semver-check.sh` here had no library crate left after R4).
 - **App:** the path of `jouleon-ffi` for Cargokit is in `app/rust_builder/ffi_crate_path`
   (Linux, Windows, Android; the Apple podspecs follow at the Apple milestone).
 
@@ -97,17 +103,21 @@ transport, resources and prompts.
 
 ## Python
 
+The bindings live in [jouleon-python](https://github.com/jouleon/jouleon-python). In a checkout of
+it:
+
 ```bash
 pip install maturin pytest
-cd crates/jouleon-py && maturin develop --release && pytest
+maturin develop --release && pytest
 python -c "import jouleon; print(jouleon.buck_losses(v_in=48, v_out=12, i_out=20, i_ripple=4, f_sw=200e3, high_side='example-si-100v', low_side='example-si-100v', r_th_case_ambient=2.0)['total_w'])"
 ```
 
 The package offers every tool from `jouleon_ai::tools` as a function with the same name and
 the same arguments (`jouleon.tools()`, `jouleon.call(name, ...)`), see
-[crates/jouleon-py/README.md](../crates/jouleon-py/README.md).
+its [README](https://github.com/jouleon/jouleon-python#readme).
 
-Examples with Claude Code (MCP) and Python scripts: [examples/README.md](../examples/README.md).
+Examples with Claude Code (MCP): [examples/README.md](../examples/README.md); Python scripts:
+[jouleon-python/examples](https://github.com/jouleon/jouleon-python/tree/main/examples).
 
 ## Flutter app
 

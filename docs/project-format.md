@@ -11,7 +11,7 @@ multi-parameter `sweep` section (see [Version 13 additions](#version-13-addition
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
-in [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md).
+in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/main/SCHEMA.md).
 
 ## Compatibility promise
 
@@ -257,7 +257,7 @@ materials (`inductor.core.material`) are resolved in the built-in library only.
 ## Version 8 additions (Jouleon 2.x)
 
 All three are optional and written only when present, after `simulation` and before
-`components`. Field-by-field description with units: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-8-jouleon-20).
+`components`. Field-by-field description with units: [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/main/SCHEMA.md#version-8-jouleon-20).
 
 - **`load_profile`** (simulation mode 4): channels named after project parameters
   (`load_current` A, `switching_frequency` Hz, `ambient_temperature` °C, …), strictly increasing
@@ -276,7 +276,7 @@ study (next section).
 
 ## Version 9 and 10 additions (Jouleon 2.1 and 2.2)
 
-Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-10-current-jouleon-22).
+Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/main/SCHEMA.md#version-10-current-jouleon-22).
 
 - **Version 9: `study.type = "circuit"`** (own circuit). `study.schematic` holds the data of a
   `*.jsch.json` file without its own version; the optional `study.analysis` sets the mode
@@ -291,7 +291,7 @@ Field-by-field description with units and examples: [`crates/jouleon-io/SCHEMA.m
 
 ## Version 11 additions (Jouleon 2.3)
 
-Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-11-jouleon-23).
+Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/main/SCHEMA.md#version-11-jouleon-23).
 The authoritative list of every template's fields (key, SI unit, valid range, default, part
 roles, simulation modes, label keys) is the template registry `jouleon_io::registry`
 (`templates()`); the table below is its state in Jouleon 2.3.0. Physical validity (the ranges
@@ -340,7 +340,7 @@ parameter; the power `direction` is an enum and cannot be swept.
 
 ## Version 12 additions (Jouleon 2.10)
 
-Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](../crates/jouleon-io/SCHEMA.md#version-12-current-jouleon-210).
+Field-by-field history: [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/main/SCHEMA.md#version-12-current-jouleon-210).
 Every key is optional; a file of version 1 to 11 that uses one is an error.
 
 | Key | Type / unit | Meaning |

@@ -56,7 +56,7 @@ them and reports them as skipped (see [reference-cases.md](../../../docs/agents/
 ## Tools
 
 Merged tools; the tool definition and full input schema is
-[`crates/jouleon-ai/src/tools.rs`](../../../crates/jouleon-ai/src/tools.rs) (the MCP contract).
+[`crates/jouleon-ai/src/tools.rs`](https://github.com/jouleon/jouleon-ai/blob/main/src/tools.rs) (the MCP contract).
 
 | Tool | Formulation | Input | Result fields used here |
 |------|-------------|-------|-------------------------|

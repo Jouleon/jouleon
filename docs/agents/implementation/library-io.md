@@ -1,7 +1,8 @@
 # Implementation instructions: `jouleon-library` and `jouleon-io`
 
 Role: `library-io`. Owned paths: the repository [jouleon/jouleon-library](https://github.com/jouleon/jouleon-library)
-(formerly `crates/jouleon-library/**`, moved out in R3, #322) and `crates/jouleon-io/**`.
+(formerly `crates/jouleon-library/**`, moved out in R3, #322) and the repository [jouleon-io](https://github.com/jouleon/jouleon-io) (with `jouleon-surrogate`;
+formerly `crates/jouleon-io/**`, moved out in R4, #323).
 Background: [strategy §9](../../strategy.md#9-data-and-formats).
 
 ## `jouleon-library` – component data
@@ -35,7 +36,7 @@ Rules:
 
 - **Schema version** is an integer in the file. Any change to the serialised shape bumps it and
   adds a migration `vN → vN+1` plus a test with a stored example file of version N in
-  `crates/jouleon-io/tests/data/`. Old files must keep opening.
+  `tests/data/` of jouleon-io. Old files must keep opening.
 - Reading is strict about units and types, tolerant about unknown extra fields (forward compat).
 - Import parsers return precise errors with line/column. Fuzz-like tests with malformed input
   (empty file, truncated, wrong units) must not panic.

@@ -13,9 +13,8 @@
 #   scripts/check.sh --deny              also run `cargo deny check` (licences, advisories, bans,
 #                                        sources; needs: cargo install cargo-deny --locked)
 #
-# The full gate also mirrors the CI `python` job (clippy for jouleon-py, release build into the
-# active venv, pytest) when a venv with maturin and pytest is active; otherwise it says so and
-# skips it. Setup: see crates/jouleon-py/README.md.
+# The building blocks (core, fem2d, library, io, ai, mcp, python) have their own gates in their
+# repos; scripts/check-all.sh runs all of them against local checkouts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -57,18 +56,6 @@ fi
 step "cargo clippy --all-targets -D warnings"
 cargo clippy --all-targets -- -D warnings
 
-# jouleon-llm on its own with both backends (CI: Linux rust job). The workspace build already
-# compiles it with `local,cloud` through jouleon-ffi; this catches features it fails to declare.
-# Needs CMake, a C++ compiler and libclang (llama.cpp).
-step "cargo clippy -p jouleon-llm --features local,cloud -D warnings"
-cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings
-
-# jouleon-io's optional `surrogate` feature (v2.13.0): the workspace test run has it on through
-# jouleon-ai; lint its tests here and keep the build without it.
-step "cargo clippy -p jouleon-io --features surrogate; cargo check -p jouleon-io"
-cargo clippy -p jouleon-io --all-targets --features surrogate -- -D warnings
-cargo check -p jouleon-io
-
 step "cargo test"
 # Debug build: reference cases marked "slow" are format-checked and reported as skipped.
 cargo test
@@ -76,17 +63,6 @@ cargo test
 # Every active reference case, slow ones included, once, in release (P0-INT-03).
 step "jouleon check tests/reference (release, includes slow cases)"
 cargo run -q --release -p jouleon-cli -- check tests/reference
-
-if [[ -n "${VIRTUAL_ENV:-}" ]] && command -v maturin >/dev/null 2>&1 \
-  && python -c "import pytest" >/dev/null 2>&1; then
-  step "cargo clippy -p jouleon-py -D warnings"
-  cargo clippy -p jouleon-py -- -D warnings
-  step "maturin develop --release + pytest (jouleon-py)"
-  maturin develop --release -q -m crates/jouleon-py/Cargo.toml
-  python -m pytest -q crates/jouleon-py/tests
-else
-  step "skipping jouleon-py pytest: no active venv with maturin and pytest (see crates/jouleon-py/README.md)"
-fi
 
 if [[ $mobile -eq 1 ]]; then
   # Same environment as the CI job: NDK clang for API 28 (the app's minSdk) for cc-rs and for

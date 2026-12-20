@@ -1,7 +1,7 @@
 # Assistant example prompts
 
 The Phase 6 milestone says: *the assistant answers the example prompts locally*. The prompts
-live in [`crates/jouleon-ai/tests/assistant/prompts.json`](../../crates/jouleon-ai/tests/assistant/prompts.json); `jouleon assistant
+live in [`crates/jouleon-ai/tests/assistant/prompts.json`](https://github.com/jouleon/jouleon-ai/blob/main/tests/assistant/prompts.json); `jouleon assistant
 --eval` and `jouleon_ai::assistant::eval::run` score a backend against them.
 
 | id | language | topic | expected tool(s) |
@@ -16,7 +16,7 @@ live in [`crates/jouleon-ai/tests/assistant/prompts.json`](../../crates/jouleon-
 | `project-eval` | de | evaluate an inline `.jouleon` project | `evaluate_project` |
 
 The 2.0 prompts in
-[`crates/jouleon-ai/tests/assistant/prompts_v2.json`](../../crates/jouleon-ai/tests/assistant/prompts_v2.json)
+[`crates/jouleon-ai/tests/assistant/prompts_v2.json`](https://github.com/jouleon/jouleon-ai/blob/main/tests/assistant/prompts_v2.json)
 (`--prompt-set v2`) ask about a project that is open (`project_file`):
 
 | id | language | topic | expected tool(s) |

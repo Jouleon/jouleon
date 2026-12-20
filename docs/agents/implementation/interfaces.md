@@ -1,7 +1,10 @@
 # Implementation instructions: AI tools, MCP, CLI, Python
 
-Role: `interfaces`. Owned paths: `crates/jouleon-ai/**`, `crates/jouleon-mcp/**`,
-`crates/jouleon-cli/**`, `crates/jouleon-py/**`.
+Role: `interfaces`. Owned paths: the repositories
+[jouleon-ai](https://github.com/jouleon/jouleon-ai) (with `jouleon-llm`),
+[jouleon-mcp](https://github.com/jouleon/jouleon-mcp) and
+[jouleon-python](https://github.com/jouleon/jouleon-python) (moved out in R4, #323), and
+`crates/jouleon-cli/**` here.
 Background: [strategy §7–8](../../strategy.md#7-ai-features).
 
 These crates are *access paths* to the core. They contain no physics. If you need a number that
@@ -47,10 +50,11 @@ the core cannot produce yet, request a core task; do not compute it here.
 
 - PyO3 + maturin, `abi3-py315`. Functions mirror the tools (same names, same units). Return dicts or
   small classes, not tuples.
-- Python tests in `crates/jouleon-py/tests/` (pytest) run with `maturin develop` locally; the CI
-  `python` job builds the release wheel and runs them on CPython 3.15.
+- Python tests in `tests/` of jouleon-python (pytest) run with `maturin develop` locally; that
+  repo's CI builds the release wheel and runs them (and `examples/`) on CPython 3.15. Release
+  wheels are built by the umbrella's release workflow from the pinned tag.
 
 ## Done means
 
-`scripts/check.sh` passes (plus `cargo clippy -p jouleon-py -- -D warnings` if Python changed);
+`scripts/check.sh` passes in every repo you changed (`scripts/check-all.sh` for a cross-repo change);
 every new tool has schema + call tests; MCP and assistant see the same tool list.

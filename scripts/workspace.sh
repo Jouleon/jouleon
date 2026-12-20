@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Work across several Jouleon repositories at once (multi-repo split R3, #322).
+# Work across several Jouleon repositories at once (multi-repo split R3 #322, R4 #323).
 #
 # The building blocks that left this repository live in their own public repos of the
 # organisation jouleon, and this workspace pins them to Git tags (Cargo.toml,
@@ -20,8 +20,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Building blocks in dependency order (lower layers first). Add a repo here when it moves out.
-REPOS=(jouleon-core jouleon-fem2d jouleon-library)
+REPOS=(jouleon-core jouleon-fem2d jouleon-library jouleon-io jouleon-ai jouleon-mcp jouleon-python)
 ORG_URL=https://github.com/jouleon
+
+crates_of() { # repo -> "crate=folder" pairs other repos depend on (folder relative to the repo)
+  case $1 in
+    jouleon-io) echo "jouleon-io=. jouleon-surrogate=jouleon-surrogate" ;;
+    jouleon-ai) echo "jouleon-ai=. jouleon-llm=jouleon-llm" ;;
+    jouleon-python) ;; # the Python module; no Rust crate depends on it
+    *) echo "$1=." ;;
+  esac
+}
 
 umbrella=$(pwd)
 parent=$(dirname "$umbrella")
@@ -42,8 +51,15 @@ write_block() { # repo dir (the umbrella or a clone)
     echo "$begin"
     for r in "${REPOS[@]}"; do
       [[ $1 == "$parent/$r" ]] && continue
+      local pairs
+      pairs=$(crates_of "$r")
+      [[ -n $pairs ]] || continue
       echo "[patch.\"$ORG_URL/$r\"]"
-      echo "$r = { path = \"$parent/$r\" }"
+      for pair in $pairs; do
+        local crate=${pair%%=*} dir=${pair#*=}
+        if [[ $dir == . ]]; then dir=$parent/$r; else dir=$parent/$r/$dir; fi
+        echo "$crate = { path = \"$dir\" }"
+      done
     done
     echo "$end"
   } >>"$cfg"

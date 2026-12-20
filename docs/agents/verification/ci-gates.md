@@ -16,13 +16,12 @@ sockets, `app/` platform folders); a regression found on `main` is fixed in a fo
 |------|---------|--------------|
 | Format | `cargo fmt --all --check` | yes |
 | Lint | `cargo clippy --all-targets -- -D warnings` | yes |
-| Lint, assistant backends standalone (Linux) | `cargo clippy -p jouleon-llm --all-targets --features local,cloud -- -D warnings` | yes |
+| Shared test data (Linux) | `scripts/test-data.sh` with the pinned jouleon-io tag cloned (`JOULEON_IO_DIR`) | yes |
 | Tests (Linux; Windows in full CI) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
 | Reference cases, release (Linux; Windows in full CI) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
 | Mobile type check | `cargo check --target aarch64-linux-android` for core, library, ffi (builds llama.cpp with the NDK, API 28) | yes |
-| Python bindings (CPython 3.15, Linux) | `cargo clippy -p jouleon-py -- -D warnings`, then `maturin build --release -m crates/jouleon-py/Cargo.toml` (maturin >=1.5,<2), install the abi3 wheel into a fresh venv, `python -m pytest crates/jouleon-py/tests` | yes |
 | WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
-| MSRV | `cargo +1.95 check --locked --all-targets` (whole default workspace incl. llama.cpp through jouleon-ffi; `rust-version = "1.95"`, set by burn 0.22 in jouleon-surrogate) | yes |
+| MSRV | `cargo +1.95 check --locked --all-targets` (whole workspace with the pinned building blocks, incl. llama.cpp through jouleon-ffi; `rust-version = "1.95"`, set by burn 0.22 in jouleon-surrogate) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
 | Flutter app (Linux) | `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
 
@@ -32,8 +31,8 @@ desktop targets and Android (`cloud` only on iOS; Android links libc++ staticall
 compiles llama.cpp (vendored by `llama-cpp-sys-2`): it needs CMake, a C++ compiler and libclang
 (bindgen). ubuntu-latest has them; on Windows the jobs point `LIBCLANG_PATH` at
 the preinstalled LLVM. Feature unification means `cargo clippy`/`cargo test` on the workspace
-already cover `jouleon-llm` with both backends, including the tiny-GGUF test; only the standalone
-clippy step above is extra. CI sets `LLAMA_LIB_PROFILE=Release` (no C++ debug info, about 1.3 GB
+build `jouleon-llm` with both backends; its own lint and tests (tiny GGUF model) run in the CI of
+the repo jouleon-ai. CI sets `LLAMA_LIB_PROFILE=Release` (no C++ debug info, about 1.3 GB
 less per llama.cpp build tree in the rust-cache). The Android check builds `ring` (rustls) and llama.cpp with the
 NDK compilers the job sets (`ANDROID_NDK`, `ANDROID_API_LEVEL=28`).
 
@@ -66,8 +65,9 @@ them through per-crate `exceptions`, never for dependencies.
 
 Runs on `v*` tags and by hand, never on PRs. Besides the desktop packages it builds one abi3
 wheel (`cp315-abi3`) per platform with `PyO3/maturin-action`: Linux x86_64 (manylinux), Windows
-x86_64 (macOS universal2 is paused with the other Apple builds). Each wheel must carry the release version, is installed and passes
-`pytest crates/jouleon-py/tests` on its runner, and is attached to the draft release. Nothing is
+x86_64 (macOS universal2 is paused with the other Apple builds). The wheel is built from the jouleon-python tag pinned in
+`Cargo.toml` (`[workspace.metadata.pins]`) with its package version set to the release version,
+is installed and passes that repo's `pytest tests` on its runner, and is attached to the draft release. Nothing is
 uploaded to PyPI.
 
 Package checks in the release run (V1-INT-01): the Linux job starts the bundle and the AppImage

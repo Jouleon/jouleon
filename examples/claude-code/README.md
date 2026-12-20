@@ -63,7 +63,7 @@ claude --strict-mcp-config --mcp-config .mcp.http.json      # same shell: sends 
 `JOULEON_MCP_PORT` changes the port in `.mcp.http.json` (start the server with the same
 `--port`). The server binds `127.0.0.1` and refuses requests without the bearer token from
 `JOULEON_MCP_TOKEN` (`.mcp.http.json` sends it as `Authorization` header); do not use
-`--bind 0.0.0.0` on a shared network. Details: [crates/jouleon-mcp/README.md](../../crates/jouleon-mcp/README.md).
+`--bind 0.0.0.0` on a shared network. Details: [jouleon-mcp README](https://github.com/jouleon/jouleon-mcp#readme).
 
 ## What Claude sees
 
@@ -87,4 +87,4 @@ jouleon check tests/reference/topology/buck-48v-12v-20a-si      # PASS  topology
 ```
 
 and compare the values the model reported with `expected` in `case.json`. The Python scripts
-in [`../python`](../python) reproduce the tool results without Claude.
+in [jouleon-python/examples](https://github.com/jouleon/jouleon-python/tree/main/examples) reproduce the tool results without Claude.

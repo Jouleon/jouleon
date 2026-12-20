@@ -48,7 +48,7 @@ to 4 decimals for display):
 Without Claude, the same table:
 
 ```bash
-python examples/python/evaluate_project.py examples/claude-code/projects/buck-48v-12v-20a.jouleon
+python ../jouleon-python/examples/evaluate_project.py examples/claude-code/projects/buck-48v-12v-20a.jouleon
 ```
 
 ## Check against the reference case
