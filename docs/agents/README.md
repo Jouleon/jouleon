@@ -18,6 +18,7 @@ apply to all of them.
 | [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | `fem2d` | `scripts/check.sh` |
 | [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | `library-io` | `scripts/check.sh` |
 | [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | `library-io` | `scripts/check.sh` |
+| [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) | `jouleon-vcs`: Git workspaces (sync, merge by meaning, branches, tags; layer 2, on io and library) | `interfaces` | `scripts/check.sh` |
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | `interfaces` | `scripts/check.sh` |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | `interfaces` | `scripts/check.sh` |
 | [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` (PyO3) and the Python examples | `interfaces` | `scripts/check.sh` (needs Python 3.15) |
@@ -55,7 +56,7 @@ and an instruction document. Other agent tools can use the same documents as the
 | `core-solver` | implementation | repo [jouleon-core](https://github.com/jouleon/jouleon-core) (since R3, #322) | [implementation/core.md](implementation/core.md) |
 | `fem2d` | implementation | repo [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | [implementation/fem2d.md](implementation/fem2d.md) |
 | `library-io` | implementation | repos [jouleon-library](https://github.com/jouleon/jouleon-library), [jouleon-io](https://github.com/jouleon/jouleon-io) | [implementation/library-io.md](implementation/library-io.md) |
-| `interfaces` | implementation | repos [jouleon-ai](https://github.com/jouleon/jouleon-ai), [jouleon-mcp](https://github.com/jouleon/jouleon-mcp), [jouleon-python](https://github.com/jouleon/jouleon-python); `crates/jouleon-cli/**` in the umbrella | [implementation/interfaces.md](implementation/interfaces.md) |
+| `interfaces` | implementation | repos [jouleon-ai](https://github.com/jouleon/jouleon-ai), [jouleon-vcs](https://github.com/jouleon/jouleon-vcs), [jouleon-mcp](https://github.com/jouleon/jouleon-mcp), [jouleon-python](https://github.com/jouleon/jouleon-python); `crates/jouleon-cli/**` in the umbrella | [implementation/interfaces.md](implementation/interfaces.md) |
 | `flutter-app` | implementation | repo jouleon-app: `app/**`, `jouleon-ffi/**` | [implementation/app.md](implementation/app.md) |
 | `test-engineer` | verification | `tests/**` (except `tests/shared/**`) and `#[cfg(test)]` modules in every repository; `app/test/**` in jouleon-app; `crates/jouleon-cli/tests/**` and `tests/**` in the umbrella except the reference cases | [verification/testing.md](verification/testing.md) |
 | `physics-verifier` | verification | `tests/reference/**`, `tests/oracle/**` in the umbrella, and the copies of them below `tests/shared/` in the building blocks (read-only elsewhere) | [verification/physics-validation.md](verification/physics-validation.md) |
@@ -93,6 +94,9 @@ crosses a repository boundary: the upper repository pins a Git tag of the lower 
 app (Dart) ─▶ jouleon-ffi ───────────────┐
 jouleon-cli ─▶ jouleon-mcp ─▶ jouleon-ai ┤   (top: translate and present, no physics)
 jouleon-py ──────────────────────────────┤
+                                         ▼
+                                    jouleon-vcs     (Git workspaces; ffi, ai and cli use it)
+                                         │
                                          ▼
         jouleon-io · jouleon-library · jouleon-fem2d
                                          │
@@ -172,7 +176,7 @@ screen and a reference case.
    and `scripts/pins.sh check-lock` in the umbrella's CI rejects it).
 5. **PRs:** one per repository, each with the label `cross-repo` and links to the others. An
    upper PR may point to the lower branch with `rev = "<sha>"` while it waits, never to a path.
-6. **Merge bottom-up, in layers:** core → library, fem2d → io → ai → mcp, python, app →
+6. **Merge bottom-up, in layers:** core → library, fem2d → io → vcs → ai → mcp, python, app →
    umbrella. After each merge the lower repository releases (release-plz PR, tag), and the next
    layer switches its pin to that tag (`tag` and `version`, `cargo update -p <crate>`) before
    its own merge.
@@ -180,7 +184,7 @@ screen and a reference case.
    each Git tag as a source of its own, so if jouleon-io still pins jouleon-core v3.0.0 while the
    umbrella pins v3.1.0, the build links two different jouleon-core crates, and a `[patch]`
    cannot merge them. So a new core tag means a pin bump (and then a release) in library, fem2d,
-   io, ai, mcp, python and app, layer by layer, before the umbrella's bump PR can go green.
+   io, vcs, ai, mcp, python and app, layer by layer, before the umbrella's bump PR can go green.
    `scripts/pins.sh check-lock` (part of the umbrella's `scripts/check.sh` and CI) fails when a
    building block reaches the umbrella twice; `cargo tree -i <crate>` shows who pins which tag.
 8. **Release:** the umbrella's release notes carry the compatibility table of the pins

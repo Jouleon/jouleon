@@ -19,8 +19,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Building blocks in dependency order (lower layers first). Add a repo here when it moves out.
-REPOS=(jouleon-core jouleon-fem2d jouleon-library jouleon-io jouleon-ai jouleon-mcp jouleon-python jouleon-app)
+# Building blocks in dependency order (lower layers first). Add a repo here when it moves out or
+# is added (jouleon-vcs, Git support G3 #354: above io and library, below ai).
+REPOS=(jouleon-core jouleon-fem2d jouleon-library jouleon-io jouleon-vcs jouleon-ai jouleon-mcp jouleon-python jouleon-app)
 ORG_URL=https://github.com/jouleon
 
 crates_of() { # repo -> "crate=folder" pairs other repos depend on (folder relative to the repo)

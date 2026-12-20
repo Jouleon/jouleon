@@ -2,6 +2,7 @@
 
 Role: `interfaces`. Owned paths: the repositories
 [jouleon-ai](https://github.com/jouleon/jouleon-ai) (with `jouleon-llm`),
+[jouleon-vcs](https://github.com/jouleon/jouleon-vcs) (Git workspaces, since v3.0.0),
 [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) and
 [jouleon-python](https://github.com/jouleon/jouleon-python) (moved out in R4, #323), and
 `crates/jouleon-cli/**` in the umbrella. A change of a tool name or schema in
@@ -40,12 +41,28 @@ the core cannot produce yet, request a core task; do not compute it here.
 - Tests: protocol tests that send `initialize`, `tools/list`, `tools/call` as JSON lines and check
   responses; an end-to-end test that runs the `jouleon mcp` binary as a child process.
 
+## `jouleon-vcs` – Git workspaces
+
+- Layer 2: depends on `jouleon-io` and `jouleon-library`; used by `jouleon-ffi` (app), by
+  `jouleon-ai` (read-only tool `workspace_changes_since_tag`) and later by the CLI. Plan and
+  status: [git-in-the-app.md](../../roadmap/git-in-the-app.md); file layout:
+  [project-format.md, "Git workspaces"](../../project-format.md#git-workspaces).
+- No physics, no UI: files are compared and chosen, never recalculated. The merge by meaning
+  lives in `jouleon_library::merge` and `jouleon_io::workspace`, not here.
+- `gix` only for local work; fetch and push through the crate's own smart-HTTP client (ureq,
+  rustls with ring, the system's root certificates) and local folder remotes by object copy. No
+  libgit2, no `git` program at run time.
+- Credentials come from the caller and never reach disk, logs or error texts.
+
 ## `jouleon-cli`
 
 - Subcommands map to library calls; output is human-readable by default and `--json` for scripts.
 - `jouleon check <dir>` (task P1-VER-01) runs reference cases (format in
   [reference-cases.md](../verification/reference-cases.md)) and exits non-zero on any failure. This
   is the CI entry point for physics validation; keep it fast (< 60 s for all non-slow cases).
+- `jouleon diff OLD NEW` and `jouleon merge BASE OURS THEIRS [--path P]` (Git support G2, #353)
+  show readable changes and merge two edits by meaning (`jouleon_io::workspace`); `jouleon merge`
+  is the Git merge driver of a workspace.
 - Exit codes: 0 ok, 1 check failure, 2 usage error.
 
 ## `jouleon-py`

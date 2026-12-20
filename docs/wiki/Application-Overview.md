@@ -93,9 +93,11 @@ The Flutter app is available in **English and German**. Its main pages:
 | Optimizer | Vary 1–4 parameters within bounds; grid evaluation (heat map) or search (Brent / golden section / Nelder–Mead); minimise loss or T_j, maximise efficiency. Since 2.13: surrogate-assisted search (RBF or MLP) over up to 6 parameters, with the kernel-checked points and the surrogate's estimate ± σ next to each kernel value |
 | Buck (demo) | Quick buck loss calculator |
 | Assistant | Chat panel that answers questions about the open project through Jouleon's tools |
-| Settings | Language, own part library with datasheet import (every value confirmed, with source), assistant backend and models, MCP server with access token |
+| Settings | Language, own part library with datasheet import (every value confirmed, with source), assistant backend and models, MCP server with access token, Git workspace |
+| Workspace | Opened from the sync status in the app bar; since 3.0, desktop and Android: projects and your own part library in a Git repository, synced between devices; local changes, branches, history, released versions with compare, team library ([Git support](Git-Support)) |
 
-Projects are saved as `.jouleon` files (JSON). On Android, long calculations keep running in the
+Projects are saved as `.jouleon` files (JSON); with a Git workspace they are also synced and
+versioned ([Git support](Git-Support)). On Android, long calculations keep running in the
 background.
 
 ### Web demo
@@ -170,6 +172,7 @@ tags it is built from (compatibility table in the release notes).
 | [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | 2D finite elements: geometry, Rust mesher, formulations F1–F6, post-processing |
 | [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | Component library, datasheet values, Foster/Cauer models, characteristic curves |
 | [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | `.jouleon` project format, CSV export, SPICE netlist import (subset), Gmsh/DXF import; surrogate models for sweeps and the optimiser |
+| [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) | `jouleon-vcs` | Git workspaces: sync of projects and your own part library through any Git host, merge by meaning, released versions (tags), branches ([Git support](Git-Support)) |
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | Tool definitions (the single source for assistant, MCP, CLI and Python) and agent loop; model backends: local llama.cpp, Gemini Nano on Android, optional cloud |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server based on `rmcp` |
 | [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python bindings (PyO3 / maturin) |

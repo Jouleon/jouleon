@@ -9,10 +9,10 @@ repo and the app has its own `AGENTS.md` with area rules; read the one for the a
 Electro-thermal loss simulation for power electronics, plus a planned 2D electrodynamic field
 solver. Rust core and Flutter (Dart) UI, connected through `flutter_rust_bridge`. The building
 blocks `jouleon-core`, `jouleon-fem2d`, `jouleon-library`, `jouleon-io` (with
-`jouleon-surrogate`), `jouleon-ai` (with `jouleon-llm`), `jouleon-mcp`, `jouleon-python`
-(`jouleon-py`) and the app `jouleon-app` (Flutter app in `app/` with its bridge `jouleon-ffi`)
-live in their own repos of the organisation jouleon and are pinned here to Git tags (multi-repo
-split R3–R5; work across repos: `scripts/workspace.sh`, see
+`jouleon-surrogate`), `jouleon-vcs` (Git workspaces), `jouleon-ai` (with `jouleon-llm`),
+`jouleon-mcp`, `jouleon-python` (`jouleon-py`) and the app `jouleon-app` (Flutter app in `app/`
+with its bridge `jouleon-ffi`) live in their own repos of the organisation jouleon and are
+pinned here to Git tags (multi-repo split R3–R5; work across repos: `scripts/workspace.sh`, see
 [docs/development.md](docs/development.md)). This workspace holds `jouleon-cli`, the end-to-end
 checks and the release pipeline, which builds the app at its pinned tag. Desktop first
 (Windows, Linux); Android later; macOS and iOS only after the desktop application is finished

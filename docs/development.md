@@ -18,6 +18,7 @@ Building blocks in their own repositories of the organisation jouleon:
 | [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | 2D field solver |
 | [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | part library |
 | [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | project format `.jouleon`, surrogate models |
+| [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) | `jouleon-vcs` | Git workspaces: commit, sync (smart HTTP, local folders), merge by meaning, branches, tags |
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | tools for AI assistant and MCP, LLM backends |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server (library; the binary is `jouleon mcp`) |
 | [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python package (PyO3 + maturin) and Python examples |
