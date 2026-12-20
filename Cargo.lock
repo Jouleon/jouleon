@@ -1988,7 +1988,6 @@ dependencies = [
  "pin-project-lite",
  "smallvec",
  "tokio",
- "want",
 ]
 
 [[package]]
@@ -2161,7 +2160,8 @@ dependencies = [
 
 [[package]]
 name = "jouleon-ai"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-ai?tag=v3.0.0#bb5e2077fedcb8e47b2f9433a617a37897a5f4eb"
 dependencies = [
  "jouleon-core",
  "jouleon-fem2d",
@@ -2224,7 +2224,8 @@ dependencies = [
 
 [[package]]
 name = "jouleon-io"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-io?tag=v3.0.0#bd08f8ceea74cb593cf890abe2f40ce4655f1a91"
 dependencies = [
  "jouleon-core",
  "jouleon-fem2d",
@@ -2247,7 +2248,8 @@ dependencies = [
 
 [[package]]
 name = "jouleon-llm"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-ai?tag=v3.0.0#bb5e2077fedcb8e47b2f9433a617a37897a5f4eb"
 dependencies = [
  "jouleon-ai",
  "llama-cpp-2",
@@ -2261,7 +2263,8 @@ dependencies = [
 
 [[package]]
 name = "jouleon-mcp"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-mcp?tag=v3.0.0#2dbd6c666f5390724cf2e7676087cbad0701e258"
 dependencies = [
  "bytes",
  "getrandom 0.3.4",
@@ -2277,17 +2280,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "jouleon-py"
-version = "2.17.1"
-dependencies = [
- "jouleon-ai",
- "pyo3",
- "serde_json",
-]
-
-[[package]]
 name = "jouleon-surrogate"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-io?tag=v3.0.0#bd08f8ceea74cb593cf890abe2f40ce4655f1a91"
 dependencies = [
  "burn",
  "jouleon-core",
@@ -2955,63 +2950,6 @@ name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
-
-[[package]]
-name = "pyo3"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "700d18fa267b73b9b521fd7e13580e2f446916f176cacee1ab63fcc8191f1655"
-dependencies = [
- "libc",
- "once_cell",
- "portable-atomic",
- "pyo3-build-config",
- "pyo3-ffi",
- "pyo3-macros",
-]
-
-[[package]]
-name = "pyo3-build-config"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b3fc0c4d08f6bb10e71fe39dfb9e2f59c6eb6854e22ec8092f50c69a4499adb"
-dependencies = [
- "target-lexicon",
-]
-
-[[package]]
-name = "pyo3-ffi"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfc0b8e19df29aad7086cf977bb0c2a2f143e30567eb113e9cf72b62ca698330"
-dependencies = [
- "libc",
- "pyo3-build-config",
-]
-
-[[package]]
-name = "pyo3-macros"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6100e8a4b5eba53afaa5ed078364851a0b2499c553a44c31026b929049b49dc6"
-dependencies = [
- "proc-macro2",
- "pyo3-macros-backend",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "pyo3-macros-backend"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6143877a16e82b5a727b7127ff4cd86858a24a28d745d72f43e6f227c7b1bdb3"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
 
 [[package]]
 name = "qoi"
@@ -3714,12 +3652,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1bbb9f3c5c463a01705937a24fdabc5047929ac764b2d5b9cf681c1f5041ed5"
 
 [[package]]
-name = "target-lexicon"
-version = "0.13.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
-
-[[package]]
 name = "thiserror"
 version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3856,12 +3788,6 @@ dependencies = [
  "once_cell",
  "valuable",
 ]
-
-[[package]]
-name = "try-lock"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "ttf-parser"
@@ -4031,15 +3957,6 @@ checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
 dependencies = [
  "same-file",
  "winapi-util",
-]
-
-[[package]]
-name = "want"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
-dependencies = [
- "try-lock",
 ]
 
 [[package]]
