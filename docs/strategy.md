@@ -84,7 +84,7 @@ of the UI, so a later switch affects only the user interface.
 └───────────────▲────────────────────────────────────────────────────┘
                 │ flutter_rust_bridge (generated, typed Dart API; async/streams)
 ┌───────────────┴────────────────────────────────────────────────────┐
-│  jouleon-app (Rust): project management, jobs, undo/redo, settings  │
+│  jouleon-ffi (Rust bridge in jouleon-app): data types and calls     │
 ├──────────────┬──────────────────┬─────────────────┬────────────────┤
 │ jouleon-core │ jouleon-library  │ jouleon-ai      │ jouleon-mcp    │
 │ Solver,      │ Part DB          │ local LLM,      │ MCP server     │
@@ -105,23 +105,29 @@ Rust API, through Python and through MCP. The Flutter app contains no physics,
 only display and operation. This makes the AI assistant, MCP and
 automation not extra features, but other ways into the same core.
 
-### 4.1 Cargo workspace
+### 4.1 Repositories and crates
 
-| Crate | Content |
-|-------|---------|
-| `jouleon-core` | Data model (netlist, parts, thermal network), solver, loss models; no I/O, close to `no_std`, also compiles to WASM |
-| `jouleon-fem2d` | 2D field simulation with finite elements: geometry, meshing, formulations, post-processing (section 6) |
-| `jouleon-library` | Part library in SQLite, import of datasheet values, Foster/Cauer models, characteristic curves |
-| `jouleon-io` | Project format (`.jouleon`, JSON/ZIP), export (CSV, HDF5 optional), import of SPICE netlists (subset) |
-| `jouleon-ai` | Abstraction over LLM providers (local via llama.cpp, optional cloud), tool calls |
-| `jouleon-mcp` | MCP server based on `rmcp` |
-| `jouleon-cli` | Command line for batch runs and CI tests |
-| `jouleon-py` | Python bindings (PyO3/maturin) |
-| `jouleon-ffi` | Thin API layer for `flutter_rust_bridge` (data types + calls only, no logic) |
-| `app/` | Flutter application (Dart) |
+Since milestone v3.0.0 (multi-repo split R0–R6, #319–#325) every building block is a repository
+of its own in the GitHub organisation [jouleon](https://github.com/jouleon), with its own SemVer
+version, CI (shared workflows of `jouleon-ci`) and tags; the umbrella repository `jouleon` pins
+them to Git tags and builds the product from exactly those pins. Plan and reasons:
+[roadmap/multi-repo-strategy.md](roadmap/multi-repo-strategy.md).
 
-Planned (v3.0.0, only Lukas starts it): split these crates into separate repositories in the
-GitHub organization Rievadt with an umbrella repo, see [roadmap/multi-repo-strategy.md](roadmap/multi-repo-strategy.md).
+| Repository | Crate | Content |
+|------------|-------|---------|
+| `jouleon-core` | `jouleon-core` | Data model (netlist, parts, thermal network), solver, loss models; no I/O, close to `no_std`, also compiles to WASM |
+| `jouleon-fem2d` | `jouleon-fem2d` | 2D field simulation with finite elements: geometry, meshing, formulations, post-processing (section 6) |
+| `jouleon-library` | `jouleon-library` | Part library, import of datasheet values, Foster/Cauer models, characteristic curves |
+| `jouleon-io` | `jouleon-io`, `jouleon-surrogate` | Project format (`.jouleon`), export (CSV), import of SPICE netlists (subset), Gmsh/DXF; surrogate models for sweeps and the optimiser |
+| `jouleon-ai` | `jouleon-ai`, `jouleon-llm` | Tool definitions (the single source for assistant, MCP, CLI and Python), agent loop; LLM backends (local llama.cpp, Gemini Nano on Android, optional cloud) |
+| `jouleon-mcp` | `jouleon-mcp` | MCP server based on `rmcp` |
+| `jouleon-python` | `jouleon-py` | Python bindings (PyO3/maturin) |
+| `jouleon-app` | `jouleon-ffi`, `app/` | Flutter application (Dart) and its thin `flutter_rust_bridge` layer (data types + calls only, no logic); its version is the product version |
+| `jouleon` (umbrella) | `jouleon-cli` | Command line for batch runs and CI tests, reference cases, release pipeline, roadmap and docs |
+
+Every release of the product lists the tags it is built from (compatibility table,
+`scripts/pins.sh table`). How agents work across the repositories:
+[agents/README.md](agents/README.md#repositories).
 
 ## 5. Computation core: electrical and thermal simulation
 

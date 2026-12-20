@@ -89,7 +89,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          sparse-checkout: Cargo.toml
+          sparse-checkout: |
+            Cargo.toml
+            scripts/pins.sh
+            docs/releases/
           sparse-checkout-cone-mode: false
       - name: Pinned tag of jouleon-app
         id: ref
@@ -119,6 +122,20 @@ jobs:
         run: |
           version=$(jouleon-app/scripts/package/version.sh "$TAG")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      # From v3.0.0 on (multi-repo split, R6 #325) the release notes carry the compatibility
+      # table of the pins (scripts/pins.sh table, docs/releasing.md); a missing or stale table
+      # stops the release before anything is built.
+      - name: Compatibility table in the release notes
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          major=${TAG#v}; major=${major%%.*}
+          if [[ $major -ge 3 ]]; then
+            bash scripts/pins.sh check-notes "docs/releases/$TAG.md"
+          else
+            echo "release before v3.0.0: no compatibility table needed"
+          fi
 
   linux:
     name: Linux (tar.gz, AppImage)

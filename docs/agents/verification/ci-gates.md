@@ -20,6 +20,7 @@ check with the web demo build and browser test, Windows in full CI) are in joule
 | Gate | Command | Blocks merge |
 |------|---------|--------------|
 | Format | `cargo fmt --all --check` | yes |
+| Pins (Linux) | `scripts/pins.sh check-lock`: every building block resolves to its pinned tag, none from two sources (R6 #325) | yes |
 | Lint | `cargo clippy --all-targets -- -D warnings` | yes |
 | Shared test data (Linux) | `scripts/test-data.sh` with the pinned jouleon-io tag cloned (`JOULEON_IO_DIR`), and `--repo` on the pinned jouleon-app tag (its example projects, issue form and jouleon-ffi test data) | yes |
 | Tests (Linux; Windows in full CI) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |

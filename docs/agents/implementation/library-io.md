@@ -1,8 +1,9 @@
 # Implementation instructions: `jouleon-library` and `jouleon-io`
 
 Role: `library-io`. Owned paths: the repository [jouleon/jouleon-library](https://github.com/jouleon/jouleon-library)
-(formerly `crates/jouleon-library/**`, moved out in R3, #322) and the repository [jouleon-io](https://github.com/jouleon/jouleon-io) (with `jouleon-surrogate`;
-formerly `crates/jouleon-io/**`, moved out in R4, #323).
+(moved out in R3, #322) and the repository [jouleon-io](https://github.com/jouleon/jouleon-io)
+(with `jouleon-surrogate` in its folder `jouleon-surrogate/`; moved out in R4, #323). Paths below
+are relative to the root of the repository they name.
 Background: [strategy §9](../../strategy.md#9-data-and-formats).
 
 ## `jouleon-library` – component data

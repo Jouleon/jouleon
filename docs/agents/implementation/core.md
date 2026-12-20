@@ -1,8 +1,7 @@
 # Implementation instructions: `jouleon-core`
 
 Role: `core-solver`. Owned paths: the repository [jouleon/jouleon-core](https://github.com/jouleon/jouleon-core)
-(moved out of `crates/jouleon-core/` in R3, #322; paths below are relative to that repo's root
-where they say `crates/jouleon-core/`).
+(moved out of `crates/jouleon-core/` in R3, #322). Paths below are relative to its root.
 Background: [strategy §5](../../strategy.md#5-computation-core-electrical-and-thermal-simulation).
 
 ## Purpose
@@ -45,10 +44,11 @@ Keep modules small. A new topology is a new file under `topology/` once there ar
 2. Pure function(s) `fn loss(&self, operating_point, t_j) -> f64` without side effects.
 3. Unit tests at the reference point of the datasheet values (loss must equal the datasheet energy
    × frequency there) and at least one scaling test.
-4. A verification test in `crates/jouleon-core/tests/` against an independent closed form or
+4. A verification test in `tests/` against an independent closed form or
    literature example (see [physics-validation.md](../verification/physics-validation.md)).
 5. If it is user-visible: request a tool in `jouleon-ai` (interfaces role) and a field in
-   `jouleon-io` (library-io role) via the PR's "Requests to other areas" section.
+   `jouleon-io` (library-io role) via the PR's "Requests to other areas" section, or plan the
+   whole feature as a cross-repo task ([../README.md](../README.md#cross-repo-tasks)).
 
 ## How to add a topology (pattern)
 
@@ -56,7 +56,8 @@ Keep modules small. A new topology is a new file under `topology/` once there ar
 2. Derive RMS and average switch currents analytically; write the derivation in the doc comment.
 3. Tests: energy balance (sum of device I²R matches the RMS split), limits (D→0, D→1, ripple→0),
    symmetric cases (half bridge at m = 0 gives equal device losses).
-4. Reference case in `tests/reference/topology/` (physics-verifier can do it; request it in the PR).
+4. Reference case in `tests/reference/topology/` of the umbrella (physics-verifier can do it;
+   request it in the PR). It runs through a tool, so it needs the tool and the new core tag there.
 
 ## MNA / transient solver (phase 4) guidance
 
@@ -73,4 +74,5 @@ Keep modules small. A new topology is a new file under `topology/` once there ar
 - `scripts/check.sh` passes, plus `scripts/check.sh --mobile` when dependencies changed.
 - Every new public item has a doc comment with units.
 - Unit tests + at least one independent verification test per new model.
-- No change outside `crates/jouleon-core/**` except fixing call sites your change broke.
+- No change outside jouleon-core. A change that breaks call sites in the repositories above is
+  a major version and a cross-repo task that fixes them ([../README.md](../README.md#cross-repo-tasks)).

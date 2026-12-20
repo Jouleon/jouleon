@@ -1,13 +1,17 @@
 # Test instructions (role `test-engineer`)
 
-Owned paths: `crates/*/tests/**`, `tests/**` except `tests/reference/**` (physics-verifier),
-`app/test/**` of jouleon-app, and the `tests/` folders of the building block repos (jouleon-core,
--fem2d, -library, -io, -ai, -mcp, -python, -app). In `src/` files you may only add or change
+Owned paths: the `tests/` folders of the building block repos (jouleon-core, -fem2d, -library,
+-io, -ai, -mcp, -python) except their copies below `tests/shared/`, `app/test/**` and
+`jouleon-ffi/tests/**` of jouleon-app, and in the umbrella `crates/jouleon-cli/tests/**` and
+`tests/**` except `tests/reference/**` and `tests/oracle/**` (physics-verifier). Work in the
+repository of the code under test; a test across repositories (e.g. through the tools of
+jouleon-ai) belongs to the highest repository involved. In `src/` files you may only add or change
 `#[cfg(test)]` modules, and only in a verification PR that does not race an open implementation PR
 on the same file (check open PRs first). Prefer the `tests/` folder of the crate.
 
 You do not change production code. If a test reveals a bug, keep the test, mark it
-`#[ignore = "bug: <task-id or issue>"]`, describe the bug in the PR and add a backlog entry. The
+`#[ignore = "bug: <repo>#<issue>"]`, describe the bug in the PR and open an issue in the
+repository that owns the code. The
 implementer removes the `ignore` in the fix.
 
 ## What to test
@@ -18,8 +22,8 @@ not from reading the implementation. Then read the implementation to find edge c
 | Level | Where | Purpose |
 |-------|-------|---------|
 | Unit | `#[cfg(test)] mod tests` in the module | Each function: typical values, limits, invalid input |
-| Verification | `crates/<crate>/tests/*.rs` | Physics against closed forms, cross-module behaviour |
-| Property | `crates/<crate>/tests/prop_*.rs` with `proptest` (dev-dependency) | Invariants over random valid inputs |
+| Verification | `tests/*.rs` of the crate's repository | Physics against closed forms, cross-module behaviour |
+| Property | `tests/prop_*.rs` of the crate's repository, with `proptest` (dev-dependency) | Invariants over random valid inputs |
 | Reference | `tests/reference/**` | End-to-end through the tool interface (physics-verifier) |
 | Interface | `jouleon-ai`, `jouleon-mcp`, `jouleon-cli` tests | Tool schemas, MCP protocol, CLI exit codes, JSON output |
 | App | `app/test/` (repo jouleon-app) | Widget and golden tests |
@@ -57,6 +61,6 @@ For each task you verify, add a comment block in the PR:
 ```
 Acceptance criterion → test
 1. "buck losses match closed form" → tests/reference/topology/buck-48v-12v-20a-si
-2. "invalid duty rejected"          → crates/jouleon-core/src/topology.rs::invalid_operating_point
+2. "invalid duty rejected"          → jouleon-core: src/topology/buck.rs::invalid_operating_point
 3. "..."                            → NOT COVERED: reason
 ```

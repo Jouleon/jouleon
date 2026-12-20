@@ -34,6 +34,16 @@ cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --
 
 Each building block repo has its own `scripts/check.sh`; `jouleon-python`'s needs Python 3.15.
 
+```bash
+scripts/workspace.sh        # cross-repo work: clones the other repos next to this one, [patch] to the local checkouts
+scripts/workspace.sh --off  # back to the pinned tags (before committing Cargo.toml or Cargo.lock)
+scripts/pins.sh table       # compatibility table of the pins (release notes); check-lock is part of check.sh
+```
+
+Where a task happens: [docs/agents/README.md](docs/agents/README.md#repositories) (repositories,
+where issues live, [single-repo](docs/agents/README.md#single-repo-tasks) and
+[cross-repo](docs/agents/README.md#cross-repo-tasks) tasks).
+
 ## Non-negotiable rules
 
 1. **Physics lives only in `jouleon-core` and `jouleon-fem2d`.** `jouleon-ffi`, `jouleon-py`,
@@ -70,7 +80,10 @@ Each building block repo has its own `scripts/check.sh`; `jouleon-python`'s need
 Changes here affect every agent. Only a task that names the file in its `paths`, or the
 integrator role, may edit them:
 
-- `Cargo.toml` (workspace), `Cargo.lock` (regenerate, never hand-merge), `.github/workflows/*`
+- `Cargo.toml` (workspace) with the pins of all repositories, `Cargo.lock` (regenerate, never
+  hand-merge), `.github/workflows/*` and `release-plz.toml` of every repository, the repos
+  jouleon-ci (shared workflows, settings scripts) and .github (organisation templates). A pin
+  changes through the bump PR of `bump.yml` or a cross-repo task, not by hand in a feature PR.
 - `docs/strategy.md`, `AGENTS.md`, `docs/agents/**`
 - `LICENSE`, `LICENSING.md`, `CLA.md`, `TRADEMARKS.md`, `CONTRIBUTING.md` (only Lukas decides on
   licence terms)
@@ -98,16 +111,21 @@ integrator role, may edit them:
 
 ## Git and handoff
 
-- One task, one branch, one PR. Branch name: `agent/<task-id>-<slug>`, e.g.
-  `agent/P1-CORE-02-half-bridge`. Work in a separate git worktree when several agents run on one
-  machine (`git worktree add ../jouleon-<task-id> -b agent/<task-id>-<slug> origin/main`).
+- One task, one branch, one PR, in the repository of the work. Branch name:
+  `agent/<task-id>-<slug>`, e.g. `agent/P1-CORE-02-half-bridge`. A cross-repo task uses the same
+  branch name in every repository involved, one PR each with the label `cross-repo`, merged
+  bottom-up; every repository above a new tag pins it before the umbrella does
+  ([docs/agents/README.md](docs/agents/README.md#cross-repo-tasks)). Work in a separate git
+  worktree when several agents run on one repository
+  (`git worktree add ../<repo>-<task-id> -b agent/<task-id>-<slug> origin/main`).
 - Small commits with an imperative subject line. Rebase on `origin/main` before opening the PR.
 - Every commit names the model that implemented it and its effort level in a trailer line at the
   end of the message: `Implemented-by: Claude <model> (effort: <level>)`, e.g.
   `Implemented-by: Claude Sonnet 5.5 (effort: high)` (levels: low, medium, high, xhigh, max).
   A human-written commit uses `Implemented-by: <name> (human)`. Details:
   [docs/agents/README.md](docs/agents/README.md#commit-trailer).
-- Before handoff: `scripts/check.sh` passes, then fill the PR template
-  (`.github/pull_request_template.md`), including the verification section.
+- Before handoff: `scripts/check.sh` of the repository passes (`scripts/check-all.sh` here for a
+  cross-repo task), then fill the PR template (this repo's `.github/pull_request_template.md`,
+  the organisation's from jouleon/.github elsewhere), including the verification section.
 - A PR that changes physics needs a review from a verification role before merge
   (see [docs/agents/README.md](docs/agents/README.md)).
