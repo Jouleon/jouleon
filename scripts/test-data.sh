@@ -14,6 +14,10 @@
 #   scripts/test-data.sh --sync    overwrite every copy with its source
 #   scripts/test-data.sh --add <crate> <source>...   copy <source> (path from the repo root,
 #                                  below one of the three source folders) into <crate>
+#   scripts/test-data.sh --repo <dir>...  check (or with --sync first: overwrite) the copies in
+#                                  <dir>/tests/shared/ of building block repos cloned next to
+#                                  this one (jouleon-library since R3, #322); used by
+#                                  scripts/check-all.sh
 #
 # `scripts/check.sh` runs the check. After the split the sources live in other repositories
 # and the umbrella's `scripts/check-all.sh` runs this check across the cloned repositories.
@@ -21,7 +25,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 source_of() { # copy path -> source path
-  local rel=${1#crates/*/tests/shared/}
+  local rel=${1#*tests/shared/}
   case $rel in
     examples/*) echo "examples/${rel#examples/}" ;;
     reference/*) echo "tests/reference/${rel#reference/}" ;;
@@ -49,9 +53,18 @@ case ${1:-} in
       echo "$src -> $dst"
     done
     exit 0 ;;
-  --sync | "") ;;
-  *) echo "usage: $0 [--sync | --add <crate> <source>...]" >&2; exit 2 ;;
+  --sync | "" | --repo) ;;
+  *) echo "usage: $0 [--sync] [--repo <dir>...] | --add <crate> <source>..." >&2; exit 2 ;;
 esac
+
+mode=${1:-}
+roots=(crates/*/tests/shared)
+if [[ $mode == --sync && ${2:-} == --repo ]]; then shift; fi
+if [[ ${1:-} == --repo ]]; then
+  shift
+  roots=()
+  for dir in "$@"; do roots+=("$dir/tests/shared"); done
+fi
 
 status=0
 n=0
@@ -62,7 +75,7 @@ while IFS= read -r -d '' copy; do
     echo "test data: $copy has no source $src" >&2
     status=1
   elif ! cmp -s "$src" "$copy"; then
-    if [[ ${1:-} == --sync ]]; then
+    if [[ $mode == --sync ]]; then
       cp "$src" "$copy"
       echo "updated $copy"
     else
@@ -70,6 +83,6 @@ while IFS= read -r -d '' copy; do
       status=1
     fi
   fi
-done < <(find crates/*/tests/shared -type f -print0 2>/dev/null)
+done < <(find "${roots[@]}" -type f -print0 2>/dev/null)
 [[ $status == 0 ]] && echo "test data: $n copies match their sources"
 exit $status

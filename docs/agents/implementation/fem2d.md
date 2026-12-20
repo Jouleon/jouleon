@@ -1,6 +1,7 @@
 # Implementation instructions: `jouleon-fem2d`
 
-Role: `fem2d`. Owned paths: `crates/jouleon-fem2d/**` (created by P5-FEM-00; tools that call it
+Role: `fem2d`. Owned paths: the repository [jouleon/jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d)
+(formerly `crates/jouleon-fem2d/**`, moved out in R3, #322) (created by P5-FEM-00; tools that call it
 live in `crates/jouleon-ai/src/tools.rs`, role `interfaces` or an additive change named in the task).
 Background: [strategy §6](../../strategy.md#6-electrodynamic-field-simulation-in-2d).
 

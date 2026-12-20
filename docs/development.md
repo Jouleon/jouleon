@@ -27,6 +27,30 @@ cargo run -p jouleon-cli -- components
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
 
+### Building blocks in their own repositories (multi-repo split R3, #322)
+
+`jouleon-core`, `jouleon-fem2d` and `jouleon-library` live in their own public repositories
+([jouleon-core](https://github.com/jouleon/jouleon-core),
+[jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d),
+[jouleon-library](https://github.com/jouleon/jouleon-library)), each with its history, CI
+through [jouleon-ci](https://github.com/jouleon/jouleon-ci), `scripts/check.sh` and release-plz
+(tags `vX.Y.Z`, SemVer, `CHANGELOG.md`). This workspace pins them in `[workspace.dependencies]`
+as `git` + `tag` + `version`.
+
+- **A change only in a building block:** branch and PR in that repo; after the merge,
+  release-plz opens a release PR, and its merge sets the tag. The workflow `bump.yml` here then
+  opens the PR `bump/building-blocks` (on the `crate-released` dispatch, weekly, or by hand).
+- **A change across repos:** `scripts/workspace.sh` clones the building block repos next to this
+  one and adds a `[patch]` block to `.cargo/config.toml` here and in each clone, so everything
+  builds from the local checkouts; `scripts/check-all.sh` runs every repo's `scripts/check.sh`,
+  the test data check of the clones and this repo's gate. `scripts/workspace.sh --off` removes the
+  blocks; never commit them or a `Cargo.lock` written while they are active. Same branch name in
+  every repo, label `cross-repo`; the PRs merge bottom-up, and each upper PR switches to the new
+  tag before its merge (strategy, section 7).
+- **Shared test data:** `jouleon-library/tests/shared/reference/` copies files of
+  `tests/reference/` here; `scripts/test-data.sh --repo ../jouleon-library` (part of
+  `check-all.sh`) checks them.
+
 ### Each crate on its own (multi-repo preparation)
 
 Every crate builds, packages and tests from its own folder, so it can move into its own

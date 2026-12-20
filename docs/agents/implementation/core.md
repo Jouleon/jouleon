@@ -1,6 +1,8 @@
 # Implementation instructions: `jouleon-core`
 
-Role: `core-solver`. Owned paths: `crates/jouleon-core/**`.
+Role: `core-solver`. Owned paths: the repository [jouleon/jouleon-core](https://github.com/jouleon/jouleon-core)
+(moved out of `crates/jouleon-core/` in R3, #322; paths below are relative to that repo's root
+where they say `crates/jouleon-core/`).
 Background: [strategy §5](../../strategy.md#5-computation-core-electrical-and-thermal-simulation).
 
 ## Purpose

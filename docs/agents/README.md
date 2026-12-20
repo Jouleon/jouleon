@@ -14,9 +14,9 @@ and an instruction document. Other agent tools can use the same documents as the
 | Role | Kind | Owns (may edit) | Instructions |
 |------|------|-----------------|--------------|
 | `task-planner` | planning | `docs/agents/tasks/**` | [tasks/README.md](tasks/README.md) |
-| `core-solver` | implementation | `crates/jouleon-core/**` | [implementation/core.md](implementation/core.md) |
-| `fem2d` | implementation | `crates/jouleon-fem2d/**` | [implementation/fem2d.md](implementation/fem2d.md) |
-| `library-io` | implementation | `crates/jouleon-library/**`, `crates/jouleon-io/**` | [implementation/library-io.md](implementation/library-io.md) |
+| `core-solver` | implementation | repo [jouleon-core](https://github.com/jouleon/jouleon-core) (since R3, #322) | [implementation/core.md](implementation/core.md) |
+| `fem2d` | implementation | repo [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | [implementation/fem2d.md](implementation/fem2d.md) |
+| `library-io` | implementation | repo [jouleon-library](https://github.com/jouleon/jouleon-library), `crates/jouleon-io/**` | [implementation/library-io.md](implementation/library-io.md) |
 | `interfaces` | implementation | `crates/jouleon-ai/**`, `crates/jouleon-mcp/**`, `crates/jouleon-cli/**`, `crates/jouleon-py/**` | [implementation/interfaces.md](implementation/interfaces.md) |
 | `flutter-app` | implementation | `app/**`, `crates/jouleon-ffi/**` | [implementation/app.md](implementation/app.md) |
 | `test-engineer` | verification | `crates/*/tests/**`, `#[cfg(test)]` modules, `tests/**` | [verification/testing.md](verification/testing.md) |
