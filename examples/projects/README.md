@@ -5,9 +5,11 @@ the stored template schematic `study.schematic`; the studies and values are thos
 versions 5, 7 and 8, see [`docs/project-format.md`](../../docs/project-format.md)). The stored
 schematic is laid out by `jouleon_io::schematic::templates`; the test
 `example_projects_carry_a_current_schematic` (`crates/jouleon-cli/tests/example_projects.rs`)
-checks it and `app/assets/examples/`, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-cli
---test example_projects` rewrites both (then copy the files into the `input.project` of
-`tests/reference/examples/*/case.json`). They use only generic `example-*`
+checks it, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-cli --test example_projects`
+rewrites them (then copy the files into the `input.project` of
+`tests/reference/examples/*/case.json`). The app bundles copies in `app/assets/examples/` of the
+repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.sh --sync --repo
+../jouleon-app` updates them, and CI checks that they are equal. They use only generic `example-*`
 parts and the generic `example-ferrite` core material (illustrative values, no real
 datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).

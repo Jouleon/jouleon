@@ -226,7 +226,7 @@ switch on the page takes up to 6 parameters (without it the kernel optimizer kee
 The switch is a setting of the page, not of the project file (format unchanged).
 
 - **Run.** `project_surrogate_optimize_controlled(file, optimizer, options, control)` in
-  `crates/jouleon-ffi/src/optimizer.rs` runs `jouleon_io::surrogate_optimize` with the
+  `jouleon-ffi/src/optimizer.rs` (repo jouleon-app) runs `jouleon_io::surrogate_optimize` with the
   project's optimizer settings and `SurrogateOptionsDto { model, max_rounds }` (the other
   options at their defaults). Its `SurrogateControl` cancels and reports
   `SurrogateProgressDto`: phase, round, kernel runs against their upper bound

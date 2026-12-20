@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Work across several Jouleon repositories at once (multi-repo split R3 #322, R4 #323).
+# Work across several Jouleon repositories at once (multi-repo split R3 #322, R4 #323, R5 #324).
 #
 # The building blocks that left this repository live in their own public repos of the
 # organisation jouleon, and this workspace pins them to Git tags (Cargo.toml,
@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Building blocks in dependency order (lower layers first). Add a repo here when it moves out.
-REPOS=(jouleon-core jouleon-fem2d jouleon-library jouleon-io jouleon-ai jouleon-mcp jouleon-python)
+REPOS=(jouleon-core jouleon-fem2d jouleon-library jouleon-io jouleon-ai jouleon-mcp jouleon-python jouleon-app)
 ORG_URL=https://github.com/jouleon
 
 crates_of() { # repo -> "crate=folder" pairs other repos depend on (folder relative to the repo)
@@ -28,6 +28,7 @@ crates_of() { # repo -> "crate=folder" pairs other repos depend on (folder relat
     jouleon-io) echo "jouleon-io=. jouleon-surrogate=jouleon-surrogate" ;;
     jouleon-ai) echo "jouleon-ai=. jouleon-llm=jouleon-llm" ;;
     jouleon-python) ;; # the Python module; no Rust crate depends on it
+    jouleon-app) ;;    # the Flutter app and jouleon-ffi; no Rust crate depends on them
     *) echo "$1=." ;;
   esac
 }

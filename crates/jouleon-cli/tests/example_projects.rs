@@ -1,5 +1,6 @@
-//! The example projects of the umbrella repository (`examples/projects`) and their copies in
-//! the app (`app/assets/examples`) carry the current schematic layout of their study.
+//! The example projects of the umbrella repository (`examples/projects`) carry the current
+//! schematic layout of their study. Their copies in the app (`app/assets/examples` of the repo
+//! jouleon-app, since the multi-repo split R5 #324) are checked by `scripts/test-data.sh`.
 //!
 //! Moved here from `jouleon-io/tests/template_schematic.rs` (multi-repo split, #319): the files
 //! belong to the umbrella repository, so the check runs in its crate `jouleon-cli`.
@@ -39,8 +40,8 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 }
 
 /// The example projects are format-11 files whose stored schematic is the current layout of
-/// their study, and `app/assets/examples` holds the same files. Run with
-/// `JOULEON_UPDATE_EXAMPLES=1` to rewrite both after a change of a layout.
+/// their study. Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
+/// then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -56,10 +57,8 @@ fn example_projects_carry_a_current_schematic() {
         let mut doc = jouleon_io::ProjectDocument::from_json(&text).unwrap();
         doc.refresh_template_schematic().unwrap();
         let fresh = doc.to_json().unwrap();
-        let asset = root.join("app/assets/examples").join(&name);
         if update {
             std::fs::write(&path, &fresh).unwrap();
-            std::fs::write(&asset, &fresh).unwrap();
         }
         // Numbers are compared to 1e-12 relative: the layout values come from libm functions
         // (sin, cos, exp), whose last bit differs between platforms and toolchains (seen on
@@ -69,11 +68,6 @@ fn example_projects_carry_a_current_schematic() {
             &std::fs::read_to_string(&path).unwrap(),
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
-        );
-        assert_eq!(
-            std::fs::read_to_string(&asset).unwrap(),
-            std::fs::read_to_string(&path).unwrap(),
-            "{name:?}: app asset"
         );
         assert!(fresh.contains("\"format_version\": 13"), "{name:?}");
         assert!(doc.project.study.template_schematic().is_some(), "{name:?}");

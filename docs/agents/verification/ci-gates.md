@@ -5,25 +5,37 @@ What must be green before a PR merges, and what the integrator does with contrac
 ## Gates on every PR (`.github/workflows/ci.yml`)
 
 To save Actions budget (Windows minutes cost a multiple of Linux minutes), a pull request runs
-only the Linux jobs: Rust tests on `ubuntu-latest`, the Android check, and the Linux-only gates
-below. Pushes to `main`, manual runs (`workflow_dispatch`) and PRs with the label `ci:full` also
+only the Linux jobs: Rust tests on `ubuntu-latest` and the Linux-only gates below. Pushes to `main`, manual runs (`workflow_dispatch`) and PRs with the label `ci:full` also
 run the Windows tests. macOS and iOS jobs are switched off until the desktop application is
 finished (Lukas, 2026-11-30; they return with the Apple milestone v4.0.0). A newer push to a PR cancels
 its running jobs. Add `ci:full` to a PR that touches platform-specific code (paths, processes,
-sockets, `app/` platform folders); a regression found on `main` is fixed in a follow-up PR.
+sockets); a regression found on `main` is fixed in a follow-up PR.
+
+Since the multi-repo split (R3–R5) each building block repo and the app repo jouleon-app run
+their own gates through the shared workflows of `jouleon/jouleon-ci`. The app's gates (Flutter
+analyze/test/build linux with the bridge codegen check, Android type check and APK build, WASM
+check with the web demo build and browser test, Windows in full CI) are in jouleon-app's
+`.github/workflows/ci.yml`; they are listed below the table for reference.
 
 | Gate | Command | Blocks merge |
 |------|---------|--------------|
 | Format | `cargo fmt --all --check` | yes |
 | Lint | `cargo clippy --all-targets -- -D warnings` | yes |
-| Shared test data (Linux) | `scripts/test-data.sh` with the pinned jouleon-io tag cloned (`JOULEON_IO_DIR`) | yes |
+| Shared test data (Linux) | `scripts/test-data.sh` with the pinned jouleon-io tag cloned (`JOULEON_IO_DIR`), and `--repo` on the pinned jouleon-app tag (its example projects, issue form and jouleon-ffi test data) | yes |
 | Tests (Linux; Windows in full CI) | `cargo test` (unit, verification and reference cases; slow reference cases are format-checked and skipped) | yes |
 | Reference cases, release (Linux; Windows in full CI) | `cargo run --release -p jouleon-cli -- check tests/reference` (every active case, slow ones included) | yes |
-| Mobile type check | `cargo check --target aarch64-linux-android` for core, library, ffi (builds llama.cpp with the NDK, API 28) | yes |
-| WASM type check | `cargo check --target wasm32-unknown-unknown -p jouleon-core -p jouleon-library` | yes |
-| MSRV | `cargo +1.95 check --locked --all-targets` (whole workspace with the pinned building blocks, incl. llama.cpp through jouleon-ffi; `rust-version = "1.95"`, set by burn 0.22 in jouleon-surrogate) | yes |
+| MSRV | `cargo +1.95 check --locked --all-targets` (whole workspace with the pinned building blocks; `rust-version = "1.95"`, set by burn 0.22 in jouleon-surrogate) | yes |
 | Licences, advisories, bans, sources | `cargo deny check` (config in `deny.toml`) | yes |
-| Flutter app (Linux) | `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
+
+Gates of jouleon-app (its own CI):
+
+| Gate | Command | Blocks merge there |
+|------|---------|--------------|
+| Rust (jouleon-ci `rust.yml`) | fmt, `scripts/check-l10n.sh`, clippy `-D warnings`, `cargo test` of jouleon-ffi | yes |
+| Mobile type check | `cargo check --target aarch64-linux-android -p jouleon-ffi` (builds llama.cpp with the NDK, API 28) | yes |
+| WASM and web demo | `cargo check --target wasm32-unknown-unknown -p jouleon-ffi`, `scripts/web/build.sh`, browser test (Chromium, Firefox) | yes |
+| Flutter app (Linux) | versions agree (`scripts/package/version.sh`), `flutter analyze`, `flutter test`, `flutter build linux` in `app/` (Flutter 3.50.1), then `flutter_rust_bridge_codegen generate` 2.13.0 must leave no diff | yes |
+| MSRV, cargo-deny | as above | yes |
 
 **llama.cpp in CI (P6-INT-01).** `jouleon-ffi` enables `jouleon-llm` with `local,cloud` on
 desktop targets and Android (`cloud` only on iOS; Android links libc++ statically through
@@ -41,8 +53,9 @@ the job `android-app` runs `flutter build apk --release --target-platform androi
 `scripts/package/check-android.sh` (every ABI has `libjouleon_ffi.so`, which needs only libraries
 Android ships). Pull requests keep only the cheaper mobile type check.
 
-`scripts/check.sh` runs the first five locally with the same flags; `--mobile`, `--wasm` and
-`--deny` add the matching optional gates. When a venv with maturin and pytest is active, the full
+`scripts/check.sh` runs the first five locally with the same flags; `--deny` adds the matching
+optional gate (in jouleon-app, `scripts/check.sh --mobile --wasm --deny` adds the mobile, web and
+deny gates). When a venv with maturin and pytest is active, the full
 gate also runs the Python gate (`maturin develop --release` into that venv, then pytest) and
 otherwise prints that it skipped it. Slow reference cases (`"slow": true`) run only in the
 release `jouleon check` step, see
@@ -63,7 +76,10 @@ them through per-crate `exceptions`, never for dependencies.
 
 ## Release workflow (`.github/workflows/release.yml`)
 
-Runs on `v*` tags and by hand, never on PRs. Besides the desktop packages it builds one abi3
+Runs on `v*` tags and by hand, never on PRs. The desktop, Android and web packages are built from
+jouleon-app at the tag pinned in `Cargo.toml` (`[workspace.metadata.pins]`; job `app`, a manual
+run may name another ref in the input `app_ref`), so the `scripts/package/` and `scripts/web/`
+paths below are paths of jouleon-app. Besides these packages it builds one abi3
 wheel (`cp315-abi3`) per platform with `PyO3/maturin-action`: Linux x86_64 (manylinux), Windows
 x86_64 (macOS universal2 is paused with the other Apple builds). The wheel is built from the jouleon-python tag pinned in
 `Cargo.toml` (`[workspace.metadata.pins]`) with its package version set to the release version,

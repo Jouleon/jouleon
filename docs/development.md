@@ -5,9 +5,7 @@
 ```
 Cargo.toml            Rust workspace (building blocks pinned to Git tags)
 crates/
-  jouleon-ffi/        thin API for the Flutter app (flutter_rust_bridge)
   jouleon-cli/        command line `jouleon` (also runs the MCP server and the reference cases)
-app/                  Flutter app, see app/README.md
 tests/reference/      reference cases for validation
 docs/strategy.md      implementation strategy
 ```
@@ -23,6 +21,7 @@ Building blocks in their own repositories of the organisation jouleon:
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | tools for AI assistant and MCP, LLM backends |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server (library; the binary is `jouleon mcp`) |
 | [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python package (PyO3 + maturin) and Python examples |
+| [jouleon-app](https://github.com/jouleon/jouleon-app) | `jouleon-ffi` | Flutter app (desktop, Android, web demo), its Rust bridge, user guide, store texts, packaging scripts |
 
 ## Rust core
 
@@ -54,15 +53,17 @@ the release workflow builds the Python wheels from that tag.
   tag before its merge (strategy, section 7).
 - **Shared test data:** the building block repos copy files of `tests/reference/` and
   `examples/` here into their `tests/shared/`; `scripts/test-data.sh --repo <clones>` (part of
-  `check-all.sh`) checks them. Copies of jouleon-io test files (`tests/shared/jouleon-io/`) are
+  `check-all.sh`) checks them. jouleon-app also bundles the example projects
+  (`app/assets/examples/`) and tests a copy of the issue form (`app/test/shared/bug_report.yml`);
+  CI checks them in the pinned jouleon-app tag. Copies of jouleon-io test files (`tests/shared/jouleon-io/`) are
   checked against a jouleon-io checkout (`../jouleon-io` or `JOULEON_IO_DIR`; CI clones the
   pinned tag).
 
 ### Each crate on its own (multi-repo preparation)
 
 Every crate builds, packages and tests from its own folder, so it can move into its own
-repository ([multi-repo strategy](roadmap/multi-repo-strategy.md), R0 #319). In this workspace
-this now applies to `jouleon-ffi` (moves with the app in R5):
+repository ([multi-repo strategy](roadmap/multi-repo-strategy.md), R0 #319). Since R5 (#324)
+every crate except `jouleon-cli` lives in its own repository; the rules still hold there:
 
 - **No file outside the crate folder.** Test data that several crates use is a byte-identical
   copy below `crates/<crate>/tests/shared/`, mirroring the source: `examples/<path>` →
@@ -78,8 +79,8 @@ this now applies to `jouleon-ffi` (moves with the app in R5):
   `path` dependency of its own, and no dev-dependency points to a higher layer.
 - **API checks:** release-plz runs cargo-semver-checks in each building block repo before its
   release PR (the former `scripts/semver-check.sh` here had no library crate left after R4).
-- **App:** the path of `jouleon-ffi` for Cargokit is in `app/rust_builder/ffi_crate_path`
-  (Linux, Windows, Android; the Apple podspecs follow at the Apple milestone).
+- **App:** the path of `jouleon-ffi` for Cargokit is in `app/rust_builder/ffi_crate_path` of
+  jouleon-app (Linux, Windows, Android; the Apple podspecs follow at the Apple milestone).
 
 ## MCP server
 
@@ -121,13 +122,17 @@ Examples with Claude Code (MCP): [examples/README.md](../examples/README.md); Py
 
 ## Flutter app
 
-See [app/README.md](../app/README.md). The platform folders and the generated bridge code are
-created once with `flutter create` and `flutter_rust_bridge_codegen`.
+The app and its bridge `jouleon-ffi` live in [jouleon-app](https://github.com/jouleon/jouleon-app)
+since the multi-repo split R5 (#324); see its
+[app/README.md](https://github.com/jouleon/jouleon-app/blob/main/app/README.md). The paths in
+this section are paths of that repository. Its version is the product version (`version:` in
+`app/pubspec.yaml`); a new version on its `main` is tagged `vX.Y.Z`, and this repo pins the tag
+under `[workspace.metadata.pins]` in `Cargo.toml` (`bump.yml` proposes the bump).
 
 ### Web demo
 
 Since v2.5.0 the project page also runs in the browser (Rust core as WebAssembly, entry point
-`app/lib/main_web.dart`). Tools, build and browser test:
+`app/lib/main_web.dart`). Tools, build and browser test (in jouleon-app):
 
 ```bash
 scripts/web/setup.sh --browser   # nightly, wasm-pack, wasm-bindgen-cli, frb codegen, Playwright
@@ -135,21 +140,24 @@ scripts/web/build.sh             # -> app/build/web
 scripts/web/test.sh              # web = native (4 significant digits), UI, no third-party request
 ```
 
-Details in [web-demo.md](web-demo.md).
+Details in [web-demo.md](https://github.com/jouleon/jouleon-app/blob/main/docs/web-demo.md).
 
 ### Desktop packages
 
-The workflow `.github/workflows/release.yml` builds the desktop packages. It runs only on a
+The workflow `.github/workflows/release.yml` of this repo builds the desktop packages from the
+pinned jouleon-app tag (a manual run can name another branch or tag of jouleon-app in the input
+`app_ref`, for trial runs). It runs only on a
 tag `v*` (e.g. `v0.1.0`) or by hand (Actions → Release → *Run workflow*), not on push or pull
 request. Afterwards the packages are artifacts of the workflow run; for a tag it also attaches
 them to a GitHub release: tags with a pre-release suffix (`v0.1.0-alpha`) are published
 immediately as a pre-release, plain version tags (`v1.0.0`) as a **draft** that Lukas
 publishes by hand.
-The tag must match `version:` in `app/pubspec.yaml`, otherwise the run aborts. A pre-release
+The tag must match `version:` in `app/pubspec.yaml` of the pinned jouleon-app, otherwise the run aborts. A pre-release
 suffix in the tag (`v0.1.0-alpha`, `v0.3.0-beta.1`) does not count here; the packages always
 carry the pubspec version. Release notes are in `docs/releases/<tag>.md`.
 
-Locally (each on the target operating system, prerequisites as in `app/README.md`):
+Locally in a checkout of jouleon-app (each on the target operating system, prerequisites as in
+`app/README.md`):
 
 ```bash
 cd app && flutter pub get && flutter build linux --release && cd ..   # or windows

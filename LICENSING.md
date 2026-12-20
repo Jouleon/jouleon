@@ -54,6 +54,6 @@ name "Jouleon" or the Jouleon logos; see [TRADEMARKS.md](TRADEMARKS.md).
 Third-party code and data keep their own licences. All linked Rust and Dart dependencies are
 under permissive licences (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0; enforced for Rust by
 [deny.toml](deny.toml)). Notices of bundled native code and fonts ship with the app, see
-[app/assets/licenses/README.md](app/assets/licenses/README.md) and `app/assets/fonts/`.
+[app/assets/licenses/README.md](https://github.com/jouleon/jouleon-app/blob/main/app/assets/licenses/README.md) and `app/assets/fonts/` of the repo jouleon-app.
 Language models are not shipped with Jouleon; the recommended models are downloaded by the user
 and keep their own licences.

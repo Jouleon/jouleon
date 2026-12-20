@@ -16,7 +16,7 @@ questions. Each milestone has a GitHub issue with the same checklist.
 ## v2.5.0 – Web demo (optional)
 
 > **Implemented on 2026-12-07** (Lukas started the milestone). Status, structure, build and
-> test: [`docs/web-demo.md`](../web-demo.md). The section stays as the task description; the
+> test: [`docs/web-demo.md`](https://github.com/jouleon/jouleon-app/blob/main/docs/web-demo.md). The section stays as the task description; the
 > checks below are met. Hosting: GitHub Pages (branch `gh-pages` from the release run); Lukas
 > enables Pages once in the repository settings.
 

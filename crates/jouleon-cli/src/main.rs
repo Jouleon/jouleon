@@ -839,8 +839,9 @@ fn read_json(input: &Path) -> Option<serde_json::Value> {
 
 /// Calls the shared tool `tool` and measures the wall time of the call in s. With `timing`,
 /// the time is added to an object result as `compute_time_s` (s), like the app's
-/// `compute_time_s` (`jouleon-ffi`): it covers the tool call (input conversion, solve, result
-/// building) but not process start, file reading, JSON parsing of the file or printing.
+/// `compute_time_s` (`jouleon-ffi`, repo jouleon-app): it covers the tool call (input
+/// conversion, solve, result building) but not process start, file reading, JSON parsing of
+/// the file or printing.
 pub(crate) fn call_timed(
     tool: &str,
     args: &serde_json::Value,
