@@ -24,6 +24,8 @@ cloud = ["dep:jouleon-llm", "jouleon-llm/cloud"]
 [dependencies]
 jouleon-ai = { workspace = true }
 jouleon-core = { workspace = true }
+# `jouleon diff` / `jouleon merge` (Git support G2): workspace file diff and merge by meaning.
+jouleon-io = { workspace = true }
 jouleon-library = { workspace = true }
 jouleon-mcp = { workspace = true }
 # Assistant backends, only with the `local` / `cloud` features (workspace crate, task P6-LLM-01).
@@ -33,6 +35,4 @@ clap = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-# Checks the example projects of the umbrella repository (tests/example_projects.rs).
-jouleon-io = { workspace = true }
 serde_json = { workspace = true }
