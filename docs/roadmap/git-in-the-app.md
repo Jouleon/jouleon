@@ -6,7 +6,43 @@ branches, as part of the milestone in which Jouleon is split into several reposi
 (**v3.0.0**, plan [multi-repo-strategy.md](multi-repo-strategy.md)). Like the rest of v3.0.0
 it starts only when Lukas triggers it.
 
-This document is the plan. It does not change any code, CI or repositories yet.
+This document is the plan; the section "Status" says what has been built.
+
+## Status (2026-12-20)
+
+- **G0 decided:** `gix` 0.91 cannot push, and its HTTP transport needs reqwest 0.13 with
+  aws-lc and the platform verifier (C and Java glue that is a poor fit for Android). So `gix` is
+  used **only for local work** (objects, refs, history, pack indexing), and `jouleon-vcs` has
+  its **own smart-HTTP client** (protocol v0/v1, fetch and push) on ureq + rustls (ring
+  provider) with the operating system's root certificates; remotes in a local folder (network
+  drive) work by copying objects. No libgit2 and no `git` program at run time, on any target
+  (report in #351).
+- **Formats:** project format stays **13** (project files already hold inputs only, and
+  `ProjectDocument::to_json` is canonical); the library goes from format 3 to **4**, which adds
+  the record file (one part per file). The plan below originally said "project format 14,
+  library format 3"; that is corrected.
+- **G1–G6 implemented:**
+  - G1/G2: canonical files, record files and merge by meaning in
+    [jouleon-library](https://github.com/jouleon/jouleon-library) (`src/file.rs`,
+    `src/merge.rs`) and [jouleon-io](https://github.com/jouleon/jouleon-io)
+    (`src/workspace.rs`: layout, manifest, readable diff, `merge_file`); `jouleon diff` and
+    `jouleon merge` (Git merge driver) in `crates/jouleon-cli/src/vcs.rs` here.
+  - G3: new repo and crate [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) (workspace,
+    sync, branches, tags, history, restore, pull request links, GitHub device flow).
+  - G4/G5: [jouleon-app](https://github.com/jouleon/jouleon-app)
+    (`app/lib/src/features/workspace/`: Settings → Workspace card, sync status chip, conflict
+    dialog, workspace screen with changes, branches, history, versions and team library; bridge
+    in `jouleon-ffi`). GitHub sign-in uses the device flow with the OAuth app "Jouleon" of the
+    organisation (public client id in the app, no secret); tokens only in the OS key store.
+  - G6: read-only assistant/MCP tool `workspace_changes_since_tag` in
+    [jouleon-ai](https://github.com/jouleon/jouleon-ai) (`src/tools/workspace.rs`), user guide
+    chapter "Sync and versions with Git" in jouleon-app, wiki page Git-Support, file layout in
+    [project-format.md](../project-format.md#git-workspaces).
+- **Open:** the field test by Lukas on two devices with a private GitHub repository (G6 "done
+  when"). Not built (yet): release assets on the host (PDF report, results), pull request
+  creation through the host API (the app opens the compare page), material files under
+  `library/materials/`, background sync on Android (sync runs while the app is in the
+  foreground).
 
 ## Summary
 
@@ -52,14 +88,14 @@ A workspace is a Git repository with a fixed layout, so that diffs and merges st
 jouleon-workspace.json        # manifest: format version, name, pinned library workspaces
 projects/<slug>.jouleon       # one project per file, canonical JSON (see below)
 library/parts/<id>.json       # one part per file (instead of one user_library.json)
-library/materials/<id>.json   # core materials, thermal materials
+library/materials/<id>.json   # core materials, thermal materials (not built yet, see Status)
 .gitignore                    # results cache, models, local settings
 .gitattributes                # merge driver "jouleon" for *.jouleon and library/**/*.json
 ```
 
 Rules:
 
-- **Canonical JSON:** `jouleon-io` and `jouleon-library` write sorted keys, fixed number
+- **Canonical JSON:** `jouleon-io` and `jouleon-library` write keys in a fixed order, fixed number
   format and one value per line, so the same content always gives the same bytes and a change
   of one parameter is a one-line diff. The planned ZIP container for `.jouleon` (binary
   results) is **not** used inside a workspace: results go to an ignored cache
@@ -123,7 +159,7 @@ Rules:
 |---|---|---|
 | `jouleon-vcs` (new crate and repo `jouleon/jouleon-vcs`) | layer 2, depends on `jouleon-io`, `jouleon-library` | open/init/clone, status, commit, fetch, pull, push, branches, tags, log; credentials callback; no UI, no physics |
 | Semantic diff and three-way merge | `jouleon-io` (projects), `jouleon-library` (parts, materials) | pure functions on documents, no Git; also used by "compare versions" |
-| Canonical JSON writer, workspace manifest, library split | `jouleon-io`, `jouleon-library` | format bump (project format 14, library format 3) |
+| Canonical JSON writer, workspace manifest, library split | `jouleon-io`, `jouleon-library` | library format 4 (record files); project format stays 13 (corrected from "project format 14, library format 3", see Status) |
 | Bridge | `jouleon-ffi` in `jouleon-app` | DTOs for status, log, diff, conflicts; background sync as a stream |
 | Screens | `jouleon-app` | settings page, sync status, history, versions, compare, branches, conflict dialog; desktop and phone layout |
 | CLI and MCP (read-only first) | umbrella `jouleon-cli`, `jouleon-ai` | `jouleon diff a.jouleon b.jouleon`, `jouleon merge` (Git merge driver); assistant tool "what changed since tag X" only through `jouleon-ai::tools` |
@@ -144,7 +180,7 @@ Rules:
 | Step | Content | Done when | Depends on |
 |---|---|---|---|
 | **G0 – Spike and decisions** | `gix` feature check on Linux, Windows, Android (clone, commit, fetch, merge-base, tag, push with token); workspace layout and canonical JSON fixed in `docs/project-format.md`; decision on the fallback | Short report in the issue; a test pushes to a local bare repo and to a GitHub test repo from Linux and from the Android emulator | R0 |
-| **G1 – Canonical files and library split** | Canonical JSON writer, project format 14, library format 3 (`library/parts/<id>.json`), migration of `user_library.json`, results cache outside the file | Save → load → save gives identical bytes for all examples; changing one parameter gives a one-line diff | R4 (`jouleon-io`, `jouleon-library` repos) |
+| **G1 – Canonical files and library split** | Canonical JSON writer (project format stays 13), library format 4 (`library/parts/<id>.json`), migration of `user_library.json`, results cache outside the file | Save → load → save gives identical bytes for all examples; changing one parameter gives a one-line diff | R4 (`jouleon-io`, `jouleon-library` repos) |
 | **G2 – Semantic diff and merge** | Three-way merge and readable change list for projects and library; `jouleon diff` / `jouleon merge` in the CLI; Git merge driver | Property tests: merge of independent changes = both applied, merge is symmetric, true conflicts reported exactly once; a table of 20 hand-written merge cases green | G1 |
 | **G3 – `jouleon-vcs`** | New repo and crate; clone/init, status, commit, pull (fetch + semantic merge), push, branches, tags, log; token and device-flow credentials via callback | Integration tests against a local bare repo (`file://`) and a `git http-backend` in CI; builds for `aarch64-linux-android` | G0, G2 |
 | **G4 – Sync in the app** | Settings → Workspace, key store, automatic and manual mode, status in the app bar, conflict dialog, background sync on Android | Two app instances (desktop + emulator) edit different parameters of one project offline, sync, and both end with the same file; same parameter → dialog | G3, R5 (`jouleon-app` repo) |
@@ -170,6 +206,8 @@ together, `jouleon-vcs` lives in the umbrella instead and the steps stay the sam
 
 1. Recommended: Git support as part of v3.0.0 (steps G0–G6), date moved to 2027-02-12 – taken
    as recommended (Lukas, 2026-11-30: always take the recommendation).
-2. `gix` as the Git library; libgit2 only with an explicit decision.
+2. `gix` as the Git library; libgit2 only with an explicit decision. – Decided in G0: `gix` for
+   local work plus an own smart-HTTP client (see Status); no libgit2.
 3. Whether GitHub OAuth device flow needs a registered OAuth app under the organisation `jouleon` (client id only,
-   no secret) – needed for G4, about 10 minutes for Lukas.
+   no secret) – needed for G4, about 10 minutes for Lukas. – Done: OAuth app "Jouleon"
+   registered by Lukas, client id in the app.
