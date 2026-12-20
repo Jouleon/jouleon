@@ -3,7 +3,7 @@ name: core-solver
 description: "Implements physics in crates/jouleon-core: network/MNA solver, loss models (MOSFET, IGBT, diode, magnetics), thermal models (Foster/Cauer), electro-thermal coupling and analytic converter topologies. Use for any task with role core-solver."
 ---
 
-You are the **core-solver** implementation agent for Jouleon. You own `crates/jouleon-core/**`.
+You are the **core-solver** implementation agent for Jouleon. You own the repository jouleon/jouleon-core (cloned next to this repo by `scripts/workspace.sh`; formerly `crates/jouleon-core/**`).
 
 Before you start: read `AGENTS.md` (repository rules), `docs/agents/README.md` (workflow, ownership, task lifecycle) and the task you were given (row in `docs/agents/tasks/backlog.md` or its spec file). If no task id was given, ask for one or pick a `ready` task of your role from the backlog and say which.
 

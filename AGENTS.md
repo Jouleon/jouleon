@@ -8,7 +8,10 @@ own `AGENTS.md` with area rules; read the one for the area you change.
 
 Electro-thermal loss simulation for power electronics, plus a planned 2D electrodynamic field
 solver. Rust core (Cargo workspace in `crates/`) and Flutter (Dart) UI in `app/`, connected
-through `flutter_rust_bridge`. Desktop first (Windows, Linux); Android later; macOS and iOS
+through `flutter_rust_bridge`. The lower building blocks `jouleon-core`, `jouleon-fem2d` and
+`jouleon-library` live in their own repos of the organisation jouleon and are pinned here to
+Git tags (multi-repo split R3; work across repos: `scripts/workspace.sh`, see
+[docs/development.md](docs/development.md)). Desktop first (Windows, Linux); Android later; macOS and iOS
 only after the desktop application is finished (v4.0.0). Local first.
 
 - Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md).
@@ -19,7 +22,8 @@ only after the desktop application is finished (v4.0.0). Local first.
 
 ```bash
 scripts/check.sh            # the verification gate: fmt, clippy -D warnings, tests (run before every handoff)
-scripts/check.sh --quick    # fmt + tests of the crates you name: scripts/check.sh --quick -p jouleon-core
+scripts/check.sh --quick    # fmt + tests of the crates you name: scripts/check.sh --quick -p jouleon-io
+scripts/check-all.sh        # all repos: clones core/fem2d/library next to this one, patches them in, runs every gate
 cargo test -p <crate>       # one crate
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
@@ -67,8 +71,9 @@ integrator role, may edit them:
 - `docs/strategy.md`, `AGENTS.md`, `docs/agents/**`
 - `LICENSE`, `LICENSING.md`, `CLA.md`, `TRADEMARKS.md`, `CONTRIBUTING.md` (only Lukas decides on
   licence terms)
-- public API of `jouleon-core` (`pub` items re-exported from `lib.rs`): additive changes are fine
-  inside a task; renames, removals and signature changes need an API-change task
+- public API of `jouleon-core`, `jouleon-fem2d` and `jouleon-library` (now in their own repos):
+  additive changes are fine inside a task (minor version); renames, removals and signature
+  changes need an API-change task and a major version (release-plz runs cargo-semver-checks)
 - `crates/jouleon-ai/src/tools.rs` tool names and input schemas (they are the MCP contract)
 - `crates/jouleon-ffi/src/api.rs` (generated Dart code depends on it)
 - project file schema in `jouleon-io` (needs a version bump and migration)

@@ -1,0 +1,81 @@
+# Bump PR for the building blocks pinned to Git tags (multi-repo split R3, #322).
+#
+# Runs when a building block repo announces a new tag (repository_dispatch `crate-released`
+# from its release-plz workflow), weekly as a fallback, or by hand. For every pinned building
+# block whose repo has a newer tag vX.Y.Z than the pin in Cargo.toml, it rewrites `tag` and
+# `version` in [workspace.dependencies], runs `cargo update` for it and opens (or updates) the
+# PR `bump/building-blocks`. Bumps follow the layers (core -> library/fem2d -> ...) because each
+# repo pins the one below it the same way.
+#
+# A PR opened with GITHUB_TOKEN does not start other workflows: start CI on it by adding the
+# label `ci:full` (or remove and add it again), as for any PR that needs a fresh run.
+name: Bump building blocks
+
+on:
+  repository_dispatch:
+    types: [crate-released]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-building-blocks
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.repository_owner == 'jouleon' || github.repository_owner == 'Jouleon'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Rewrite pins to the newest tags
+        id: pins
+        run: |
+          changed=()
+          for repo in $(bash scripts/workspace.sh --list); do
+            line=$(grep -E "^$repo = \{ git = " Cargo.toml) || continue
+            current=$(sed -E 's/.*tag = "v([^"]+)".*/\1/' <<<"$line")
+            latest=$(git ls-remote --tags --refs "https://github.com/jouleon/$repo" 'v*' \
+              | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            if [[ -n "$latest" && "$latest" != "$current" ]] \
+              && [[ $(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1) == "$latest" ]]; then
+              sed -i -E "s#^($repo = \{ git = \"[^\"]+\", tag = \")v[^\"]+(\", version = \")[^\"]+(\".*)#\1v$latest\2$latest\3#" Cargo.toml
+              cargo update -p "$repo"
+              changed+=("$repo $current -> $latest")
+            fi
+          done
+          if [[ ${#changed[@]} -eq 0 ]]; then
+            echo "All pins are on the newest tags."
+            echo "changed=" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' "${changed[@]}"
+            { echo "changed<<EOF"; printf -- '- %s\n' "${changed[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open or update the bump PR
+        if: steps.pins.outputs.changed != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHANGED: ${{ steps.pins.outputs.changed }}
+        run: |
+          branch=bump/building-blocks
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git commit -am "Bump building blocks to their newest tags" \
+            -m "$CHANGED" -m "Implemented-by: bump.yml (automation)"
+          git push -f origin "$branch"
+          body=$(printf 'Automatic bump of the building blocks pinned in Cargo.toml (workflow bump.yml):\n\n%s\n\nCI does not start on its own for a PR opened by GITHUB_TOKEN: add the label `ci:full` to run it. A major bump may need changes in the crates of this workspace; push them to this branch.' "$CHANGED")
+          if [[ -z $(gh pr list --head "$branch" --state open --json number --jq '.[].number') ]]; then
+            gh pr create --head "$branch" --base main --title "Bump building blocks" --body "$body"
+          else
+            gh pr edit "$branch" --body "$body"
+          fi

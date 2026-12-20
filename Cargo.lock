@@ -2188,21 +2188,20 @@ dependencies = [
 
 [[package]]
 name = "jouleon-core"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-core?tag=v3.0.0#2e4ac37b9c90a4cf2b9056915b3c91f0fc829a32"
 dependencies = [
- "proptest",
  "serde",
 ]
 
 [[package]]
 name = "jouleon-fem2d"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-fem2d?tag=v3.0.0#8d556c1a3c39dae9f08d83bdcd0a55ab98c876e9"
 dependencies = [
  "jouleon-core",
  "num-complex",
- "proptest",
  "serde",
- "serde_json",
  "spade",
 ]
 
@@ -2237,7 +2236,8 @@ dependencies = [
 
 [[package]]
 name = "jouleon-library"
-version = "2.17.1"
+version = "3.0.0"
+source = "git+https://github.com/jouleon/jouleon-library?tag=v3.0.0#014478569a085e644ea5762f9cd8b3ca1bf49cad"
 dependencies = [
  "jouleon-core",
  "pdf-extract",
@@ -2928,22 +2928,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "proptest"
-version = "1.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bb0be07becd10686a0bb407298fb425360a5c44a663774406340c59a22de4ce"
-dependencies = [
- "bitflags",
- "lazy_static",
- "num-traits",
- "rand 0.9.5",
- "rand_chacha",
- "rand_xorshift",
- "regex-syntax",
- "unarray",
-]
-
-[[package]]
 name = "pulp"
 version = "0.22.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3119,15 +3103,6 @@ checksum = "4d431c2703ccf129de4d45253c03f49ebb22b97d6ad79ee3ecfc7e3f4862c1d8"
 dependencies = [
  "num-traits",
  "rand 0.10.4",
-]
-
-[[package]]
-name = "rand_xorshift"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "513962919efc330f829edb2535844d1b912b0fbe2ca165d613e4e8788bb05a5a"
-dependencies = [
- "rand_core 0.9.5",
 ]
 
 [[package]]
@@ -3917,12 +3892,6 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "unarray"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
 
 [[package]]
 name = "unicode-bidi"

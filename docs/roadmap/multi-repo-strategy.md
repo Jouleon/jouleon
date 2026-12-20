@@ -234,6 +234,15 @@ lives in `jouleon-ai`). The example prompts moved to `crates/jouleon-ai/tests/as
 the APIs with the last release tag. Cargokit reads the path of `jouleon-ffi` from
 `app/rust_builder/ffi_crate_path`.
 
+**R3 result (2026-12-19, #322):** `jouleon-core`, `jouleon-fem2d` and `jouleon-library` are
+public repos of the organisation with their history (`git filter-repo` with the noreply
+mailmap), version 3.0.0, CI through `jouleon-ci@v1`, release-plz in git-only mode (tags
+`vX.Y.Z`, the first one `v3.0.0` at the merge of the setup PR), Dependabot and
+`scripts/check.sh`. The umbrella pins them as `git` + `tag = "v3.0.0"` + `version`; the folders
+are gone here. `scripts/workspace.sh` (clones + `[patch]`), `scripts/check-all.sh` and the
+workflow `bump.yml` (bump PR after a `crate-released` dispatch, weekly fallback) are in place.
+The other crates keep the workspace version 2.17.1 until they move (R4, R5).
+
 **Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
 [git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
 milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6
