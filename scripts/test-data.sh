@@ -19,9 +19,17 @@
 #                                  below examples/ or tests/reference/, or below tests/ of the
 #                                  jouleon-io checkout) into <crate>
 #   scripts/test-data.sh --repo <dir>...  check (or with --sync first: overwrite) the copies in
-#                                  <dir>/tests/shared/ of building block repos cloned next to
-#                                  this one (since R3 #322 and R4 #323); used by
-#                                  scripts/check-all.sh
+#                                  <dir>/tests/shared/ and <dir>/*/tests/shared/ of building
+#                                  block repos cloned next to this one (since R3 #322 and R4
+#                                  #323); used by scripts/check-all.sh and CI
+#
+# The app repo jouleon-app (since R5, #324) also holds two copies outside tests/shared/, checked
+# when it is one of the --repo directories:
+#
+#   app/assets/examples/<name>.jouleon        is a copy of  examples/projects/<name>.jouleon
+#                                             (every example project, bundled in the app)
+#   app/test/shared/bug_report.yml            is a copy of  .github/ISSUE_TEMPLATE/bug_report.yml
+#                                             (the issue form the app's crash report fills in)
 #
 # `scripts/check.sh` runs the check. After the split the sources live in other repositories
 # and the umbrella's `scripts/check-all.sh` runs this check across the cloned repositories.
@@ -65,11 +73,18 @@ esac
 
 mode=${1:-}
 roots=(crates/*/tests/shared)
+app_dirs=()
 if [[ $mode == --sync && ${2:-} == --repo ]]; then shift; fi
 if [[ ${1:-} == --repo ]]; then
   shift
   roots=()
-  for dir in "$@"; do roots+=("$dir/tests/shared"); done
+  app_dirs=()
+  for dir in "$@"; do
+    dir=${dir%/}
+    roots+=("$dir/tests/shared")
+    for sub in "$dir"/*/tests/shared; do [[ -d $sub ]] && roots+=("$sub"); done
+    [[ -d $dir/app/assets/examples ]] && app_dirs+=("$dir")
+  done
 fi
 
 status=0
@@ -95,6 +110,31 @@ while IFS= read -r -d '' copy; do
     fi
   fi
 done < <(find "${roots[@]}" -type f -print0 2>/dev/null)
+
+check_pair() { # source, copy
+  n=$((n + 1))
+  if [[ ! -f $2 ]] || ! cmp -s "$1" "$2"; then
+    if [[ $mode == --sync ]]; then
+      cp "$1" "$2"
+      echo "updated $2"
+    else
+      echo "test data: $2 differs from $1 (scripts/test-data.sh --sync --repo ...)" >&2
+      status=1
+    fi
+  fi
+}
+for app in "${app_dirs[@]}"; do
+  for src in examples/projects/*.jouleon; do
+    check_pair "$src" "$app/app/assets/examples/$(basename "$src")"
+  done
+  for copy in "$app"/app/assets/examples/*.jouleon; do
+    if [[ ! -f examples/projects/$(basename "$copy") ]]; then
+      echo "test data: $copy has no source in examples/projects/" >&2
+      status=1
+    fi
+  done
+  check_pair .github/ISSUE_TEMPLATE/bug_report.yml "$app/app/test/shared/bug_report.yml"
+done
 [[ $status == 0 ]] && echo "test data: $n copies match their sources"
 if [[ $skipped -gt 0 ]]; then
   echo "test data: $skipped copies of jouleon-io test files skipped (no checkout at $io_dir;" \

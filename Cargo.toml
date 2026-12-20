@@ -1,9 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/jouleon-ffi",
     "crates/jouleon-cli",
 ]
+# The release workflow clones jouleon-python into this folder to build the wheels (job `python`);
+# it is a workspace of its own, not a member of this one.
+exclude = ["jouleon-python"]
 
 [workspace.package]
 version = "2.17.1"
@@ -14,7 +16,7 @@ rust-version = "1.95"
 
 [workspace.dependencies]
 # Jouleon's own crates. The building blocks live in their own public repositories of the
-# organisation jouleon (multi-repo split R3 #322, R4 #323) and are pinned to their Git tags; the
+# organisation jouleon (multi-repo split R3 #322, R4 #323, R5 #324) and are pinned to their Git tags; the
 # `version` keeps `cargo package` working and makes the later switch to crates.io (stage B) a
 # one-line change (docs/roadmap/multi-repo-strategy.md, section 3.2). A bump PR (workflow
 # bump.yml) changes tag and version together. Local work across repos: scripts/workspace.sh.
@@ -33,11 +35,14 @@ clap = { version = "4", features = ["derive"] }
 
 # Pins that are not Cargo dependencies, in the same line format so that bump.yml rewrites them
 # like the ones above. jouleon-python: the release workflow builds the Python wheels from this
-# tag of jouleon/jouleon-python (multi-repo split R4, #323).
+# tag of jouleon/jouleon-python (multi-repo split R4, #323). jouleon-app: the release workflow
+# builds the desktop, Android and web packages from this tag of jouleon/jouleon-app (R5, #324);
+# its version is the product version, so a release tag vX.Y.Z here needs the app tag vX.Y.Z.
 [workspace.metadata.pins]
 jouleon-python = { git = "https://github.com/jouleon/jouleon-python", tag = "v3.0.0", version = "3.0.0" }
+jouleon-app = { git = "https://github.com/jouleon/jouleon-app", tag = "v2.17.1", version = "2.17.1" }
 
-# jouleon-surrogate (repo jouleon-io) is linked into jouleon-ffi and jouleon-cli. Its MLP training
+# jouleon-surrogate (repo jouleon-io) is linked into jouleon-cli (through jouleon-ai). Its MLP training
 # runs inside burn and its matrix kernels (gemm, pulp);
 # unoptimised it is about 20x slower (measured: 15 s instead of 1 s for 1000 Adam steps on 300
 # points), which made the debug test suite take minutes. Optimise these crates and
@@ -45,7 +50,7 @@ jouleon-python = { git = "https://github.com/jouleon/jouleon-python", tag = "v3.
 # needs it for aarch64 (Android): unoptimised, its fp16 inline assembly fails to assemble
 # ("instruction requires: fullfp16") in a debug `cargo build --target aarch64-linux-android`.
 # Dependencies without debug info in dev and test builds (v2.13.0): with burn and gemm linked into
-# every test binary of jouleon-io, jouleon-ai and jouleon-ffi, a jouleon-io test binary was 304 MB
+# every test binary of jouleon-io, jouleon-ai and jouleon-ffi (v2.13.0), a jouleon-io test binary was 304 MB
 # (78 MB without dependency debug info) and the CI runner's disk ran full (linker bus error).
 # Jouleon's own crates keep full debug info.
 [profile.dev.package."*"]

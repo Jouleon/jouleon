@@ -1,20 +1,22 @@
 # AGENTS.md – instructions for coding agents
 
 This file is the entry point for every coding agent (Claude Code, Codex, Copilot, Cursor, …)
-that works on Jouleon. Claude Code loads it through `CLAUDE.md`. Each crate and `app/` has its
-own `AGENTS.md` with area rules; read the one for the area you change.
+that works on Jouleon. Claude Code loads it through `CLAUDE.md`. Each crate, each building block
+repo and the app has its own `AGENTS.md` with area rules; read the one for the area you change.
 
 ## What Jouleon is
 
 Electro-thermal loss simulation for power electronics, plus a planned 2D electrodynamic field
-solver. Rust core (Cargo workspace in `crates/`) and Flutter (Dart) UI in `app/`, connected
-through `flutter_rust_bridge`. The building blocks `jouleon-core`, `jouleon-fem2d`,
-`jouleon-library`, `jouleon-io` (with `jouleon-surrogate`), `jouleon-ai` (with `jouleon-llm`),
-`jouleon-mcp` and `jouleon-python` (`jouleon-py`) live in their own repos of the organisation
-jouleon and are pinned here to Git tags (multi-repo split R3, R4; work across repos:
-`scripts/workspace.sh`, see [docs/development.md](docs/development.md)). This workspace holds
-`jouleon-cli`, `jouleon-ffi`, the app and the end-to-end checks. Desktop first (Windows, Linux); Android later; macOS and iOS
-only after the desktop application is finished (v4.0.0). Local first.
+solver. Rust core and Flutter (Dart) UI, connected through `flutter_rust_bridge`. The building
+blocks `jouleon-core`, `jouleon-fem2d`, `jouleon-library`, `jouleon-io` (with
+`jouleon-surrogate`), `jouleon-ai` (with `jouleon-llm`), `jouleon-mcp`, `jouleon-python`
+(`jouleon-py`) and the app `jouleon-app` (Flutter app in `app/` with its bridge `jouleon-ffi`)
+live in their own repos of the organisation jouleon and are pinned here to Git tags (multi-repo
+split R3–R5; work across repos: `scripts/workspace.sh`, see
+[docs/development.md](docs/development.md)). This workspace holds `jouleon-cli`, the end-to-end
+checks and the release pipeline, which builds the app at its pinned tag. Desktop first
+(Windows, Linux); Android later; macOS and iOS only after the desktop application is finished
+(v4.0.0). Local first.
 
 - Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md).
 - Build commands: [docs/development.md](docs/development.md).
@@ -78,7 +80,7 @@ integrator role, may edit them:
   changes need an API-change task and a major version (release-plz runs cargo-semver-checks)
 - `src/tools.rs` of `jouleon-ai` (repo jouleon-ai): tool names and input schemas (they are the
   MCP contract)
-- `crates/jouleon-ffi/src/api.rs` (generated Dart code depends on it)
+- `jouleon-ffi/src/api.rs` (repo jouleon-app; generated Dart code depends on it)
 - project file schema in `jouleon-io` (repo jouleon-io; needs a version bump and migration)
 
 ## Code style

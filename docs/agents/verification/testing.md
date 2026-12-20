@@ -1,8 +1,8 @@
 # Test instructions (role `test-engineer`)
 
 Owned paths: `crates/*/tests/**`, `tests/**` except `tests/reference/**` (physics-verifier),
-`app/test/**`, and the `tests/` folders of the building block repos (jouleon-core, -fem2d,
--library, -io, -ai, -mcp, -python). In `src/` files you may only add or change
+`app/test/**` of jouleon-app, and the `tests/` folders of the building block repos (jouleon-core,
+-fem2d, -library, -io, -ai, -mcp, -python, -app). In `src/` files you may only add or change
 `#[cfg(test)]` modules, and only in a verification PR that does not race an open implementation PR
 on the same file (check open PRs first). Prefer the `tests/` folder of the crate.
 
@@ -22,7 +22,7 @@ not from reading the implementation. Then read the implementation to find edge c
 | Property | `crates/<crate>/tests/prop_*.rs` with `proptest` (dev-dependency) | Invariants over random valid inputs |
 | Reference | `tests/reference/**` | End-to-end through the tool interface (physics-verifier) |
 | Interface | `jouleon-ai`, `jouleon-mcp`, `jouleon-cli` tests | Tool schemas, MCP protocol, CLI exit codes, JSON output |
-| App | `app/test/` | Widget and golden tests |
+| App | `app/test/` (repo jouleon-app) | Widget and golden tests |
 
 ## Invariants worth property tests
 

@@ -19,23 +19,32 @@ tag, runs the manual smoke test and publishes the release. Agents never create t
 
 ## 2. Release PR
 
-One PR on a branch `agent/<task-id>-release-vX.Y.Z` (or as part of the release task):
+Since the multi-repo split R5 (#324) the app lives in
+[jouleon-app](https://github.com/jouleon/jouleon-app), and a release takes two PRs, merged in this
+order:
 
-- [ ] **Version** in both places, the same number `X.Y.Z` (no pre-release suffix there):
-  - `Cargo.toml`, `[workspace.package] version = "X.Y.Z"` (all crates and the Python wheel
-    inherit it),
-  - `app/pubspec.yaml`, `version: X.Y.Z` (the Windows/Linux builds and the package file names
-    use it; `scripts/package/version.sh` reads it).
+1. **App PR in jouleon-app:** the version `X.Y.Z` (no pre-release suffix) in `app/pubspec.yaml`
+   (`version: X.Y.Z`; the Windows/Linux builds and the package file names use it) and in its
+   `Cargo.toml` (`[workspace.package] version`), `cargo update -w`, and `docs/user/README.md` of jouleon-app
+   updated for new or changed features. `scripts/package/version.sh` there checks that both
+   versions agree. After the merge its workflow `tag.yml` tags `vX.Y.Z` itself.
+2. **Release PR here**, on a branch `agent/<task-id>-release-vX.Y.Z` (or as part of the release
+   task), with the checklist below.
+
+- [ ] **Version** here: `Cargo.toml`, `[workspace.package] version = "X.Y.Z"` (jouleon-cli
+      inherits it; the Python wheel gets it from the release workflow), and the pin
+      `jouleon-app = { …, tag = "vX.Y.Z", version = "X.Y.Z" }` under
+      `[workspace.metadata.pins]` (the bump PR of `bump.yml` may already carry it).
 - [ ] **Regenerate `Cargo.lock`:** `cargo update -w` (updates only the workspace crates; never
       edit the lock file by hand).
 - [ ] **Release notes** `docs/releases/<tag>.md`, English, named exactly like the tag
       (`v1.0.0.md` for `v1.0.0`, `v1.1.0-beta.md` for `v1.1.0-beta`). Structure as in the
       previous notes: summary, what is new, downloads table with the file names of this
       version, known limitations, what comes next.
-- [ ] `docs/roadmap.md`: status of the milestone (German), and `docs/user/README.md` updated for
-      new or changed features.
+- [ ] `docs/roadmap.md`: status of the milestone (German).
 - [ ] `scripts/check.sh` passes; the PR template is filled in.
-- [ ] Optional dry run before merging: *Actions → Release → Run workflow* on the release branch.
+- [ ] Optional dry run before merging: *Actions → Release → Run workflow* on the release branch
+      (input `app_ref` empty = the pinned app tag, or a branch of jouleon-app before it is tagged).
       It builds, signs (only if set up), smoke-tests and uploads the packages as workflow artifacts,
       but creates no release. The tag check is skipped; the packages carry the pubspec version.
 
@@ -73,7 +82,7 @@ gate is only a warning, so this manual run before the tag is the gate.
      `https://jouleon.github.io/jouleon/benchmark/` shows the report with the new version in its
      top bar (after the job *Publish the web demo*).
 
-The tag must match `app/pubspec.yaml` (a pre-release suffix such as `-beta` is ignored for the
+The tag must match `app/pubspec.yaml` of the pinned jouleon-app (a pre-release suffix such as `-beta` is ignored for the
 check); otherwise the run stops in its first step. Fix the version, delete the tag and the
 release, and start again.
 
@@ -84,7 +93,7 @@ Download the packages from the release and test on real machines, not on the bui
 **Windows (a standard user account without administrator rights, Windows 10 or 11):**
 - [ ] MSI downloaded with a browser (so it carries the download mark): double-click.
       Unsigned release: SmartScreen shows "Windows protected your PC"; "More info" → "Run
-      anyway" works as described in `docs/user/README.md`. Signed release: the publisher is
+      anyway" works as described in `docs/user/README.md` of jouleon-app. Signed release: the publisher is
       yours (*Properties → Digital Signatures* shows the signature with a timestamp). Then
       licence page, folder page; install into the default folder; no UAC prompt.
 - [ ] Start from the Start menu; the window and task bar show the Jouleon icon.
@@ -131,7 +140,7 @@ publishing, never move a tag: release a patch version `X.Y.Z+1` instead.
 account for now. Distribution through the **Microsoft Store** (which signs the package itself) is
 planned for 2027 once all features exist. The workflow keeps the signing steps: without secrets
 they are skipped with a notice and cost nothing. Users verify downloads with `SHA256SUMS` and
-confirm the SmartScreen prompt (`docs/user/README.md`, section 1). This section stays as the
+confirm the SmartScreen prompt (`docs/user/README.md` of jouleon-app, section 1). This section stays as the
 reference for when signing is wanted.
 
 The Windows job signs every unsigned `.exe`/`.dll` of the build (so the zip and the MSI contain
@@ -246,8 +255,8 @@ reputation belongs to the validated identity and carries over to later releases.
 The `android` job of the release workflow builds `jouleon-<version>-android.aab` (for Google
 Play; arm64-v8a, armeabi-v7a, x86_64) and `jouleon-<version>-android.apk` (universal, for direct
 installation from the GitHub release), checks that the Rust library needs no library Android
-does not ship (`scripts/package/check-android.sh`), and prints the signing certificate. The
-versionCode comes from the version (`scripts/package/android-version-code.sh`: 1.1.0 → 1010000).
+does not ship (`scripts/package/check-android.sh` of jouleon-app), and prints the signing certificate. The
+versionCode comes from the version (`scripts/package/android-version-code.sh` of jouleon-app: 1.1.0 → 1010000).
 
 Signing uses an **upload key** that costs nothing (no certificate authority involved). Google
 Play keeps the actual app signing key (**Play App Signing**), so a lost upload key can be reset
@@ -276,9 +285,10 @@ prints a notice; such a build installs from the APK but Google Play rejects it.
    | `ANDROID_KEY_PASSWORD` | key password (with a JKS store usually the same as the keystore password) |
 
    All four or none: a partial set fails the job.
-3. Google Play entry and closed test: [docs/store/android/README.md](store/android/README.md).
+3. Google Play entry and closed test: [docs/store/android/README.md](https://github.com/jouleon/jouleon-app/blob/main/docs/store/android/README.md) of jouleon-app.
 
-Local release builds can use the same key through `app/android/key.properties` (git-ignored):
+Local release builds (in a checkout of jouleon-app) can use the same key through
+`app/android/key.properties` (git-ignored):
 `storeFile=/absolute/path/jouleon-upload.jks`, `storePassword=…`, `keyAlias=upload`,
 `keyPassword=…`.
 

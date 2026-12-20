@@ -1,7 +1,8 @@
 # Implementation instructions: Flutter app and `jouleon-ffi`
 
-Role: `flutter-app`. Owned paths: `app/**`, `crates/jouleon-ffi/**`.
-Background: [strategy §3.2, §4, §10](../../strategy.md#4-architecture), [app/README.md](../../../app/README.md).
+Role: `flutter-app`. Owned paths: `app/**`, `jouleon-ffi/**` in the repo
+[jouleon-app](https://github.com/jouleon/jouleon-app) (multi-repo split R5, #324).
+Background: [strategy §3.2, §4, §10](../../strategy.md#4-architecture), [app/README.md](https://github.com/jouleon/jouleon-app/blob/main/app/README.md).
 
 ## Boundaries
 

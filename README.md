@@ -18,7 +18,7 @@ New to Jouleon? Pick the link that matches what you want to do:
 | **Understand what Jouleon does and how it works** | [Wiki](https://github.com/jouleon/jouleon/wiki) |
 | **See how accurate and fast the solver is** | [Benchmark report](https://jouleon.github.io/jouleon/benchmark/) |
 | **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
-| **Install the desktop or Android app** | [Releases](https://github.com/jouleon/jouleon/releases) and the [user guide](docs/user/README.md) |
+| **Install the desktop or Android app** | [Releases](https://github.com/jouleon/jouleon/releases) and the [user guide](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md) |
 
 ### Web demo
 

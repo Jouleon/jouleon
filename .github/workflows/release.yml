@@ -1,7 +1,11 @@
 # Desktop packages (P2-INT-05). Runs only on release tags and by hand, never on push or
-# pull_request, to save Actions minutes. Flutter, Rust and the Linux toolchain are set up like
-# the `flutter` job in ci.yml; Cargokit builds crates/jouleon-ffi in release mode during
-# `flutter build`. Packaging lives in scripts/package/ so it can be run locally as well.
+# pull_request, to save Actions minutes. The app sources come from jouleon/jouleon-app at the tag
+# pinned in Cargo.toml (multi-repo split R5, #324; job `app`, a manual run can name another ref
+# in the input `app_ref`); every app job checks that repo out at its root, so the paths below
+# (app/, scripts/package/, scripts/web/) are paths of jouleon-app. Flutter, Rust and the Linux
+# toolchain are set up like the `flutter` job of jouleon-app's ci.yml; Cargokit builds
+# jouleon-ffi in release mode during `flutter build`. Packaging lives in scripts/package/ of
+# jouleon-app so it can be run locally as well.
 #
 # Output: jouleon-<version>-linux-x64.tar.gz and .AppImage, jouleon-<version>-windows-x64.zip
 # and .msi (per-user installer, BETA-INT-01), jouleon-<version>-android.aab (Google Play) and
@@ -12,7 +16,7 @@
 # plain version tags as a draft). macOS (dmg, universal2 wheel) is switched off until the desktop application is finished (Lukas,
 # 2026-11-30); scripts/package/package.sh still knows `macos`. A manual run
 # (workflow_dispatch) only builds, smoke-tests and uploads the artifacts; it never creates a
-# release. Its version is the pubspec version (version.sh without a tag). Nothing is uploaded to
+# release. Its version is the pubspec version of the app (version.sh without a tag). Nothing is uploaded to
 # PyPI.
 #
 # Web demo (v2.5.0): jouleon-<version>-web.zip (static site, scripts/web/build.sh), on a `v*` tag
@@ -52,6 +56,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      app_ref:
+        description: "Branch, tag or commit of jouleon/jouleon-app to build instead of the pinned tag (trial runs only)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -65,11 +74,62 @@ env:
   FLUTTER_VERSION: 3.50.1
 
 jobs:
-  linux:
-    name: Linux (tar.gz, AppImage)
+  # The app (Flutter, jouleon-ffi, packaging and web scripts) lives in jouleon/jouleon-app since
+  # the multi-repo split R5 (#324). This job resolves which state of it the packages are built
+  # from: the tag pinned under [workspace.metadata.pins] in Cargo.toml, or on a manual run the
+  # input `app_ref` (trial runs before the app tag exists). It also yields the product version
+  # (scripts/package/version.sh of the app: `version:` in app/pubspec.yaml, which on a tag must
+  # match the tag of this repo).
+  app:
+    name: App source (pinned tag)
     runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+      - name: Pinned tag of jouleon-app
+        id: ref
+        # The input goes through the environment, never into the script text.
+        env:
+          APP_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.app_ref || '' }}
+        run: |
+          ref=$APP_REF
+          if [[ -z "$ref" ]]; then
+            ref=$(sed -n 's/^jouleon-app = { git = "[^"]*", tag = "\([^"]*\)".*/\1/p' Cargo.toml)
+          fi
+          [[ -n "$ref" ]] || { echo "no jouleon-app pin in Cargo.toml" >&2; exit 1; }
+          echo "jouleon-app at $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jouleon/jouleon-app
+          ref: ${{ steps.ref.outputs.ref }}
+          path: jouleon-app
+      # On a tag the tag must match `version:` in app/pubspec.yaml of the pinned app.
+      - name: Version
+        id: version
+        # The tag name goes through the environment, never into the script text.
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        # Assign first: inside `echo "...$(...)"` a failing version.sh would not stop the job.
+        run: |
+          version=$(jouleon-app/scripts/package/version.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux (tar.gz, AppImage)
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      # The app sources: jouleon/jouleon-app at the tag pinned in Cargo.toml (job `app`).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jouleon/jouleon-app
+          ref: ${{ needs.app.outputs.ref }}
       # On a tag the tag must match `version:` in app/pubspec.yaml.
       - name: Version
         id: version
@@ -116,12 +176,17 @@ jobs:
 
   windows:
     name: Windows (zip, msi)
+    needs: app
     runs-on: windows-latest
     defaults:
       run:
         shell: bash
     steps:
+      # The app sources: jouleon/jouleon-app at the tag pinned in Cargo.toml (job `app`).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jouleon/jouleon-app
+          ref: ${{ needs.app.outputs.ref }}
       - name: Version
         id: version
         # The tag name goes through the environment, never into the script text.
@@ -302,6 +367,7 @@ jobs:
 
   android:
     name: Android (aab, apk)
+    needs: app
     runs-on: ubuntu-latest
     env:
       # llama.cpp per ABI in CMake Release (no debug info) keeps the build trees small.
@@ -318,7 +384,11 @@ jobs:
             /usr/local/share/powershell /usr/local/share/chromium /usr/lib/jvm
           sudo docker image prune --all --force >/dev/null || true
           df -h /
+      # The app sources: jouleon/jouleon-app at the tag pinned in Cargo.toml (job `app`).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jouleon/jouleon-app
+          ref: ${{ needs.app.outputs.ref }}
       - name: Version
         id: version
         # The tag name goes through the environment, never into the script text.
@@ -412,6 +482,7 @@ jobs:
 
   python:
     name: Python wheel (${{ matrix.name }})
+    needs: app
     strategy:
       fail-fast: false
       matrix:
@@ -424,15 +495,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The product version, checked against the tag in job `app`.
       - name: Version
         id: version
-        # The tag name goes through the environment, never into the script text.
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        # Assign first: inside `echo "...$(...)"` a failing version.sh would not stop the job.
-        run: |
-          version=$(scripts/package/version.sh "$TAG")
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          VERSION: ${{ needs.app.outputs.version }}
+        run: echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       # The bindings live in jouleon/jouleon-python (multi-repo split R4, #323); build them at the
       # tag pinned in Cargo.toml ([workspace.metadata.pins]). The wheel carries the product
       # version, not the crate version, so the package version is set to it before the build.
@@ -482,16 +550,21 @@ jobs:
       soft-gate: true
 
   # Web demo (v2.5.0): built for GitHub Pages (base path /<repository>/), tested in Chromium
-  # like the CI job, attached to the release as a zip (static site, see docs/web-demo.md).
+  # like the CI job, attached to the release as a zip (static site, see docs/web-demo.md of
+# jouleon-app).
   web:
     name: Web demo (zip, GitHub Pages site)
     # Waits for the benchmark report, but also runs when the benchmark failed or was skipped
     # (manual run): the demo then gets a placeholder page.
-    needs: [xsim]
+    needs: [app, xsim]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
+      # The app sources: jouleon/jouleon-app at the tag pinned in Cargo.toml (job `app`).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jouleon/jouleon-app
+          ref: ${{ needs.app.outputs.ref }}
       - name: Version
         id: version
         env:
@@ -557,7 +630,7 @@ jobs:
 
   # Publishes the web demo on a `v*` tag: the site goes as a single commit to the branch
   # gh-pages (force-pushed, no history). GitHub Pages serves it once Lukas sets Settings › Pages ›
-  # Source to "Deploy from a branch", gh-pages, / (root); see docs/web-demo.md. No third-party
+  # Source to "Deploy from a branch", gh-pages, / (root); see docs/web-demo.md of jouleon-app. No third-party
   # action: plain git with the job token.
   pages:
     name: Publish the web demo (gh-pages)

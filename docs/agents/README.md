@@ -18,7 +18,7 @@ and an instruction document. Other agent tools can use the same documents as the
 | `fem2d` | implementation | repo [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | [implementation/fem2d.md](implementation/fem2d.md) |
 | `library-io` | implementation | repos [jouleon-library](https://github.com/jouleon/jouleon-library), [jouleon-io](https://github.com/jouleon/jouleon-io) | [implementation/library-io.md](implementation/library-io.md) |
 | `interfaces` | implementation | repos [jouleon-ai](https://github.com/jouleon/jouleon-ai), [jouleon-mcp](https://github.com/jouleon/jouleon-mcp), [jouleon-python](https://github.com/jouleon/jouleon-python), `crates/jouleon-cli/**` | [implementation/interfaces.md](implementation/interfaces.md) |
-| `flutter-app` | implementation | `app/**`, `crates/jouleon-ffi/**` | [implementation/app.md](implementation/app.md) |
+| `flutter-app` | implementation | repo jouleon-app: `app/**`, `jouleon-ffi/**` | [implementation/app.md](implementation/app.md) |
 | `test-engineer` | verification | `crates/*/tests/**`, `#[cfg(test)]` modules, `tests/**` | [verification/testing.md](verification/testing.md) |
 | `physics-verifier` | verification | `tests/reference/**`, `tests/oracle/**` (read-only elsewhere) | [verification/physics-validation.md](verification/physics-validation.md) |
 | `integrator` | verification + gate | contract files (see AGENTS.md), `.github/**`, `scripts/**` | [verification/review-checklist.md](verification/review-checklist.md), [verification/ci-gates.md](verification/ci-gates.md) |

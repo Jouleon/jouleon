@@ -255,6 +255,21 @@ builds the wheels with the product version); the folders and `scripts/semver-che
 here. The project format docs stay in the umbrella's `docs/` for now. Left in this workspace:
 `jouleon-cli` and `jouleon-ffi` (moves with the app in R5).
 
+**R5 result (2026-12-20, #324):** `jouleon-app` is a public repo of the organisation with the
+history of `app/`, `crates/jouleon-ffi` (now `jouleon-ffi/` at the repo root), `docs/user`,
+`docs/store`, `docs/privacy.md`, `docs/web-demo.md`, `scripts/package`, `scripts/web`, the German
+text check and `assets/` (same filter-repo and mailmap as R3). Cargokit (`ffi_crate_path`) and
+the frb codegen point to `jouleon-ffi/`. Unlike the building blocks, its version is the **product
+version** (`app/pubspec.yaml` = its `Cargo.toml`), and its workflow `tag.yml` tags a new version
+`vX.Y.Z` on `main` (no release-plz; `jouleon-ffi` is `publish = false`). Its CI runs the Rust
+gates through `jouleon-ci@v1` plus the Flutter, Android and web demo jobs that left the umbrella's
+`ci.yml`. The umbrella pins it under `[workspace.metadata.pins]` (first pin `v2.17.1`);
+`release.yml` resolves the pin in a job `app` (a manual run may name another ref in `app_ref`)
+and checks jouleon-app out at the root of every app job, so the packaging steps run unchanged.
+The app's copies of the example projects and of the issue form are checked by
+`scripts/test-data.sh --repo` in the umbrella's CI. Left in this workspace: `jouleon-cli`, the
+reference cases, examples, benchmarks, docs and the release pipeline.
+
 **Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
 [git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
 milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6
