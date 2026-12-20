@@ -270,6 +270,22 @@ The app's copies of the example projects and of the issue form are checked by
 `scripts/test-data.sh --repo` in the umbrella's CI. Left in this workspace: `jouleon-cli`, the
 reference cases, examples, benchmarks, docs and the release pipeline.
 
+**R6 result (2026-12-20, #325):** `docs/agents/` (repositories, where issues live, single-repo and
+cross-repo tasks), the subagent definitions in `.claude/agents/`, `AGENTS.md`,
+`docs/strategy.md` §4.1, `docs/development.md` and the wiki describe the split layout; each
+building block repository has had its own `AGENTS.md` since its move. `scripts/pins.sh` prints the
+compatibility table (`table`), and `release.yml` stops a release from v3.0.0 on whose notes lack
+it (`check-notes`). Found while writing the cross-repo rules: Cargo treats every Git tag as a
+source of its own, and a `[patch]` cannot merge two tags of one repository ("patches must point
+to different sources"). So a new tag of a lower building block has to be pinned (and released)
+by every repository above it before the umbrella bumps it; `scripts/pins.sh check-lock` (in
+`scripts/check.sh` and CI) stops a bump that would link a building block twice. Bump PRs exist only
+in the umbrella (`bump.yml`); in the building blocks the pin bump is a manual step of the
+cross-repo task until it is automated or stage B (crates.io, SemVer ranges) makes it
+unnecessary. Open issues whose work lies in one building block are transferred to its repository; tasks of
+the milestone and cross-repo follow-ups stay here. Still open in R6: the release v3.0.0 itself,
+after the Git support (G0–G6) and with Lukas' tag.
+
 **Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
 [git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
 milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6

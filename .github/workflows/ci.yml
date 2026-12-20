@@ -72,6 +72,11 @@ jobs:
           git clone -q --depth 1 --branch "$(pin jouleon-app)" https://github.com/jouleon/jouleon-app "$RUNNER_TEMP/jouleon-app"
           JOULEON_IO_DIR="$RUNNER_TEMP/jouleon-io" bash scripts/test-data.sh
           JOULEON_IO_DIR="$RUNNER_TEMP/jouleon-io" bash scripts/test-data.sh --repo "$RUNNER_TEMP/jouleon-app"
+      # Every pinned building block resolves to its tag, none twice (a building block that still
+      # pins an older tag of a lower one would link two copies; R6 #325).
+      - name: Pins in Cargo.lock
+        if: runner.os == 'Linux'
+        run: bash scripts/pins.sh check-lock
       # The building blocks (io, ai, llm, mcp, …) and the app with jouleon-ffi are linted and
       # tested in their own repos (multi-repo split R3–R5).
       - run: cargo clippy --all-targets -- -D warnings

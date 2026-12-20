@@ -1,5 +1,12 @@
 # Backlog
 
+> **Archive.** This index covers the phases 1–4 and is no longer extended. Since the
+> multi-repo split (v3.0.0, #319–#325) tasks are GitHub issues in the repository where the work
+> happens ([tasks/README.md](README.md#where-tasks-live)), and the `crates/jouleon-*` paths
+> below are now the roots of the repositories of the same name (except: `crates/jouleon-py` is
+> jouleon-python, `crates/jouleon-surrogate` and `crates/jouleon-llm` are folders of jouleon-io
+> and jouleon-ai, `crates/jouleon-ffi` and `app/` are in jouleon-app).
+
 Status: `ready` (dependencies merged), `blocked` (waits for a dependency), `done`.
 `in progress` = the issue has the label `status:in-progress` or an open PR `[<id>] ...` exists.
 Only the task-planner (or the integrator in a task that names this file) edits it.

@@ -83,3 +83,9 @@ failure: it still runs in CI.
 - Never change an expected value to make a failing case pass without a written reason (a wrong
   derivation is a valid reason; "the code says otherwise" is not).
 - Cases are cheap: limits and edge cases (D → 0, ripple = 0, zero current) are welcome.
+- Cases live only here in the umbrella and run against exactly the pinned building blocks. Some
+  building block repos test against copies (`tests/shared/reference/…` in jouleon-ai and
+  jouleon-python, for example); a change to a copied case refreshes the copies with
+  `scripts/test-data.sh --sync` in those repos (a cross-repo task, see
+  [../README.md](../README.md#cross-repo-tasks)); `scripts/test-data.sh --repo` and
+  `scripts/check-all.sh` show which copies differ.

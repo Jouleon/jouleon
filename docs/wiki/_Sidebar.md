@@ -9,5 +9,6 @@
 **Repository**
 
 - [User guide](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md)
+- [All repositories](https://github.com/jouleon)
 - [Releases](https://github.com/jouleon/jouleon/releases)
 - [Milestones](https://github.com/jouleon/jouleon/milestones)

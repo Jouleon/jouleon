@@ -113,7 +113,7 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 ### V2.3: transformer element and new topologies (V23-VER-02, #239)
 
 **Transformer element, wave 0** (V23-CORE-01): Rust verification tests in
-`crates/jouleon-core/tests/circuit_transformer.rs`. Model: v_k = R_k·i_k + L_σk·di_k/dt +
+`tests/circuit_transformer.rs` of jouleon-core. Model: v_k = R_k·i_k + L_σk·di_k/dt +
 n_k·L_m·di_m/dt, i_m = Σ n_j·i_j, **n_k = N_k/N_1** (the inverse of the templates'
 n = N_p/N_s for two windings), L_m referred to winding 1, i_k from the dot a_k through the
 winding. Reference formulas re-derived independently by the physics verifier (V23-VER-02).

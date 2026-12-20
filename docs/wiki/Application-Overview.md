@@ -159,19 +159,22 @@ project/library access (`validate_project`, `evaluate_project`, `list_components
  jouleon-py (Python)     jouleon-cli, external AI agents
 ```
 
-| Crate | Content |
-|-------|---------|
-| `jouleon-core` | Data model, MNA network solver (sparse LU, implicit integration with step control, Newton–Raphson), loss and thermal models, converter topologies. No I/O; compiles for Android and WebAssembly |
-| `jouleon-fem2d` | 2D finite elements: geometry, Rust mesher, formulations F1–F6, post-processing |
-| `jouleon-library` | Component library, datasheet values, Foster/Cauer models, characteristic curves |
-| `jouleon-io` | `.jouleon` project format, CSV export, SPICE netlist import (subset), Gmsh/DXF import |
-| `jouleon-ai` | Tool definitions (the single source for assistant, MCP, CLI and Python) and agent loop |
-| `jouleon-llm` | Model backends: local llama.cpp, Gemini Nano on Android, optional cloud |
-| `jouleon-mcp` | MCP server based on `rmcp` |
-| `jouleon-cli` | `jouleon` command line program |
-| `jouleon-py` | Python bindings (PyO3 / maturin) |
-| `jouleon-ffi` | Bridge for `flutter_rust_bridge` |
-| `app/` | Flutter application (desktop, Android, web) |
+Each building block is its own public repository in the GitHub organisation
+[jouleon](https://github.com/jouleon) with its own version; the umbrella repository
+[jouleon](https://github.com/jouleon/jouleon) pins them to Git tags, and every release lists the
+tags it is built from (compatibility table in the release notes).
+
+| Repository | Crate | Content |
+|------------|-------|---------|
+| [jouleon-core](https://github.com/jouleon/jouleon-core) | `jouleon-core` | Data model, MNA network solver (sparse LU, implicit integration with step control, Newton–Raphson), loss and thermal models, converter topologies. No I/O; compiles for Android and WebAssembly |
+| [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | 2D finite elements: geometry, Rust mesher, formulations F1–F6, post-processing |
+| [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | Component library, datasheet values, Foster/Cauer models, characteristic curves |
+| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | `.jouleon` project format, CSV export, SPICE netlist import (subset), Gmsh/DXF import; surrogate models for sweeps and the optimiser |
+| [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | Tool definitions (the single source for assistant, MCP, CLI and Python) and agent loop; model backends: local llama.cpp, Gemini Nano on Android, optional cloud |
+| [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server based on `rmcp` |
+| [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python bindings (PyO3 / maturin) |
+| [jouleon-app](https://github.com/jouleon/jouleon-app) | `jouleon-ffi`, `app/` | Flutter application (desktop, Android, web) and its `flutter_rust_bridge` bridge |
+| [jouleon](https://github.com/jouleon/jouleon) | `jouleon-cli` | `jouleon` command line program, reference cases, benchmarks, release pipeline |
 
 **Ground rules.** Physics lives only in `jouleon-core` and `jouleon-fem2d`; all other crates and
 the app translate and present. SI units everywhere (temperatures in °C at the API). Only

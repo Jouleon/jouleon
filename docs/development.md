@@ -44,6 +44,11 @@ the release workflow builds the Python wheels from that tag.
 - **A change only in a building block:** branch and PR in that repo; after the merge,
   release-plz opens a release PR, and its merge sets the tag. The workflow `bump.yml` here then
   opens the PR `bump/building-blocks` (on the `crate-released` dispatch, weekly, or by hand).
+- **Pins stay consistent:** Cargo treats every Git tag as a source of its own, so a new tag of a
+  lower building block has to be pinned by every repository above it (each then releases)
+  before this workspace bumps it; otherwise two copies of the crate get linked.
+  `scripts/pins.sh check-lock` (part of `scripts/check.sh` and CI) catches that, and
+  `scripts/pins.sh table` prints the compatibility table for the release notes.
 - **A change across repos:** `scripts/workspace.sh` clones the building block repos next to this
   one and adds a `[patch]` block to `.cargo/config.toml` here and in each clone, so everything
   builds from the local checkouts; `scripts/check-all.sh` runs every repo's `scripts/check.sh`,
@@ -195,9 +200,11 @@ set (see `docs/releasing.md`, section 5); without secrets the step is skipped.
 ## Working with several agents
 
 Rules for coding agents are in [AGENTS.md](../AGENTS.md) (Claude Code reads them through
-`CLAUDE.md`). Roles, responsibilities, workflow and backlog: [docs/agents/README.md](agents/README.md).
-Check before every handoff:
+`CLAUDE.md`); every repository has its own `AGENTS.md` for its area. Roles, repositories, where
+issues live, single-repo and cross-repo tasks: [docs/agents/README.md](agents/README.md).
+Check before every handoff, in the repository you changed:
 
 ```bash
-scripts/check.sh            # fmt, clippy, all tests incl. reference cases in tests/reference/
+scripts/check.sh            # here: fmt, test data copies, pins, clippy, all tests incl. reference cases
+scripts/check-all.sh        # cross-repo task: every repository against the local checkouts
 ```

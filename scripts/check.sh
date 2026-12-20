@@ -33,6 +33,16 @@ cargo fmt --all --check
 step "scripts/test-data.sh (copies of shared test data in the crates)"
 bash scripts/test-data.sh
 
+# With the [patch] blocks of scripts/workspace.sh active (scripts/check-all.sh), Cargo builds the
+# local checkouts and rewrites Cargo.lock without Git sources; the pins are checked once they are
+# off again (and always in CI).
+if grep -qs '^# BEGIN scripts/workspace.sh' .cargo/config.toml; then
+  step "scripts/pins.sh check-lock skipped: scripts/workspace.sh is active (local checkouts)"
+else
+  step "scripts/pins.sh check-lock (every building block at its pinned tag, none twice)"
+  bash scripts/pins.sh check-lock
+fi
+
 if [[ $quick -eq 1 ]]; then
   step "cargo test ${pkgs[*]:-(workspace)}"
   cargo test "${pkgs[@]}"

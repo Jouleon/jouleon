@@ -41,6 +41,14 @@ order:
       (`v1.0.0.md` for `v1.0.0`, `v1.1.0-beta.md` for `v1.1.0-beta`). Structure as in the
       previous notes: summary, what is new, downloads table with the file names of this
       version, known limitations, what comes next.
+- [ ] **Compatibility table** (from v3.0.0 on, multi-repo split R6 #325): a section
+      `## Compatibility` in the release notes with the output of `scripts/pins.sh table`
+      pasted unchanged (product version → tag of every repository). Run it after the version
+      and the pins are final. `release.yml` stops the release if the table is missing or does
+      not match `Cargo.toml` (`scripts/pins.sh check-notes docs/releases/<tag>.md`).
+- [ ] **Pins consistent:** every building block pinned here is the newest tag that all repos
+      above it pin as well (`scripts/pins.sh check-lock`, part of `scripts/check.sh`; see
+      [docs/agents/README.md](agents/README.md#cross-repo-tasks)).
 - [ ] `docs/roadmap.md`: status of the milestone (German).
 - [ ] `scripts/check.sh` passes; the PR template is filled in.
 - [ ] Optional dry run before merging: *Actions → Release → Run workflow* on the release branch

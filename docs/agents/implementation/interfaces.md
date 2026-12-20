@@ -4,7 +4,9 @@ Role: `interfaces`. Owned paths: the repositories
 [jouleon-ai](https://github.com/jouleon/jouleon-ai) (with `jouleon-llm`),
 [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) and
 [jouleon-python](https://github.com/jouleon/jouleon-python) (moved out in R4, #323), and
-`crates/jouleon-cli/**` here.
+`crates/jouleon-cli/**` in the umbrella. A change of a tool name or schema in
+`jouleon-ai/src/tools.rs` is a contract change: major version of jouleon-ai, and the MCP server,
+Python package, CLI and app follow in a cross-repo task ([../README.md](../README.md#cross-repo-tasks)).
 Background: [strategy §7–8](../../strategy.md#7-ai-features).
 
 These crates are *access paths* to the core. They contain no physics. If you need a number that

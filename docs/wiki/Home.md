@@ -59,6 +59,7 @@ The report exists from the first release after v2.12.0 on.
 - [Roadmap and schedule](https://github.com/jouleon/jouleon/blob/main/docs/roadmap.md) (source of the milestone plan)
 - [Implementation strategy](https://github.com/jouleon/jouleon/blob/main/docs/strategy.md)
 - [Build instructions](https://github.com/jouleon/jouleon/blob/main/docs/development.md)
+- [Repositories of the organisation jouleon](https://github.com/jouleon) (building blocks, app, umbrella; overview in the [application overview](Application-Overview))
 - [Releases](https://github.com/jouleon/jouleon/releases) and [GitHub milestones](https://github.com/jouleon/jouleon/milestones)
 
 ## License
