@@ -433,6 +433,17 @@ jobs:
         run: |
           version=$(scripts/package/version.sh "$TAG")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      # The bindings live in jouleon/jouleon-python (multi-repo split R4, #323); build them at the
+      # tag pinned in Cargo.toml ([workspace.metadata.pins]). The wheel carries the product
+      # version, not the crate version, so the package version is set to it before the build.
+      - name: Check out jouleon-python at the pinned tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag=$(sed -n 's/^jouleon-python = { git = "[^"]*", tag = "\([^"]*\)".*/\1/p' Cargo.toml)
+          git clone -q --depth 1 --branch "$tag" https://github.com/jouleon/jouleon-python jouleon-python
+          sed -i "0,/^version = \"[^\"]*\"/s//version = \"$VERSION\"/" jouleon-python/Cargo.toml
+          grep -m1 '^version = ' jouleon-python/Cargo.toml
       # Host interpreter for the Windows build and for the smoke test; the Linux
       # wheel is built in a manylinux container that brings its own.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -445,8 +456,8 @@ jobs:
           rust-toolchain: stable
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --out dist -m crates/jouleon-py/Cargo.toml
-      # The wheel version comes from the workspace Cargo.toml; it must match the release.
+          args: --release --out dist -m jouleon-python/Cargo.toml
+      # The wheel version was set to the release version above; check it.
       - name: Wheel version matches the release
         run: |
           ls -l dist
@@ -455,7 +466,7 @@ jobs:
         run: |
           python -m pip install pytest
           python -m pip install --no-index --find-links dist jouleon
-          python -m pytest crates/jouleon-py/tests
+          python -m pytest jouleon-python/tests
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: jouleon-${{ steps.version.outputs.version }}-python-${{ matrix.name }}

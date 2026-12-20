@@ -84,4 +84,5 @@ reference case `topology/b6-shared-heatsink` gives the losses and the thermal ne
    you, not for the model: the model reports evaluated trial values only.
 
 To repeat one trial without Claude, change `r_sink_ambient` in a copy of the project file and
-run `python examples/python/evaluate_project.py <copy>`.
+run `python ../jouleon-python/examples/evaluate_project.py <copy>` (script from
+[jouleon-python](https://github.com/jouleon/jouleon-python), cloned next to this repo).

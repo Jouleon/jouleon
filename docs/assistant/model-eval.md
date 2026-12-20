@@ -11,7 +11,7 @@ here; nothing is estimated unless marked.
   CPU only).
 - Command per prompt: `jouleon assistant --eval --json --model <gguf> --lang <de|en>
   --prompts <file with one prompt>`. Each of the 8 built-in prompts
-  ([`crates/jouleon-ai/tests/assistant/prompts.json`](../../crates/jouleon-ai/tests/assistant/prompts.json)) ran in its own
+  ([`crates/jouleon-ai/tests/assistant/prompts.json`](https://github.com/jouleon/jouleon-ai/blob/main/tests/assistant/prompts.json)) ran in its own
   process so that wall time and peak RSS (`VmHWM` from `/proc/<pid>/status`, sampled every
   0.5 s) can be given per prompt. Wall time includes loading the model.
 - Defaults of the local backend: compact tool set, grammar-constrained JSON output, sampling

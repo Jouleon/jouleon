@@ -1,4 +1,4 @@
-# Bump PR for the building blocks pinned to Git tags (multi-repo split R3, #322).
+# Bump PR for the building blocks pinned to Git tags (multi-repo split R3 #322, R4 #323).
 #
 # Runs when a building block repo announces a new tag (repository_dispatch `crate-released`
 # from its release-plz workflow), weekly as a fallback, or by hand. For every pinned building
@@ -42,14 +42,19 @@ jobs:
         run: |
           changed=()
           for repo in $(bash scripts/workspace.sh --list); do
-            line=$(grep -E "^$repo = \{ git = " Cargo.toml) || continue
+            # Every pin of this repo: jouleon-io also pins jouleon-surrogate, jouleon-ai also
+            # jouleon-llm (same tag); jouleon-python is a pin under [workspace.metadata.pins].
+            url="https://github.com/jouleon/$repo"
+            line=$(grep -m1 -E "^[a-z0-9-]+ = \{ git = \"$url\"," Cargo.toml) || continue
             current=$(sed -E 's/.*tag = "v([^"]+)".*/\1/' <<<"$line")
-            latest=$(git ls-remote --tags --refs "https://github.com/jouleon/$repo" 'v*' \
+            latest=$(git ls-remote --tags --refs "$url" 'v*' \
               | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
             if [[ -n "$latest" && "$latest" != "$current" ]] \
               && [[ $(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1) == "$latest" ]]; then
-              sed -i -E "s#^($repo = \{ git = \"[^\"]+\", tag = \")v[^\"]+(\", version = \")[^\"]+(\".*)#\1v$latest\2$latest\3#" Cargo.toml
-              cargo update -p "$repo"
+              sed -i -E "s#^([a-z0-9-]+ = \{ git = \"$url\", tag = \")v[^\"]+(\", version = \")[^\"]+(\".*)#\1v$latest\2$latest\3#" Cargo.toml
+              for crate in $(grep -oE "^[a-z0-9-]+ = \{ git = \"$url\"," Cargo.toml | cut -d' ' -f1); do
+                if grep -qx "name = \"$crate\"" Cargo.lock; then cargo update -p "$crate"; fi
+              done
               changed+=("$repo $current -> $latest")
             fi
           done

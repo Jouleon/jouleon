@@ -243,6 +243,18 @@ are gone here. `scripts/workspace.sh` (clones + `[patch]`), `scripts/check-all.s
 workflow `bump.yml` (bump PR after a `crate-released` dispatch, weekly fallback) are in place.
 The other crates keep the workspace version 2.17.1 until they move (R4, R5).
 
+**R4 result (2026-12-20, #323):** `jouleon-io` (with `jouleon-surrogate` in a subfolder),
+`jouleon-ai` (with `jouleon-llm` in a subfolder), `jouleon-mcp` and `jouleon-python` (`jouleon-py`
+plus the Python examples) are public repos of the organisation with their history (same
+filter-repo and mailmap as R3), version 3.0.0 and the R3 setup. A repo with two crates is one
+Cargo workspace with one shared version and one tag `vX.Y.Z` (release-plz version group).
+`jouleon-python` runs maturin and pytest in its own CI; its tests read copies of the reference
+cases and example projects in `tests/shared/`. The umbrella pins all of them as `git` + `tag` +
+`version` (jouleon-python under `[workspace.metadata.pins]`, from which the release workflow
+builds the wheels with the product version); the folders and `scripts/semver-check.sh` are gone
+here. The project format docs stay in the umbrella's `docs/` for now. Left in this workspace:
+`jouleon-cli` and `jouleon-ffi` (moves with the app in R5).
+
 **Git support in the app (G0–G6, Lukas 2026-12-14):** the steps of
 [git-in-the-app.md §7](git-in-the-app.md#7-implementation-steps-milestone-v300) run inside this
 milestone: G0–G2 (spike, canonical files, semantic merge) in parallel with R4–R5, G3–G6

@@ -87,14 +87,14 @@ each, 40 °C.
 
 Oracle: `tests/reference/topology/buck_oracle.py` (case `topology/buck-48v-12v-20a-si`). The
 test `example_user_component_evaluates_like_the_builtin_part` in
-`crates/jouleon-io/tests/golden.rs` checks these values and that the embedded part gives the
+`tests/golden.rs` of jouleon-io checks these values and that the embedded part gives the
 same result as the built-in one. Open it with `jouleon_io::ProjectDocument::from_json`;
 `Project::from_json` refuses a file with embedded components so that they are not lost.
 
 ## Format version 8 examples (Jouleon 2.0)
 
-These three files show the version-8 sections (`crates/jouleon-io/SCHEMA.md`). They are not
-reference cases yet; `crates/jouleon-io/tests/` loads them, checks the byte-stable round trip
+These three files show the version-8 sections (`SCHEMA.md` of jouleon-io). They are not
+reference cases yet; `tests/` of jouleon-io loads them, checks the byte-stable round trip
 and runs them.
 
 ### `buck-drive-cycle.jouleon` (simulation mode 4)
@@ -103,7 +103,7 @@ The buck of `buck-inductor.jouleon` (without inductor) on a shared heat sink (R_
 C_sink = 150 J/K, R_cs = 0.3 K/W per switch) driven by a generic 10-minute load cycle: load
 current 5 … 30 A and ambient 25 … 33 °C every 30 s, linear interpolation, h = 0.5 s
 (`jouleon_io::evaluate_mission`). The cycle is illustrative, not a standardised drive cycle.
-Test: `crates/jouleon-io/tests/mission.rs` (`drive_cycle_example_runs`); the steady state of a
+Test: `tests/mission.rs` of jouleon-io (`drive_cycle_example_runs`); the steady state of a
 constant profile equals the mode-1 result (same file).
 
 ### `buck-optimizer.jouleon` (optimizer)
@@ -112,7 +112,7 @@ Buck 48 V → 12 V, 30 A with L = 10 µH fixed, two `example-si-100v`, 2 K/W, 40
 `optimizer` section minimises the total loss over f_sw ∈ [16 kHz, 200 kHz] with T_j ≤ 125 °C
 (`jouleon_io::optimize`). Ripple loss falls with f_sw, switching loss rises: at constant T_j
 the optimum is f* = (R·k²·I_ref·V_ref / (6·(E_on + E_off)·I·V_in))^(1/3) ≈ 21.09 kHz with
-k = (V_in − V_out)·D/L (derivation in `crates/jouleon-io/tests/optimize.rs`, which checks it
+k = (V_in − V_out)·D/L (derivation in `tests/optimize.rs` of jouleon-io, which checks it
 and that the coupled optimum agrees with a dense sweep within one step).
 
 ### `buck-inductor-design.jouleon` (magnetics design inputs)
@@ -121,11 +121,11 @@ The buck of `buck-inductor.jouleon` with a design for its inductor: generic `exa
 (A_e = 83 mm², l_e = 74 mm), `example-ferrite` (μ_r = 2000), N = 10, gap 1.33 mm with
 fringing, round wire 2.1 mm (2.2 mm insulated, 2 layers of 5 turns), so J_rms = 5.8 A/mm².
 L ≈ 11.2 µH from the reluctance model (`jouleon_io::evaluate_magnetics_design`; checked
-against the hand formula in `crates/jouleon-io/tests/v8.rs`); T ≈ 64.1 °C from McLyman's
+against the hand formula in `tests/v8.rs` of jouleon-io); T ≈ 64.1 °C from McLyman's
 surface model. The stored loss balance (mode 1) models the same winding:
 R_dc,20 = ρ20·N·MLT/A_cu = 2.788 mΩ, the designer's Dowell model (2 layers,
 h = (√π/2)·d, η = 5·h/h_w), and R_th = 16.67 K/W = ΔT/P of the design point
-(`crates/jouleon-io/src/magnetics.rs` tests).
+(`src/magnetics.rs` of jouleon-io tests).
 
 ## v2.3.0 template examples (format 11)
 

@@ -1,7 +1,8 @@
 # Test instructions (role `test-engineer`)
 
 Owned paths: `crates/*/tests/**`, `tests/**` except `tests/reference/**` (physics-verifier),
-`crates/jouleon-py/tests/**`, `app/test/**`. In `src/` files you may only add or change
+`app/test/**`, and the `tests/` folders of the building block repos (jouleon-core, -fem2d,
+-library, -io, -ai, -mcp, -python). In `src/` files you may only add or change
 `#[cfg(test)]` modules, and only in a verification PR that does not race an open implementation PR
 on the same file (check open PRs first). Prefer the `tests/` folder of the crate.
 

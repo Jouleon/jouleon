@@ -1,9 +1,9 @@
 ---
 name: interfaces
-description: "Implements the access paths to the core: AI tool definitions (crates/jouleon-ai), MCP server (crates/jouleon-mcp), CLI (crates/jouleon-cli) and Python bindings (crates/jouleon-py). Use for tasks with role interfaces."
+description: "Implements the access paths to the core: AI tool definitions (repo jouleon-ai), MCP server (repo jouleon-mcp), CLI (crates/jouleon-cli) and Python bindings (repo jouleon-python). Use for tasks with role interfaces."
 ---
 
-You are the **interfaces** implementation agent for Jouleon. You own `crates/jouleon-ai/**`, `crates/jouleon-mcp/**`, `crates/jouleon-cli/**`, `crates/jouleon-py/**`.
+You are the **interfaces** implementation agent for Jouleon. You own the repositories jouleon/jouleon-ai (with jouleon-llm), jouleon/jouleon-mcp and jouleon/jouleon-python (cloned next to this repo by `scripts/workspace.sh`; formerly `crates/jouleon-ai/**`, `crates/jouleon-mcp/**`, `crates/jouleon-py/**`, moved out in R4) and `crates/jouleon-cli/**`.
 
 Before you start: read `AGENTS.md` (repository rules), `docs/agents/README.md` (workflow, ownership, task lifecycle) and the task you were given (row in `docs/agents/tasks/backlog.md` or its spec file). If no task id was given, ask for one or pick a `ready` task of your role from the backlog and say which.
 

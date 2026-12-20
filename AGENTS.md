@@ -8,10 +8,12 @@ own `AGENTS.md` with area rules; read the one for the area you change.
 
 Electro-thermal loss simulation for power electronics, plus a planned 2D electrodynamic field
 solver. Rust core (Cargo workspace in `crates/`) and Flutter (Dart) UI in `app/`, connected
-through `flutter_rust_bridge`. The lower building blocks `jouleon-core`, `jouleon-fem2d` and
-`jouleon-library` live in their own repos of the organisation jouleon and are pinned here to
-Git tags (multi-repo split R3; work across repos: `scripts/workspace.sh`, see
-[docs/development.md](docs/development.md)). Desktop first (Windows, Linux); Android later; macOS and iOS
+through `flutter_rust_bridge`. The building blocks `jouleon-core`, `jouleon-fem2d`,
+`jouleon-library`, `jouleon-io` (with `jouleon-surrogate`), `jouleon-ai` (with `jouleon-llm`),
+`jouleon-mcp` and `jouleon-python` (`jouleon-py`) live in their own repos of the organisation
+jouleon and are pinned here to Git tags (multi-repo split R3, R4; work across repos:
+`scripts/workspace.sh`, see [docs/development.md](docs/development.md)). This workspace holds
+`jouleon-cli`, `jouleon-ffi`, the app and the end-to-end checks. Desktop first (Windows, Linux); Android later; macOS and iOS
 only after the desktop application is finished (v4.0.0). Local first.
 
 - Strategy, architecture and roadmap: [docs/strategy.md](docs/strategy.md).
@@ -22,14 +24,13 @@ only after the desktop application is finished (v4.0.0). Local first.
 
 ```bash
 scripts/check.sh            # the verification gate: fmt, clippy -D warnings, tests (run before every handoff)
-scripts/check.sh --quick    # fmt + tests of the crates you name: scripts/check.sh --quick -p jouleon-io
+scripts/check.sh --quick    # fmt + tests of the crates you name: scripts/check.sh --quick -p jouleon-cli
 scripts/check-all.sh        # all repos: clones core/fem2d/library next to this one, patches them in, runs every gate
 cargo test -p <crate>       # one crate
 cargo run -p jouleon-cli -- buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40
 ```
 
-`jouleon-py` is not a default workspace member (needs Python). Check it with
-`cargo clippy -p jouleon-py -- -D warnings`.
+Each building block repo has its own `scripts/check.sh`; `jouleon-python`'s needs Python 3.15.
 
 ## Non-negotiable rules
 
@@ -71,12 +72,14 @@ integrator role, may edit them:
 - `docs/strategy.md`, `AGENTS.md`, `docs/agents/**`
 - `LICENSE`, `LICENSING.md`, `CLA.md`, `TRADEMARKS.md`, `CONTRIBUTING.md` (only Lukas decides on
   licence terms)
-- public API of `jouleon-core`, `jouleon-fem2d` and `jouleon-library` (now in their own repos):
+- public API of the building block crates (`jouleon-core`, `-fem2d`, `-library`, `-io`,
+  `-surrogate`, `-ai`, `-llm`, `-mcp`; now in their own repos):
   additive changes are fine inside a task (minor version); renames, removals and signature
   changes need an API-change task and a major version (release-plz runs cargo-semver-checks)
-- `crates/jouleon-ai/src/tools.rs` tool names and input schemas (they are the MCP contract)
+- `src/tools.rs` of `jouleon-ai` (repo jouleon-ai): tool names and input schemas (they are the
+  MCP contract)
 - `crates/jouleon-ffi/src/api.rs` (generated Dart code depends on it)
-- project file schema in `jouleon-io` (needs a version bump and migration)
+- project file schema in `jouleon-io` (repo jouleon-io; needs a version bump and migration)
 
 ## Code style
 

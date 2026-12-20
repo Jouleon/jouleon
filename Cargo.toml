@@ -1,24 +1,8 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/jouleon-io",
-    "crates/jouleon-ai",
-    "crates/jouleon-mcp",
     "crates/jouleon-ffi",
     "crates/jouleon-cli",
-    "crates/jouleon-llm",
-    "crates/jouleon-surrogate",
-    "crates/jouleon-py",
-]
-# jouleon-py needs a Python toolchain (maturin); it is built separately.
-default-members = [
-    "crates/jouleon-io",
-    "crates/jouleon-ai",
-    "crates/jouleon-mcp",
-    "crates/jouleon-ffi",
-    "crates/jouleon-cli",
-    "crates/jouleon-llm",
-    "crates/jouleon-surrogate",
 ]
 
 [workspace.package]
@@ -29,42 +13,32 @@ repository = "https://github.com/jouleon/jouleon"
 rust-version = "1.95"
 
 [workspace.dependencies]
-# Jouleon's own crates. The lower building blocks live in their own public repositories of the
-# organisation jouleon (multi-repo split R3, #322) and are pinned to their Git tags; the
+# Jouleon's own crates. The building blocks live in their own public repositories of the
+# organisation jouleon (multi-repo split R3 #322, R4 #323) and are pinned to their Git tags; the
 # `version` keeps `cargo package` working and makes the later switch to crates.io (stage B) a
 # one-line change (docs/roadmap/multi-repo-strategy.md, section 3.2). A bump PR (workflow
 # bump.yml) changes tag and version together. Local work across repos: scripts/workspace.sh.
+# jouleon-surrogate lives in the repo jouleon-io, jouleon-llm in jouleon-ai (same tag).
 jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.0.0", version = "3.0.0" }
 jouleon-library = { git = "https://github.com/jouleon/jouleon-library", tag = "v3.0.0", version = "3.0.0" }
 jouleon-fem2d = { git = "https://github.com/jouleon/jouleon-fem2d", tag = "v3.0.0", version = "3.0.0" }
-# Crates still in this workspace: `path` plus `version` (R0, #319); they move in R4/R5.
-jouleon-io = { path = "crates/jouleon-io", version = "2.17.1" }
-jouleon-ai = { path = "crates/jouleon-ai", version = "2.17.1" }
-jouleon-mcp = { path = "crates/jouleon-mcp", version = "2.17.1" }
-jouleon-llm = { path = "crates/jouleon-llm", version = "2.17.1" }
-jouleon-surrogate = { path = "crates/jouleon-surrogate", version = "2.17.1" }
+jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.0.0", version = "3.0.0" }
+jouleon-surrogate = { git = "https://github.com/jouleon/jouleon-io", tag = "v3.0.0", version = "3.0.0" }
+jouleon-ai = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.0.0", version = "3.0.0" }
+jouleon-llm = { git = "https://github.com/jouleon/jouleon-ai", tag = "v3.0.0", version = "3.0.0" }
+jouleon-mcp = { git = "https://github.com/jouleon/jouleon-mcp", tag = "v3.0.0", version = "3.0.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }
-# MCP server SDK (jouleon-mcp only). Apache-2.0. Needs rustc >= 1.88, see P3-MCP-01.
-rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
-# HTTP/1.1 server for the MCP Streamable HTTP transport (jouleon-mcp only, P3-MCP-02). MIT.
-hyper = { version = "1", default-features = false, features = ["http1", "server"] }
-hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
-http-body-util = "0.1"
-tower-service = "0.3"
-bytes = "1"
-# Async runtime for the MCP server only; jouleon-core stays synchronous. MIT.
-tokio = { version = "1", default-features = false }
-# Neural-network training for the surrogate models (jouleon-surrogate only, v2.13.0). MIT OR
-# Apache-2.0, pure Rust, builds for aarch64-linux-android and wasm32. Pinned: the 0.22 API is
-# new and changes between minor versions. Needs rustc >= 1.95 (workspace MSRV). No default
-# features: `std` pulls the MPL-2.0 crate `colored` (rejected by deny.toml) and `burn-optim`
-# does not build without it, so jouleon-surrogate writes Adam itself. `flex` is the CPU
-# backend, `autodiff` the gradients.
-burn = { version = "=0.22.1", default-features = false, features = ["flex", "autodiff"] }
 
-# The MLP training of jouleon-surrogate runs inside burn and its matrix kernels (gemm, pulp);
+# Pins that are not Cargo dependencies, in the same line format so that bump.yml rewrites them
+# like the ones above. jouleon-python: the release workflow builds the Python wheels from this
+# tag of jouleon/jouleon-python (multi-repo split R4, #323).
+[workspace.metadata.pins]
+jouleon-python = { git = "https://github.com/jouleon/jouleon-python", tag = "v3.0.0", version = "3.0.0" }
+
+# jouleon-surrogate (repo jouleon-io) is linked into jouleon-ffi and jouleon-cli. Its MLP training
+# runs inside burn and its matrix kernels (gemm, pulp);
 # unoptimised it is about 20x slower (measured: 15 s instead of 1 s for 1000 Adam steps on 300
 # points), which made the debug test suite take minutes. Optimise these crates and
 # jouleon-surrogate also in dev builds; the rest of the debug build is unchanged. gemm-f16 also
