@@ -71,6 +71,9 @@ gate is only a warning, so this manual run before the tag is the gate.
 
 1. *Releases → Draft a new release*.
 2. *Choose a tag* → type `vX.Y.Z` → *Create new tag: vX.Y.Z on publish*. Target: `main`.
+   The tag ruleset of this repository restricts tag creation; only repository admins bypass it
+   (bypass list, added for v3.0.0). Without that entry GitHub refuses the tag with "Cannot create
+   ref due to creations being restricted".
 3. Title `Jouleon vX.Y.Z`. Paste the content of `docs/releases/vX.Y.Z.md` as the description.
 4. Tick **Set as a pre-release** (for every release, also a plain version), so the release is not
    shown as *Latest* while the packages are still being built. Press *Publish release*. This
@@ -83,8 +86,9 @@ gate is only a warning, so this manual run before the tag is the gate.
    - [ ] the step *Signing mode* of the Windows job prints the expected mode: `none` with the
      notice "NOT signed" for an unsigned release (v1.0.0), `azure` or `pfx` once signing is set
      up; when signed, *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
-   - [ ] the release has 7 files: `.msi`, `.zip`, `.AppImage`, `.tar.gz`, two `.whl` and
-     `SHA256SUMS`;
+   - [ ] the release has 10 files: `.msi`, `-windows-x64.zip`, `.AppImage`, `.tar.gz`, two
+     `.whl`, `.apk`, `.aab`, `-web.zip` and `SHA256SUMS`, and the downloads table of the release
+     notes lists every package (copy the table of the previous notes and change the version);
    - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each;
    - [ ] the job *Cross-simulator benchmark* is green without a gate warning, and
      `https://jouleon.github.io/jouleon/benchmark/` shows the report with the new version in its
