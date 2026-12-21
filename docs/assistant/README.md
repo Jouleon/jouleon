@@ -45,11 +45,13 @@ under an open licence.
 You can also choose any other GGUF file with "Choose file …" ("Model file (.gguf)"). "Context size
 (tokens)" and "Threads" ("0 = all cores") tune the local model.
 
-**Compact tool set.** A local model sees a compact subset of the tools (about 23 500 characters
+**Compact tool set.** A local model sees a compact subset of the tools (about 26 100 characters
 of tool text instead of about 70 000): the component library, buck, half-bridge and B6 losses,
 Z_th and T_j(t) of a Foster network, `evaluate_project`, `field2d_extract_rl`,
 `magnetics_losses`, the datasheet import, and since v2.12.0 also `optimize_design`,
-`load_profile_simulate` and `magnetics_design` (#287). Their descriptions are shorter and rarely
+`load_profile_simulate` and `magnetics_design` (#287), and since v3.1.0 `lc_from_parameters`
+(L or C from core, wire, coax, microstrip or plate parameters) and `converter_filter_design`
+(L and C_out of a buck, boost, flyback, push-pull or full bridge for a given ripple). Their descriptions are shorter and rarely
 used options are left out of their schemas (for example litz and foil conductors in the
 designer, lifetime models in the load profile, F_R models in `magnetics_losses`);
 `field2d_extract_rl` must name its frequencies (0 = DC); the surrogate-assisted search of
