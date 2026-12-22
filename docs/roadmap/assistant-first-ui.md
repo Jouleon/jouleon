@@ -3,7 +3,8 @@
 As of 2026-12-22. Request from Lukas (2026-12-22): within version 3 the interface switches to the
 assistant as the main input, and pages pop up as side tabs like in Claude Desktop. This document
 is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U7 (v3.3.0
-and v3.4.0) are built; open in U7: the evaluation with a cloud model. The contracts of U0 are in
+and v3.4.0) are built; open in U7: the evaluation with a local
+and a cloud model. The contracts of U0 are in
 [§11](#11-contracts-u0).
 
 ## Summary
