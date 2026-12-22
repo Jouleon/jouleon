@@ -10,7 +10,9 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 
 use clap::{Args, ValueEnum};
-use jouleon_ai::assistant::{eval, Assistant, AssistantConfig, AssistantEvent, Language, ToolSet};
+use jouleon_ai::assistant::{
+    eval, eval_app, Assistant, AssistantConfig, AssistantEvent, Language, ToolSet,
+};
 use jouleon_ai::LlmBackend;
 
 /// Arguments of `jouleon assistant`.
@@ -39,7 +41,8 @@ pub struct AssistantArgs {
     #[arg(long, requires = "eval", conflicts_with = "prompt_set")]
     prompts: Option<PathBuf>,
     /// Built-in prompts for `--eval`: v1 (crates/jouleon-ai/tests/assistant/prompts.json, default), v2 (the 2.0
-    /// tools, each with its project open) or all.
+    /// tools, each with its project open), all (v1 and v2) or app (the assistant operates an
+    /// app without a window; the project at the end is compared, not the answer).
     #[arg(long, value_enum, requires = "eval")]
     prompt_set: Option<PromptSetArg>,
     /// Runs of every `--eval` prompt (count, >= 1), with the sampler seeds `--seed` + 0, 1, ...
@@ -51,7 +54,8 @@ pub struct AssistantArgs {
     /// the runs. Default: the eval base seed 0x4A4F554C (the local backend's own default).
     #[arg(long, value_parser = parse_seed)]
     seed: Option<u32>,
-    /// Write the `--eval` report of all runs as JSON to this file, rewritten after every run.
+    /// Write the `--eval` report of all runs as JSON to this file, rewritten after every run (with
+    /// `--prompt-set app` once at the end).
     #[arg(long, requires = "eval")]
     out: Option<PathBuf>,
     /// Print the `--eval` report as JSON.
@@ -83,6 +87,8 @@ enum PromptSetArg {
     V2,
     /// v1 followed by v2.
     All,
+    /// The app actions (crates/jouleon-ai/tests/assistant/prompts_app.json).
+    App,
 }
 
 /// Parses a `--seed`: decimal, or hexadecimal with a `0x` prefix.
@@ -115,6 +121,8 @@ fn eval_prompts(
             all.extend(eval::builtin_prompts_v2()?);
             Ok(all)
         }
+        // Another kind of prompt with its own runner (`run_app_eval`).
+        PromptSetArg::App => Ok(Vec::new()),
     }
 }
 
@@ -185,6 +193,9 @@ pub fn run(args: &AssistantArgs) -> u8 {
     if let Err(e) = assistant.set_project(project) {
         eprintln!("error: --project: {e}");
         return 2;
+    }
+    if args.prompt_set == Some(PromptSetArg::App) {
+        return run_app_eval(&mut assistant, args);
     }
     if args.eval {
         return run_eval(&mut assistant, &prompts, forced_language, args);
@@ -263,6 +274,42 @@ fn run_eval(
     } else {
         1
     }
+}
+
+/// The `--prompt-set app` runs: the app actions, scored by the project at the end. Seeds,
+/// output and exit code as in [`run_eval`]; every prompt runs in its own language.
+fn run_app_eval(assistant: &mut Assistant, args: &AssistantArgs) -> u8 {
+    let prompts = match eval_app::app_prompts() {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: prompts: {e}");
+            return 2;
+        }
+    };
+    let base = args.seed.unwrap_or(jouleon_ai::DEFAULT_SEED);
+    let seeds: Vec<u32> = (0..args.runs).map(|i| base.wrapping_add(i)).collect();
+    let report = eval_app::run_app(assistant, &prompts, &seeds, &mut |id, run| {
+        let mark = if run.passed() { "ok" } else { "FAIL" };
+        eprintln!(
+            "{mark} {id} (seed {}, {:.0} s): [{}] {}",
+            run.seed,
+            run.elapsed_s,
+            run.tools_called.join(", "),
+            run.problems.join("; ")
+        );
+    });
+    if args.json {
+        println!("{:#}", report.to_json());
+    } else {
+        print!("{}", report.to_text());
+    }
+    if let Some(path) = &args.out {
+        if let Err(e) = std::fs::write(path, format!("{:#}\n", report.to_json())) {
+            eprintln!("error: cannot write {}: {e}", path.display());
+            return 2;
+        }
+    }
+    u8::from(report.passed() != report.results.len())
 }
 
 /// Reads a `.jouleon` file as the JSON object the assistant gets as its open project. The

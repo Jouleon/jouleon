@@ -2,8 +2,9 @@
 
 As of 2026-12-22. Request from Lukas (2026-12-22): within version 3 the interface switches to the
 assistant as the main input, and pages pop up as side tabs like in Claude Desktop. This document
-is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U3 (v3.3.0)
-are built in `jouleon-app`; the contracts of U0 are in [§11](#11-contracts-u0).
+is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U7 (v3.3.0
+and v3.4.0) are built; open in U7: the evaluation with a cloud model. The contracts of U0 are in
+[§11](#11-contracts-u0).
 
 ## Summary
 
@@ -260,11 +261,13 @@ works from 480 px on.
 | `measurement` | Measurement chain | 560 |
 | `datasheet` | Datasheet | 640 |
 | `versions` | Versions | 480 |
+| `report` | Report | 560 |
 | `help` | Help | 420 |
 | `settings` | Settings | 480 |
 
 A page opens another one through `ViewHost`, which only exists in the assistant layout; without it
-the page falls back to a window page or a dialog. The report preview joins as a view with U5.
+the page falls back to a window page or a dialog. `report` joined with U5: the tables of the PDF
+report and the button that saves it.
 
 ### App actions
 
@@ -276,9 +279,9 @@ not offer them. All objects have `additionalProperties: false`; quantities are S
 | `app_open_view` | `view` (id above) | `{"opened": view}` |
 | `app_calculate` | none | the main numbers of the run: total loss in W, efficiency, devices with loss in W and junction temperature in °C, warnings |
 | `app_plot` | `signals` (names or expressions, 1 to 8) | the plotted names |
-| `app_new_project` | `template` (template id) with optional `values`, or `netlist` (SPICE text); optional `name` | name and inputs of the new project |
-| `app_open_project` | `example` (example id) or `recent` (number in the list, from 0) | name and inputs of the project |
-| `app_change_project` | `changes`: list of `{parameter, value}`; parameter keys of the template registry of `jouleon-io` | `applied`, `discarded` by the user or `refused` (read-only version), with the old and new values |
+| `app_new_project` | `template` (template id) with optional `values` (list of `{parameter, value}`), or `netlist` (SPICE text); optional `name` | name and inputs of the new project; in the analytic mode also the main numbers |
+| `app_open_project` | `example` (example id) or `recent` (number in the list, from 0) | name and inputs of the project, with the main numbers if it calculates at once |
+| `app_change_project` | `changes`: list of `{parameter, value}`; parameter keys of the template registry of `jouleon-io` | `applied`, `discarded` by the user or `refused` (read-only version), with the old and new values; after `applied` also the main numbers of the new calculation |
 | `app_undo` | none | the values taken back |
 
 Input that does not fit is an error text for the model, like in the other tools. An action that
@@ -291,21 +294,29 @@ needs approval (§4) returns after the user has decided.
 pub trait AppHost: Send + Sync {
     /// Runs the validated `action` and returns its result, or an error text for the model.
     fn run(&self, action: AppAction) -> Result<serde_json::Value, String>;
+
+    /// The project that is open now, asked after every action, so that the rest of the turn
+    /// sees the changed project.
+    fn project(&self) -> Option<serde_json::Value>;
 }
 ```
 
 `AppAction` is an enum with one variant per action, produced from a tool call or from a typed
 command, so both ways end in the same place. The bridge takes the host as a Dart callback
-`Fn(AppActionDto) -> DartFnFuture<AppActionResultDto>`, the pattern of
+`Fn(AppActionDto) -> DartFnFuture<AppActionReplyDto>`, the pattern of
 `assistant_create_platform`. The app writes the receipt when the action has run; the model's text
 is never the source of a receipt.
+
+An assistant with a host gets the actions in addition to its tools. In the compact set of local
+models they replace `buck_losses`, `half_bridge_losses` and `b6_losses`: a small model then has one
+way to answer a question about a converter, and the set stays within its size limit.
 
 ### Paths and tests
 
 | Step | Paths | Checked by |
 |---|---|---|
 | U1–U3 | jouleon-app: `app/lib/src/{layout.dart,shell/,features/}`, `app/test/shell/` | widget tests: views at three pane widths in two languages, one test per tab rule, all examples in both layouts |
-| U4 | jouleon-io: `src/edit.rs`; jouleon-ai: `src/app_actions.rs`, `src/commands.rs`; jouleon-app: `jouleon-ffi/src/{api,assistant}.rs` | headless: the same steps by action and by hand give the same project file |
+| U4 | jouleon-io: `src/edit.rs`; jouleon-ai: `src/app_actions.rs`, `src/commands.rs`; jouleon-app: `jouleon-ffi/src/{app_actions,assistant}.rs` | headless: the same steps by action and by hand give the same project file |
 | U5, U6 | jouleon-app: `app/lib/src/shell/`, `app/lib/src/features/assistant/`; jouleon-ai: `src/commands.rs`, conversation restore and trimming | widget tests: every action by word, command and click; restart keeps the conversation |
 | U7 | umbrella: `docs/assistant/model-eval.md` and the evaluation prompts | evaluation runs; the final project file is compared |
 | U8–U10 | jouleon-app: `app/lib/src/{shell,web}/`, `docs/user/`; umbrella: `docs/wiki/` | widget and browser tests; field test by Lukas |
@@ -314,6 +325,16 @@ is never the source of a receipt.
 
 - Tool results of the assistant do not open the matching page: the pages show their own input, not
   the tool's, so the tab would not show the answer. A proposed project brings the project tab in
-  the background. This changes with the app actions in U4 and U5.
-- Dropping a PDF on the conversation and the report preview come with U5.
+  the background. Since v3.4.0 the app actions open the matching tab.
 - Phones keep the classic layout until U8.
+
+### Differences from the concept in v3.4.0
+
+- Dropping a PDF on the conversation is left out: Flutter needs a plugin for it, a new dependency
+  for one shortcut. "Datasheet" in the tab menu opens the import.
+- Text that is no command does not search views, parameters and the guide while the assistant is
+  off. The line says so and names `/help`; completion lists views, examples and parameters.
+- The tab "Report" shows the tables of the report, not the pages of the PDF, which would need a PDF
+  viewer.
+- Answers of a local model are not sent to the cloud when a conversation goes on with another
+  backend; the questions are.

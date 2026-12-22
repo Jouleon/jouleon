@@ -145,6 +145,26 @@ command line `--project <file.jouleon>`). Then:
 The project goes to the model only as that summary and, when a tool is called, to the tool. With
 the cloud backend, the summary and the tool results leave the device like every other message.
 
+## Operating the app
+
+In the assistant layout of the app (since v3.4.0) the assistant can also operate the app: open a
+view, start or open a project, change values, calculate, plot, and take its last change back. These
+app actions are defined in `jouleon-ai` (`app_actions.rs`) and carried out by the app:
+
+- Every change is shown first, with old and new values, and waits for "Apply and calculate" (switch
+  at the input line: "Changes: apply directly").
+- The cards in the conversation are written by the app from what it did, never by the model.
+- No action saves, deletes or publishes files or changes settings, consent or keys.
+- The same actions work as typed commands (`f_sw 400k`, `/new buck v_in=48`) without any model
+  (`commands.rs`).
+- MCP and Python do not offer them.
+
+Conversations are saved on the device. A continued one is sent to the model again, shortened to what
+fits its context; answers of a local model are not sent to the cloud.
+
+`jouleon assistant --prompt-set app --eval` measures how well a model uses the actions: it runs
+them on an app without a window and compares the project at the end.
+
 ## Git workspace
 
 With a Git workspace (user guide, "Sync and versions with Git"), the tool
