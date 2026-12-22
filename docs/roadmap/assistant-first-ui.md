@@ -2,8 +2,8 @@
 
 As of 2026-12-22. Request from Lukas (2026-12-22): within version 3 the interface switches to the
 assistant as the main input, and pages pop up as side tabs like in Claude Desktop. This document
-is the concept and the plan. Lukas accepted it on 2026-12-22. Nothing is built yet; it starts
-after release v3.2.0 and only when Lukas gives the go.
+is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U3 (v3.3.0)
+are built in `jouleon-app`; the contracts of U0 are in [§11](#11-contracts-u0).
 
 ## Summary
 
@@ -237,3 +237,83 @@ Recommended and accepted with the plan (Lukas, 2026-12-22); each can still be ch
 4. Conversations stay on the device, outside project file and Git workspace.
 5. The classic layout is a fallback until v3.4.x and is then removed.
 6. One open project at a time; several projects side by side are not part of this plan.
+
+## 11. Contracts (U0)
+
+### Views
+
+`AppView` in `app/lib/src/shell/app_view.dart` (jouleon-app) is the registry: the names below are
+stored on the device and are the ids of `app_open_view`, so they are never renamed. The builder is
+`buildAppView`; the widths are what the panel opens with where the window allows it. Every view
+works from 480 px on.
+
+| Id | Title (English) | Width in px |
+|---|---|---|
+| `project` | Project | 420 |
+| `results` | Results | 520 |
+| `schematic` | Schematic | 720 |
+| `plot` | Plot | 640 |
+| `field` | Field 2D | 720 |
+| `magnetics` | Magnetics | 560 |
+| `mission` | Load profile | 560 |
+| `optimizer` | Optimizer | 560 |
+| `measurement` | Measurement chain | 560 |
+| `datasheet` | Datasheet | 640 |
+| `versions` | Versions | 480 |
+| `help` | Help | 420 |
+| `settings` | Settings | 480 |
+
+A page opens another one through `ViewHost`, which only exists in the assistant layout; without it
+the page falls back to a window page or a dialog. The report preview joins as a view with U5.
+
+### App actions
+
+Defined in `jouleon-ai` as `ToolSpec`s of their own list `app_specs()`, so that MCP and Python do
+not offer them. All objects have `additionalProperties: false`; quantities are SI values.
+
+| Action | Input | Result |
+|---|---|---|
+| `app_open_view` | `view` (id above) | `{"opened": view}` |
+| `app_calculate` | none | the main numbers of the run: total loss in W, efficiency, devices with loss in W and junction temperature in °C, warnings |
+| `app_plot` | `signals` (names or expressions, 1 to 8) | the plotted names |
+| `app_new_project` | `template` (template id) with optional `values`, or `netlist` (SPICE text); optional `name` | name and inputs of the new project |
+| `app_open_project` | `example` (example id) or `recent` (number in the list, from 0) | name and inputs of the project |
+| `app_change_project` | `changes`: list of `{parameter, value}`; parameter keys of the template registry of `jouleon-io` | `applied`, `discarded` by the user or `refused` (read-only version), with the old and new values |
+| `app_undo` | none | the values taken back |
+
+Input that does not fit is an error text for the model, like in the other tools. An action that
+needs approval (§4) returns after the user has decided.
+
+### Host
+
+```rust
+/// Runs app actions; implemented by the bridge (app) and by a headless project (tests, CLI).
+pub trait AppHost: Send + Sync {
+    /// Runs the validated `action` and returns its result, or an error text for the model.
+    fn run(&self, action: AppAction) -> Result<serde_json::Value, String>;
+}
+```
+
+`AppAction` is an enum with one variant per action, produced from a tool call or from a typed
+command, so both ways end in the same place. The bridge takes the host as a Dart callback
+`Fn(AppActionDto) -> DartFnFuture<AppActionResultDto>`, the pattern of
+`assistant_create_platform`. The app writes the receipt when the action has run; the model's text
+is never the source of a receipt.
+
+### Paths and tests
+
+| Step | Paths | Checked by |
+|---|---|---|
+| U1–U3 | jouleon-app: `app/lib/src/{layout.dart,shell/,features/}`, `app/test/shell/` | widget tests: views at three pane widths in two languages, one test per tab rule, all examples in both layouts |
+| U4 | jouleon-io: `src/edit.rs`; jouleon-ai: `src/app_actions.rs`, `src/commands.rs`; jouleon-app: `jouleon-ffi/src/{api,assistant}.rs` | headless: the same steps by action and by hand give the same project file |
+| U5, U6 | jouleon-app: `app/lib/src/shell/`, `app/lib/src/features/assistant/`; jouleon-ai: `src/commands.rs`, conversation restore and trimming | widget tests: every action by word, command and click; restart keeps the conversation |
+| U7 | umbrella: `docs/assistant/model-eval.md` and the evaluation prompts | evaluation runs; the final project file is compared |
+| U8–U10 | jouleon-app: `app/lib/src/{shell,web}/`, `docs/user/`; umbrella: `docs/wiki/` | widget and browser tests; field test by Lukas |
+
+### Differences from the concept in v3.3.0
+
+- Tool results of the assistant do not open the matching page: the pages show their own input, not
+  the tool's, so the tab would not show the answer. A proposed project brings the project tab in
+  the background. This changes with the app actions in U4 and U5.
+- Dropping a PDF on the conversation and the report preview come with U5.
+- Phones keep the classic layout until U8.
