@@ -2,7 +2,8 @@
 
 As of 2026-12-22. Request from Lukas (2026-12-22): within version 3 the interface switches to the
 assistant as the main input, and pages pop up as side tabs like in Claude Desktop. This document
-is the concept and the plan. Nothing is built yet; it starts only when Lukas gives the go.
+is the concept and the plan. Lukas accepted it on 2026-12-22. Nothing is built yet; it starts
+after release v3.2.0 and only when Lukas gives the go.
 
 ## Summary
 
@@ -192,19 +193,19 @@ The project file format does not change.
 | Step | Content | Done when | Depends on |
 |---|---|---|---|
 | **v3.3.0 – Side tabs** | | | |
-| **U0 – Contracts** | View registry (id, title, icon, builder, minimum width), action names and schemas, test plan | Reviewed by the integrator role; tasks written | go by Lukas, release of the Git follow-ups |
-| **U1 – Pages follow the pane** | Layout from the pane width instead of the window width; project page split into project and results; workspace, datasheet import, help and settings usable as views | Every view without overflow at 480, 720 and 1200 px pane width (widget tests), German and English | U0 |
-| **U2 – Side panel** | Tab bar, "+" menu, close, reorder, expand, divider, shortcuts, remembered tabs | Rules 1 to 7 of §3 as widget tests; no work lost when a tab closes | U1 |
-| **U3 – Conversation on the left** | New shell with sidebar, result cards, tabs pop up from calculations and tool results; classic layout selectable in the settings | The examples can be opened, calculated and shown in both layouts | U2 |
+| **U0 – Contracts** ([#376](https://github.com/jouleon/jouleon/issues/376)) | View registry (id, title, icon, builder, minimum width), action names and schemas, test plan | Reviewed by the integrator role; tasks written | go by Lukas, release of the Git follow-ups |
+| **U1 – Pages follow the pane** ([#377](https://github.com/jouleon/jouleon/issues/377)) | Layout from the pane width instead of the window width; project page split into project and results; workspace, datasheet import, help and settings usable as views | Every view without overflow at 480, 720 and 1200 px pane width (widget tests), German and English | U0 |
+| **U2 – Side panel** ([#378](https://github.com/jouleon/jouleon/issues/378)) | Tab bar, "+" menu, close, reorder, expand, divider, shortcuts, remembered tabs | Rules 1 to 7 of §3 as widget tests; no work lost when a tab closes | U1 |
+| **U3 – Conversation on the left** ([#379](https://github.com/jouleon/jouleon/issues/379)) | New shell with sidebar, result cards, tabs pop up from calculations and tool results; classic layout selectable in the settings | The examples can be opened, calculated and shown in both layouts | U2 |
 | **v3.4.0 – Assistant as the main input** | | | |
-| **U4 – App actions** | `jouleon-io::edit`, actions and `AppHost` in `jouleon-ai`, bridge | Headless test: create, change, calculate and undo give the same project file as the same steps by hand | U0 |
-| **U5 – Change cards and commands** | Change card, ask/apply switch, one undo step per change, receipts, command line with completion | Every action works by word, command and click; nothing is changed without a receipt | U3, U4 |
-| **U6 – Saved conversations** | Storage, restore, trimming, new chat, delete | Restart keeps the conversation; a chat longer than the local context still gets answers | U3 |
-| **U7 – Evaluation and default** | Evaluation prompts for actions (final project file is checked, not the text); new layout becomes the default | Cloud model: at least 9 of 10 action prompts by majority over 3 runs; local 7B measured and documented | U5, U6 |
+| **U4 – App actions** ([#380](https://github.com/jouleon/jouleon/issues/380)) | `jouleon-io::edit`, actions and `AppHost` in `jouleon-ai`, bridge | Headless test: create, change, calculate and undo give the same project file as the same steps by hand | U0 |
+| **U5 – Change cards and commands** ([#381](https://github.com/jouleon/jouleon/issues/381)) | Change card, ask/apply switch, one undo step per change, receipts, command line with completion | Every action works by word, command and click; nothing is changed without a receipt | U3, U4 |
+| **U6 – Saved conversations** ([#382](https://github.com/jouleon/jouleon/issues/382)) | Storage, restore, trimming, new chat, delete | Restart keeps the conversation; a chat longer than the local context still gets answers | U3 |
+| **U7 – Evaluation and default** ([#383](https://github.com/jouleon/jouleon/issues/383)) | Evaluation prompts for actions (final project file is checked, not the text); new layout becomes the default | Cloud model: at least 9 of 10 action prompts by majority over 3 runs; local 7B measured and documented | U5, U6 |
 | **v3.5.0 – Phone, web demo, completion** | | | |
-| **U8 – Phone** | Layout of §6, Android back, actions with Gemini Nano | All views reachable and usable on the phone; device test by Lukas | U5 |
-| **U9 – Web demo** | New shell with commands | Browser test in Chromium and Firefox green, still no request to third parties | U5 |
-| **U10 – Completion** | User guide, wiki, store texts and screenshots; classic layout removed | Field test by Lukas: one real project from the first question to the PDF report | U7, U8, U9 |
+| **U8 – Phone** ([#384](https://github.com/jouleon/jouleon/issues/384)) | Layout of §6, Android back, actions with Gemini Nano | All views reachable and usable on the phone; device test by Lukas | U5 |
+| **U9 – Web demo** ([#385](https://github.com/jouleon/jouleon/issues/385)) | New shell with commands | Browser test in Chromium and Firefox green, still no request to third parties | U5 |
+| **U10 – Completion** ([#386](https://github.com/jouleon/jouleon/issues/386)) | User guide, wiki, store texts and screenshots; classic layout removed | Field test by Lukas: one real project from the first question to the PDF report | U7, U8, U9 |
 
 | Milestone | Effort (agent days) | Date |
 |---|---|---|
@@ -213,7 +214,7 @@ The project file format does not change.
 | v3.5.0 – Phone, web demo, completion | 3–4 | 2027-03-19 |
 
 The dates assume a start after the holidays (2027-01-07) and contain the usual 30 % buffer. The
-GitHub issues for U0 to U10 are created at the start.
+GitHub issues for U0 to U10 are #376 to #386 in this repository.
 
 ## 9. Risks
 
@@ -228,8 +229,7 @@ GitHub issues for U0 to U10 are created at the start.
 
 ## 10. Decisions taken
 
-Taken as recommended (Lukas, 2026-11-30: always take the recommendation); each can still be
-changed before U0:
+Recommended and accepted with the plan (Lukas, 2026-12-22); each can still be changed before U0:
 
 1. Conversation left, tabs right, one tab visible at a time.
 2. Jouleon stays fully usable without AI, and the assistant stays off by default.

@@ -376,21 +376,35 @@
       "due_on": "2027-01-29",
       "state": "open",
       "description": "U0–U3: conversation on the left, every page as a tab in a side panel on the right that opens by itself for new results; pages lay themselves out by the width of their pane; classic layout selectable. Started only by Lukas. Plan: docs/roadmap/assistant-first-ui.md",
-      "issues": []
+      "issues": [
+        376,
+        377,
+        378,
+        379
+      ]
     },
     {
       "title": "v3.4.0 – Assistant as the main input",
       "due_on": "2027-02-26",
       "state": "open",
       "description": "U4–U7: the assistant operates the app through actions defined once in jouleon-ai (new project, change values, calculate, open a view, plot, undo); change cards with old and new values; the same actions as commands without AI; saved conversations; new layout becomes the default. Started only by Lukas. Plan: docs/roadmap/assistant-first-ui.md",
-      "issues": []
+      "issues": [
+        380,
+        381,
+        382,
+        383
+      ]
     },
     {
       "title": "v3.5.0 – Assistant-first on phone and web, completion",
       "due_on": "2027-03-19",
       "state": "open",
       "description": "U8–U10: conversation as start page on the phone with full-screen tabs, new shell in the web demo (commands, no AI), user guide and store texts, classic layout removed, field test. Started only by Lukas. Plan: docs/roadmap/assistant-first-ui.md",
-      "issues": []
+      "issues": [
+        384,
+        385,
+        386
+      ]
     },
     {
       "title": "v4.0.0 – Apple apps complete (macOS + iOS)",
