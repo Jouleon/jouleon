@@ -1,6 +1,6 @@
 # Jouleon – Schedule and milestones
 
-Status: 2026-12-12. This document is the schedule for the roadmap in
+Status: 2026-12-22. This document is the schedule for the roadmap in
 [strategy.md §11](strategy.md#11-roadmap). The milestones also exist as
 [GitHub Milestones](https://github.com/jouleon/jouleon/milestones) with a due date; they are
 generated from [roadmap/milestones.json](roadmap/milestones.json)
@@ -69,6 +69,14 @@ gantt
     G3–G6 Git sync, tags, branches in the app :mg2, 2027-01-29, 2027-02-10
     R6 wrap-up                                :mr3, 2027-02-08, 2027-02-12
     v3.0.0 Split into repositories + Git      :milestone, m300, 2027-02-12, 0d
+
+    section Assistant as main input (plan 2026-12-22, started by Lukas)
+    U0–U3 Side tabs, conversation on the left :ua1, 2027-01-07, 2027-01-29
+    v3.3.0 Side tabs                          :milestone, m330, 2027-01-29, 0d
+    U4–U7 App actions, commands, saved chats  :ua2, 2027-01-29, 2027-02-26
+    v3.4.0 Assistant as the main input        :milestone, m340, 2027-02-26, 0d
+    U8–U10 Phone, web demo, completion        :ua3, 2027-02-26, 2027-03-19
+    v3.5.0 Assistant-first everywhere         :milestone, m350, 2027-03-19, 0d
 ```
 
 **On hold (decision Lukas, 2026-12-01):** v4.0.0 (Apple apps) and the milestone
@@ -110,6 +118,9 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
 | **v2.17.0 – Schematic editor and forms from the GUI review** | ✅ implemented 2026-12-13 (release notes [v2.17.0](releases/v2.17.0.md)); patch [v2.17.1](releases/v2.17.1.md) 2026-12-14: readable device names in results and load profile, part keys in the schematic editor without a click, A_e and V_e typed in mm² and mm³ (#346–#348); Lukas creates the tag | Undo/redo in the project form, losses before the solver details, one prefix per loss-table column, template tiles with Cancel in the "New" dialog, palette with symbols and keys, part values in the schematic, missing connections shown quietly while drawing, File menu and context menu in the schematic editor, strong selection colour, larger result area after a run, PWL input check, field 2D zoomed to the conductors, lengths in mm, one input-field style, one axis per unit in the load profile | Widget tests for each change; no physics change |
 | **v3.0.0 – Split into several repositories and Git support** | 2027-02-12 (plan 2026-12-12, request from Lukas; Git support added 2026-12-14, issues #351–#357, plan [git-in-the-app.md](roadmap/git-in-the-app.md); only Lukas starts it; issues #319–#325; plan [multi-repo-strategy.md](roadmap/multi-repo-strategy.md)); **split R0–R6 done 2026-12-19 to 2026-12-20** (all repositories public in the organisation `jouleon`); **Git support G0–G6 built 2026-12-20** (new building block `jouleon-vcs`); release notes [v3.0.0](releases/v3.0.0.md) 2026-12-20 with jouleon-core 3.1.0 pinned in every repository; open: field test of the GitHub sign-in on two devices (#357); Lukas creates the tag | Jouleon in its own GitHub organisation `jouleon`: building blocks `jouleon-core`, `jouleon-fem2d`, `jouleon-library`, `jouleon-io` (+ surrogate), `jouleon-ai` (+ llm), `jouleon-mcp`, `jouleon-python`, `jouleon-app` (Flutter + `jouleon-ffi`) as separate public repositories and Cargo packages with their own SemVer version (Git tags first, crates.io after the licence tasks); umbrella repository `jouleon` (today's repository, transferred) with CLI, pins, reference cases, roadmap and release pipeline; repository `jouleon-ci` with shared workflows; GitHub Project "Jouleon Roadmap" across all repositories; go/no-go by Lukas after the lower building blocks; **Git support in the app** (G0–G6): projects and own library in a Git workspace synced between desktop and Android, semantic merge by id, releases of projects and library through tags with version compare, team work through branches with history and pull requests, new building block `jouleon-vcs` (pure-Rust `gix`) | Release v3.0.0 from the set of repositories with compatibility table, all reference cases green on the pinned versions, release packages like v2.14.x; two devices sync one project through a private GitHub repo, tagged versions can be compared |
 | **v3.1.0 – L/C from model parameters in the assistant and the app** | ✅ implemented 2026-12-21 (request from Lukas; release notes [v3.1.0](releases/v3.1.0.md)); Lukas creates the tag | jouleon-core 3.1.0 (`passives`, `topology::filter`) reachable as the tools `lc_from_parameters` and `converter_filter_design` (jouleon-ai 3.2.0, also in the compact set of the local model and Gemini Nano), L/C calculator next to the L and C fields of the app, assistant answers selectable with a copy button | Tools callable from the assistant on desktop and Android; L/C calculator writes the result into the field |
+| **v3.3.0 – Side tabs** | 2027-01-29 (plan 2026-12-22, request from Lukas; only Lukas starts it; concept and steps U0–U10 in [assistant-first-ui.md](roadmap/assistant-first-ui.md)) | U0–U3: conversation on the left, every page as a tab in a side panel on the right that opens by itself for new results; pages lay themselves out by the width of their pane; classic layout selectable | The examples can be opened, calculated and shown in both layouts; every view without overflow at 480, 720 and 1200 px pane width |
+| **v3.4.0 – Assistant as the main input** | 2027-02-26 (plan as v3.3.0) | U4–U7: the assistant operates the app through actions defined once in `jouleon-ai` (new project, change values, calculate, open a view, plot, undo); change cards with old and new values; the same actions as commands without AI; saved conversations; new layout becomes the default | Every action works by word, command and click and is undoable; cloud model at least 9 of 10 action prompts, local model measured |
+| **v3.5.0 – Assistant-first on phone and web, completion** | 2027-03-19 (plan as v3.3.0) | U8–U10: conversation as start page on the phone with full-screen tabs, new shell in the web demo (commands, no AI), user guide, store texts, classic layout removed | Field test by Lukas: one real project from the first question to the PDF report, on desktop and phone |
 | **v4.0.0 – Apple apps complete (macOS + iOS)** | on hold, only Lukas starts it manually (decision 2026-12-01; prepared: #210, `docs/roadmap/on-hold.md`) | macOS and iOS support only after the finished desktop app (decision Lukas, 2026-11-30): switch the macOS build (universal, signed, notarized, DMG) and CI jobs back on, llama.cpp link on Apple (OpenSSL in cpp-httplib, Metal); phase 7 iOS: XCFramework, TestFlight, App Store review (models as download) | Signed DMG and app in TestFlight or in the App Store |
 
 ## Assumptions of the estimate
@@ -151,6 +162,11 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
   R2 (Lukas, #320) and the licence tasks #256–#261 for crates.io. Its Git support (G0–G6)
   needs the `jouleon-io`/`jouleon-library` repos (R4) for G1–G2 and the app repo (R5) for G4–G6. No large feature waves should
   run in parallel during R3–R5, because folders move.
+
+- The assistant as the main input (v3.3.0 to v3.5.0) rebuilds the app shell. The Git follow-ups
+  that are already on `main` (jouleon-app #9, jouleon-vcs 3.0.2 with fixes against data loss on
+  pull) ship before it; v3.2.0 is kept free for them. No other large change to the app pages
+  should run in parallel with U1–U3.
 
 ## Maintenance
 
