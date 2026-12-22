@@ -8,7 +8,7 @@ it starts only when Lukas triggers it.
 
 This document is the plan; the section "Status" says what has been built.
 
-## Status (2026-12-20)
+## Status (2026-12-22)
 
 - **G0 decided:** `gix` 0.91 cannot push, and its HTTP transport needs reqwest 0.13 with
   aws-lc and the platform verifier (C and Java glue that is a poor fit for Android). So `gix` is
@@ -38,11 +38,16 @@ This document is the plan; the section "Status" says what has been built.
     [jouleon-ai](https://github.com/jouleon/jouleon-ai) (`src/tools/workspace.rs`), user guide
     chapter "Sync and versions with Git" in jouleon-app, wiki page Git-Support, file layout in
     [project-format.md](../project-format.md#git-workspaces).
+- **Follow-up in v3.2.0** ([release notes](../releases/v3.2.0.md)): released versions open
+  read-only in the project editor, "Compare" calculates two versions and shows their results side
+  by side, the app creates pull requests and releases (project file, PDF report) on GitHub, and
+  Android can sync in the background about every hour (off by default). jouleon-vcs 3.0.2 closes
+  two ways to lose data during a pull.
 - **Open:** the field test by Lukas on two devices with a private GitHub repository (G6 "done
-  when"). Not built (yet): release assets on the host (PDF report, results), pull request
-  creation through the host API (the app opens the compare page), material files under
-  `library/materials/`, background sync on Android (sync runs while the app is in the
-  foreground).
+  when", #357), now including the background sync on a real device and the GitHub calls of the
+  app. Not built (yet): material files under `library/materials/` (no real data exists yet),
+  results comparison of own circuits, pull requests and releases through the API of hosts other
+  than GitHub (the app opens the compare page there).
 
 ## Summary
 
