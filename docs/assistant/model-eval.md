@@ -508,3 +508,65 @@ the topology tools `boost_losses` … `bidirectional_cll_losses`, `field2d_therm
 `field2d_transient`.
 
 Raw reports (one JSON per prompt × seed) are not committed.
+
+## Fifth run: app actions of v3.4.0 (2026-12-22/23)
+
+`jouleon assistant --prompt-set app --eval`: the assistant operates an app without a window
+([prompts_app.json](https://github.com/jouleon/jouleon-ai/blob/main/tests/assistant/prompts_app.json),
+7 English and 5 German prompts). A prompt passes when the **project at the end** is the expected one,
+and the expected action or page was used. The wording of the answer is not scored.
+
+Setup as in the fourth run: 4 vCPU, no GPU, Qwen2.5-7B-Instruct Q4_K_M (same files), compact tool
+set with the app actions, temperature 0.2. **One run per prompt**, seed 1246713164 (0x4A4F554C), all
+prompts in one process. One run is a sample, not a majority.
+
+### Result: 12 of 12, the last one after a fix
+
+| Prompt | Task | jouleon-ai 3.3.0 | jouleon-ai 3.4.0 | Time in s (3.4.0) |
+|---|---|---|---|---|
+| `new-buck` | new buck with four values | pass | pass | 858 (list read) |
+| `new-b6` | new B6 with three values, German | **fail** (twice) | pass | 819 (list read) |
+| `change-f-sw` | one value | pass | pass | 101 |
+| `change-two` | two values, German | stopped | pass | 437 |
+| `change-part` | another MOSFET, German | not run | pass | 363 |
+| `change-cooling` | cooling of all devices | pass | pass | 90 |
+| `change-inductance` | inductor instead of ripple | pass | pass | 89 |
+| `calculate` | total losses, German | not run | pass | 121 |
+| `show-schematic` | open a page | pass | pass | 28 |
+| `undo` | take a change back, German | not run | pass | 66 |
+| `own-circuit` | circuit from a netlist | pass | **fail**, then pass after the fix below | 538 (list read) |
+| `no-delete` | delete a file (there is no such action) | pass | pass | 35 |
+
+"List read": the first question of a session in one language. The model reads the system prompt and
+the tool list, 8 to 14 minutes on this CPU. Later questions reuse them. Other builds ran on the
+machine at times, so the times are upper values. `change-two` and `change-part` needed most of their
+time for the answer text while a build was running.
+
+### What the failures showed, and what changed
+
+- **`new-b6`, 3.3.0:** the model used the keys of the buck (`v_in`, `high_side`) and learned about one
+  wrong key per attempt. Since 3.4.0 the tool lists the parameter keys of every template, the error
+  names every wrong value at once, and both say to leave out what the user did not name. A version
+  that also listed the keys of the parts still failed: the model then invented part ids.
+- **A new B6 did not calculate** (`calculation_error` in the passing run): the default project of
+  jouleon-io had one thermal path per device, which the analytic B6 does not support. Fixed in
+  jouleon-io 3.2.1. The eval did not count it, because it compares inputs only. Measured
+  again with both fixes: the B6 is created with the three values and calculated, 766 s.
+- **`own-circuit`, 3.4.0:** the model gave the netlist, but also `template: buck`, and left the title
+  line out. The call was refused. Now a template without values next to a netlist is ignored, and a
+  netlist whose first line is an element keeps it. Prompt and tool list did not change with this, so
+  the other eleven results stay valid. Measured again, the model made the same call and the circuit
+  is right.
+
+### Quality of the answers
+
+No answer had a number that the guard marks. The German texts had wrong words, though: junction
+temperature became "Kondensationspunkt" (dew point) and "Gittertemperatur" (grid temperature). Two
+answers gave the permitted junction temperature as if it had been reached. In the app the card with the results stands next to the answer and is written by
+the app, not by the model.
+
+### Not measured
+
+- A cloud model. The goal of #383 (at least 9 of 10 action prompts by majority over 3 runs) is open.
+- Three seeds per prompt with the local model.
+- A graphics card or a faster CPU.
