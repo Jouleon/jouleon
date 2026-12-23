@@ -1,13 +1,15 @@
-# Jouleon project format (`.jouleon`), version 13
+# Jouleon project format (`.jouleon`), version 14
 
-Version 13 is the project format of Jouleon 2.11 (version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 14 is the project format of Jouleon 3.6 (version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
 version 11 (Jouleon 2.3) seven new converter templates and a stored schematic on every
 template study (see [Version 11 additions](#version-11-additions-jouleon-23)),
-version 12 (Jouleon 2.10) the transformer and lifetime keys and version 13 (Jouleon 2.11) the
-multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211)).
+version 12 (Jouleon 2.10) the transformer and lifetime keys, version 13 (Jouleon 2.11) the
+multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211))
+and version 14 (Jouleon 3.6) the controller script of an own circuit (see
+[Version 14 additions](#version-14-additions-jouleon-36)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -53,7 +55,7 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `12` (files of versions 1 to 11 are read and migrated) |
+| `format_version` | integer | – | yes | `14` (files of versions 1 to 13 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -372,6 +374,29 @@ not 0): `c_oss` (F, charge-equivalent output capacitance per switch of the drivi
 transition (residual voltage and turn-on loss C_oss·V_r²); `t_dead` < 1/(2·`f_sw`). Modes 2/3
 of a project do not use them yet (no body-diode model of the project devices).
 
+## Version 14 additions (Jouleon 3.6)
+
+One optional object in the `analysis` of an own-circuit study: a digital controller as a script,
+which closes the control loop of a transient run. A file of version 1 to 13 that has it is an error.
+
+| Key of `study.analysis.controller` | Type / unit | Meaning |
+|---|---|---|
+| `enabled` | boolean, default `true` | `false`: the circuit runs open loop, the controller is kept |
+| `t_sample` | s, optional | Sampling period; absent: the PWM period of the first gate |
+| `t_offset` | s, default 0 | Time of the first sample |
+| `t_delay` | s, optional | Computation delay from the sample until the duty cycle can act; absent: one sampling period |
+| `inputs[]` | `{"name", "signal"}` | Measured values: `v(net)` and `v(net, net)` in V, `i(element)` in A |
+| `outputs[]` | `{"name", "gates": [ … ], "initial"}` | Duty cycles (0 to 1) and the switch symbols that follow them; `initial` acts until the first result does (absent: the duty cycle drawn at the switch) |
+| `parameters[]` | `{"name", "value"}` | Numbers of the script, `p.<name>` |
+| `script` | array of strings (lines) or one string | [Rhai](https://rhai.rs/book/) source with `control(m, p)` and optionally `init(p)` |
+
+At every sample `control` gets the measured values `m` (and `m.t` in s) and the parameters `p` (and
+`p.t_s`, the sampling period in s), keeps its state in `this`, and returns the duty cycles. A duty
+cycle acts from the first start of a PWM period after the delay on. The script has no access to
+files, network or clock, and its number of operations per sample is limited. It is checked when the
+circuit runs, not when the file opens, so an unfinished script can be stored. Example:
+[`examples/projects/controlled-buck.jouleon`](../examples/projects/controlled-buck.jouleon).
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -391,6 +416,7 @@ when the user saves.
 | 10 → 11 | Only the version (version 11 adds the `boost`, `dab`, `full_bridge`, `flyback`, `push_pull`, `cllc` and `bidirectional_cll` studies and `study.schematic` on template studies); a file of version 1 to 10 that uses one of them is an error |
 | 11 → 12 | Only the version (version 12 adds `transformer`, `load_profile.rainflow_hysteresis` / `lifetime` and the inductor keys `steinmetz_t`, `mu_bias`, `c_th`); a file of version 1 to 11 that uses one of them is an error |
 | 12 → 13 | An own-circuit `study.sweep` becomes the top-level `sweep` with one `values` axis (`tests/data/v12_circuit_sweep.jouleon`, `tests/sweep.rs`); a file of version 1 to 12 with a top-level `sweep` is an error |
+| 13 → 14 | Only the version (version 14 adds `study.analysis.controller`); a file of version 1 to 13 that has one is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
@@ -405,7 +431,7 @@ Since Jouleon 3.0 (Git support G1/G2, #352, #353) projects and the user's own pa
 live in a **Git workspace**: an ordinary Git repository with a fixed layout, which the app syncs
 between devices (user guide, chapter "Sync and versions with Git" in
 [jouleon-app](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md)). The project
-format is unchanged (version 13); the library file format is version 4, which adds the record
+format was unchanged by it; the library file format is version 4, which adds the record
 file. Layout, manifest and merge: `jouleon_io::workspace`
 ([jouleon-io](https://github.com/jouleon/jouleon-io), `src/workspace.rs`); record files:
 `jouleon_library` (`src/file.rs`); Git operations: [jouleon-vcs](https://github.com/jouleon/jouleon-vcs).
