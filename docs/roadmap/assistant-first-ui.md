@@ -337,8 +337,8 @@ way to answer a question about a converter, and the set stays within its size li
   off. The line says so and names `/help`; completion lists views, examples and parameters.
 - The tab "Report" shows the tables of the report, not the pages of the PDF, which would need a PDF
   viewer.
-- Answers of a local model are not sent to the cloud when a conversation goes on with another
-  backend; the questions are.
+- Turns that a local model answered are not sent to the cloud when a conversation goes on with
+  another backend, neither the question nor the answer.
 
 ### Differences from the concept in v3.5.0
 
