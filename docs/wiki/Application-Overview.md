@@ -80,7 +80,11 @@ Results (R_ac, L, C) can be transferred into the loss and thermal models of the 
 
 ## The app
 
-The Flutter app is available in **English and German**. Its main pages:
+The Flutter app is available in **English and German**. A **conversation** is the main input: it
+takes typed commands (`f_sw 400k`, `/new buck`, `/show plot`), shows every calculation as a card
+and, with the assistant switched on, answers questions and carries out requests. Every page is a
+**tab** next to it that opens by itself when it has something new; on a phone conversation and
+tabs take turns. The pages:
 
 | Page | Purpose |
 |------|---------|
@@ -92,9 +96,10 @@ The Flutter app is available in **English and German**. Its main pages:
 | Load profile | Mode 4: T_j(t) and P(t) over a load profile, rainflow table of temperature cycles |
 | Optimizer | Vary 1–4 parameters within bounds; grid evaluation (heat map) or search (Brent / golden section / Nelder–Mead); minimise loss or T_j, maximise efficiency. Since 2.13: surrogate-assisted search (RBF or MLP) over up to 6 parameters, with the kernel-checked points and the surrogate's estimate ± σ next to each kernel value |
 | Buck (demo) | Quick buck loss calculator |
-| Assistant | Chat panel that answers questions about the open project through Jouleon's tools |
-| Settings | Language, own part library with datasheet import (every value confirmed, with source), assistant backend and models, MCP server with access token, Git workspace |
-| Workspace | Opened from the sync status in the app bar; since 3.0, desktop and Android: projects and your own part library in a Git repository, synced between devices; local changes, branches, history, released versions with compare, team library ([Git support](Git-Support)) |
+| Report | Tables of the PDF report, export |
+| Datasheet | Values read from a datasheet PDF, to confirm and save into the own part library |
+| Settings | Language, own part library, saved conversations, assistant backend and models, MCP server with access token, Git workspace |
+| Versions | Also opened from the sync status in the sidebar; since 3.0, desktop and Android: projects and your own part library in a Git repository, synced between devices; local changes, branches, history, released versions with compare, team library ([Git support](Git-Support)) |
 
 Projects are saved as `.jouleon` files (JSON); with a Git workspace they are also synced and
 versioned ([Git support](Git-Support)). On Android, long calculations keep running in the
@@ -102,8 +107,8 @@ background.
 
 ### Web demo
 
-A browser version runs the same Rust core as threaded WebAssembly: project page, results,
-parameter sweep, open/save via upload/download and the PDF report. Everything is calculated in
+A browser version runs the same Rust core as threaded WebAssembly: conversation with
+commands, project, results, parameter sweep, open/save via upload/download and the PDF report. Everything is calculated in
 the browser and nothing is sent anywhere. Schematic editor, field page, magnetics designer, load
 profiles, optimizer, assistant and MCP server are desktop and Android only.
 
