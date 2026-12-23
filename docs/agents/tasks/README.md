@@ -36,7 +36,7 @@ that one agent can finish in one PR, and that can run in parallel without confli
   umbrella, copied from [TEMPLATE.md](TEMPLATE.md).
 - [backlog.md](backlog.md) is the index of the phases 1–4 (before the split); it is no longer
   extended.
-- Claims happen through draft PRs, not edits (see the lifecycle in
+- Claims happen through branches and the label `status:in-progress`, not edits (see the lifecycle in
   [../README.md](../README.md#task-lifecycle)).
 
 ## Planning routine

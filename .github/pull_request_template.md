@@ -25,6 +25,12 @@
 
 <!-- For physics: formula sources, validity range, tolerance reasoning. -->
 
+## Fable review
+
+<!-- Done on the committed branch before this PR was created (docs/agents/README.md of
+     jouleon/jouleon, "Fable review"). List each finding and the commit that fixes it,
+     or "No findings". External contributors: leave empty, a maintainer adds it. -->
+
 ## Requests to other areas
 
 <!-- Work needed outside your paths (for the task-planner). "None" if none. -->

@@ -45,5 +45,7 @@ Copy the relevant sections into the review comment and tick them.
 
 ## Handoff
 
+- [ ] A Claude Fable model reviewed the branch before the PR was created, its findings are fixed in
+      commits of their own ([docs/agents/README.md](../README.md#fable-review)).
 - [ ] PR template filled (summary, verification evidence, requests to other areas, questions).
 - [ ] Follow-up work is in the PR description for the planner, not silently left as TODO in code.
