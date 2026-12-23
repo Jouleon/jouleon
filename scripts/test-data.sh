@@ -139,9 +139,18 @@ for app in "${app_dirs[@]}"; do
     fi
   done
   if [[ -d $python_dir/examples/c_controller ]]; then
-    for name in README.md buck_c.py pi_buck.py pi_controller.c; do
-      check_pair "$python_dir/examples/c_controller/$name" "$app/app/assets/examples/c-controller/$name"
+    for src in "$python_dir"/examples/c_controller/*.{md,py,c}; do
+      check_pair "$src" "$app/app/assets/examples/c-controller/$(basename "$src")"
     done
+    for copy in "$app"/app/assets/examples/c-controller/*; do
+      if [[ ! -f $python_dir/examples/c_controller/$(basename "$copy") ]]; then
+        echo "test data: $copy has no source in $python_dir/examples/c_controller/" >&2
+        status=1
+      fi
+    done
+  else
+    echo "test data: the C controller example is skipped (no checkout at $python_dir;" \
+      "scripts/check-all.sh clones it)"
   fi
   check_pair .github/ISSUE_TEMPLATE/bug_report.yml "$app/app/test/shared/bug_report.yml"
 done

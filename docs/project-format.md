@@ -393,7 +393,8 @@ which closes the control loop of a transient run. A file of version 1 to 13 that
 At every sample `control` gets the measured values `m` (and `m.t` in s) and the parameters `p` (and
 `p.t_s`, the sampling period in s), keeps its state in `this`, and returns the duty cycles. A duty
 cycle acts from the first start of a PWM period after the delay on. The script has no access to
-files, network or clock, and its number of operations per sample is limited. It is checked when the
+files, network or clock, and its operations per sample, the size of its values and the data it keeps
+are limited, because a project file can come from anywhere. It is checked when the
 circuit runs, not when the file opens, so an unfinished script can be stored. Example:
 [`examples/projects/controlled-buck.jouleon`](../examples/projects/controlled-buck.jouleon).
 
