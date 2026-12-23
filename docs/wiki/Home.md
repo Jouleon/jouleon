@@ -17,9 +17,11 @@ your own part library can sync between devices and teams through Git ([Git suppo
 WebAssembly directly in your browser. Nothing is installed and nothing is sent anywhere; every
 number is calculated on your own computer.
 
-- Pick a converter template (File › New) or open your own `.jouleon` project, change the
+- Pick a converter template ("New…") or open your own `.jouleon` project, change the
   operating point and press *Calculate*: you get the loss balance of every component, junction
   and heat-sink temperatures and the efficiency.
+- Or type it: `f_sw 400k` changes the switching frequency and calculates, `/show report` opens the
+  report.
 - Run a parameter sweep (e.g. efficiency over load current), save the project as a download and
   export the PDF report.
 - The schematic editor, 2D field page, magnetics designer, load profiles, optimizer, assistant

@@ -1,10 +1,10 @@
 # Plan: the assistant as the main input, with side tabs (v3.3.0 to v3.5.0)
 
-As of 2026-12-22. Request from Lukas (2026-12-22): within version 3 the interface switches to the
+As of 2026-12-23. Request from Lukas (2026-12-22): within version 3 the interface switches to the
 assistant as the main input, and pages pop up as side tabs like in Claude Desktop. This document
-is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U7 (v3.3.0
-and v3.4.0) are built; open in U7: the evaluation with a cloud
-model. The local model is measured in [model-eval.md](../assistant/model-eval.md). The contracts of
+is the concept and the plan. Lukas accepted it and gave the go on 2026-12-22. U0 to U10 (v3.3.0
+to v3.5.0) are built; open are the evaluation with a cloud model (U7) and the field test on desktop
+and phone (U10). The local model is measured in [model-eval.md](../assistant/model-eval.md). The contracts of
 U0 are in [§11](#11-contracts-u0).
 
 ## Summary
@@ -337,5 +337,17 @@ way to answer a question about a converter, and the set stays within its size li
   off. The line says so and names `/help`; completion lists views, examples and parameters.
 - The tab "Report" shows the tables of the report, not the pages of the PDF, which would need a PDF
   viewer.
-- Answers of a local model are not sent to the cloud when a conversation goes on with another
-  backend; the questions are.
+- Turns that a local model answered are not sent to the cloud when a conversation goes on with
+  another backend, neither the question nor the answer.
+
+### Differences from the concept in v3.5.0
+
+- Gemini Nano reads about 4 000 tokens at once, less than the full tool list needs. Below 10 000
+  tokens the assistant gets the app actions and a few calculation tools only
+  (`Assistant::fit_context` in jouleon-ai).
+- A phone in landscape stays with one column: it is wide enough for two, but too low.
+- The web demo has the tabs project, results, report and help. Commands for other pages answer that
+  they are in the desktop app. Conversations are not saved there, and the browser keeps Ctrl+T,
+  Ctrl+W, Ctrl+Tab and Ctrl+N for itself.
+- With the classic layout the choice of pages ("Settings" → "Tabs") and "More tools" on the start
+  page are gone: "+" lists every page.

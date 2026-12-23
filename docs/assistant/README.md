@@ -20,8 +20,8 @@ Open "Settings" → "Assistant" and choose one of:
 
 The "Language" setting ("Settings" → "Language") sets the language of the answers (German or English).
 
-Open the assistant panel with the rail button or **Ctrl+Shift+A** ("Show/hide assistant").
-"Examples" offers example questions, "Cancel" stops an answer, "Clear chat" starts over.
+Type into the input line of the conversation; **Ctrl+Shift+A** goes there. The start page offers
+example questions, the stop button ends an answer, "New conversation" starts over.
 Each answer has a collapsible list of the tool calls it made ("Tool calls"), with their
 arguments ("Arguments") and results ("Result").
 
@@ -147,7 +147,7 @@ the cloud backend, the summary and the tool results leave the device like every 
 
 ## Operating the app
 
-In the assistant layout of the app (since v3.4.0) the assistant can also operate the app: open a
+In the app (since v3.4.0, on phones since v3.5.0) the assistant can also operate the app: open a
 view, start or open a project, change values, calculate, plot, and take its last change back. These
 app actions are defined in `jouleon-ai` (`app_actions.rs`) and carried out by the app:
 
@@ -158,6 +158,9 @@ app actions are defined in `jouleon-ai` (`app_actions.rs`) and carried out by th
 - The same actions work as typed commands (`f_sw 400k`, `/new buck v_in=48`) without any model
   (`commands.rs`).
 - MCP and Python do not offer them.
+- A model with a small context (Gemini Nano on Android, below 10 000 tokens) gets a short tool list:
+  the app actions, the loss tools of buck, half bridge and B6, the component list and
+  `evaluate_project`; the other tools and long texts are left out (`Assistant::fit_context`).
 
 Conversations are saved on the device. A continued one is sent to the model again, shortened to what
 fits its context; answers of a local model are not sent to the cloud.
