@@ -1,6 +1,6 @@
 # Jouleon – Schedule and milestones
 
-Status: 2026-12-22. This document is the schedule for the roadmap in
+Status: 2026-12-24. This document is the schedule for the roadmap in
 [strategy.md §11](strategy.md#11-roadmap). The milestones also exist as
 [GitHub Milestones](https://github.com/jouleon/jouleon/milestones) with a due date; they are
 generated from [roadmap/milestones.json](roadmap/milestones.json)
