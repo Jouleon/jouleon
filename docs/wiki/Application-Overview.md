@@ -108,9 +108,10 @@ background.
 ### Web demo
 
 A browser version runs the same Rust core as threaded WebAssembly: conversation with
-commands, project, results, parameter sweep, open/save via upload/download and the PDF report. Everything is calculated in
-the browser and nothing is sent anywhere. Schematic editor, field page, magnetics designer, load
-profiles, optimizer, assistant and MCP server are desktop and Android only.
+commands, project, results, schematic editor, plot, parameter sweep, open/save via upload/download
+and the PDF report. Everything is calculated in the browser and nothing is sent anywhere. Field
+page, magnetics designer, load profiles, optimizer, assistant and MCP server are desktop and
+Android only.
 
 [Open the web demo](https://jouleon.github.io/jouleon/) (latest release, GitHub Pages).
 
