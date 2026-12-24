@@ -21,6 +21,7 @@ Owner: the `physics-verifier` role.
 | `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 | `measurement/` | Measurement-chain blocks (#308 A4, tool `measurement_chain`): sensor pole, sinc filter, aliasing, quantisation, noise |
+| `control/` | Digital controller design (3.8, tool `controller_design`): crossover, margins and load-step answer of given gains |
 
 ## Cases
 
@@ -161,6 +162,9 @@ Owner: the `physics-verifier` role.
 | `mission/rainflow-astm-e1049` | active | `rainflow` | ASTM E1049-85 Fig. 6 example |
 | `measurement/sinc3-tone` | active | `measurement_chain` | sinc³ samples of a tone: gain sinc(fT)³, delay 1.5·T, zeros at k·f_data, LSB/√12 |
 | `measurement/current-sensor-ripple-alias` | active | `measurement_chain` | current sensor + sinc³: gain at 50 Hz and 20.1 kHz, alias 5.5 kHz, LSB in A, noise integral, DC estimate |
+| `control/buck-pid` | active | `controller_design` | duty cycle, crossover, phase and gain margin, maximum sensitivity, deviation and recovery after a load step, PID |
+| `control/buck-pi-light-load` | active | `controller_design` | the same for a PI controller limited by the filter resonance |
+| `control/boost-pid` | active | `controller_design` | the same for a boost with its right half-plane zero |
 | `optimize/buck-f-sw-isothermal` | active | `optimize_design` | f* = (R·k²·I_ref·V_ref/(6(E_on+E_off)·I·V_in))^(1/3) = 21.086 kHz |
 | `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
 | `library/propose-component-energy-prefix` | active | `propose_component` | 25 µJ read as 25 J: E/(V·I) = 4.17 ms outside 1 ns … 10 µs → error (`expect_error`) |
