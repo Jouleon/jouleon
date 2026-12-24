@@ -12,7 +12,8 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 ../jouleon-app` updates them, and CI checks that they are equal. They use only generic `example-*`
 parts and the generic `example-ferrite` core material (illustrative values, no real
 datasheet). All
-numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1).
+numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
+`controlled-buck.jouleon`, an own circuit that runs in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
 Jouleon), not from running Jouleon. Each project is also a reference case in
@@ -137,3 +138,14 @@ projects of their templates (values of the template registry, `example-*` parts)
 the stored schematic is the layout of the study, the flyback result has the RCD clamp as its own
 row. They are not reference cases yet (no independent oracle for them in
 `tests/reference/examples/`; a verification task). 
+
+## `controlled-buck.jouleon` (digital controller as a script, format 14)
+
+Own circuit: synchronous buck 48 V → 12 V, 200 kHz, L = 4.7 µH, C = 200 µF, two
+`example-si-100v`, 2 K/W case-ambient each, 40 °C. A PID controller in a Rhai script
+(`study.analysis.controller`, see [`docs/project-format.md`](../../docs/project-format.md))
+measures the output voltage once per PWM period and sets the duty cycle one period later. At
+2 ms a switch connects a second 1.2 Ω load, so the load steps from 10 A to 20 A: the output
+voltage dips by about 0.7 V and returns to 12 V. Before the step and at the end the duty cycle
+is the volt-second balance V_in·D = V_ref + I·r_on (`crates/jouleon-cli/tests/example_projects.rs`).
+The controller of your own design goes into `control(m, p)`.

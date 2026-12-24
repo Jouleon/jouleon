@@ -122,23 +122,26 @@ cargo-semver-checks), and the same task fixes the call sites in every repository
    `docs/agents/tasks/<id>.md` in the umbrella from the template.
    [tasks/backlog.md](tasks/backlog.md) is the index of the phases 1–4 and is no longer extended.
 2. **Claim.** An agent claims a task by pushing a branch `agent/<task-id>-<slug>` in the task's
-   repository and opening a *draft* PR titled `[<task-id>] <title>` there. The open draft PR is
-   the lock; nobody else starts the same task.
-3. **Implement.** Only inside the owned paths. If you need a change outside them, stop and write
-   it under "Requests to other areas" in the PR; the planner creates a task for it.
+   repository and setting the issue's label to `status:in-progress`. The branch is the lock;
+   nobody else starts the same task. There is no pull request yet.
+3. **Implement.** Only inside the owned paths. If you need a change outside them, stop and note
+   it for "Requests to other areas" of the PR; the planner creates a task for it.
 4. **Self-check.** `scripts/check.sh` of that repository passes (each repository has its own).
-   Unit tests and at least one verification test exist.
-5. **Verify.** Mark the PR ready. For tasks that touch physics, the `physics-verifier` reviews
+   Unit tests and at least one verification test exist. Everything is committed.
+5. **Fable review, then the pull request.** A Claude Fable model reviews the committed branch,
+   the findings are fixed in commits of their own, and only then the PR
+   `[<task-id>] <title>` is created ([Fable review](#fable-review)).
+6. **Verify.** For tasks that touch physics, the `physics-verifier` reviews
    with [verification/review-checklist.md](verification/review-checklist.md) and adds reference
    cases; the `test-engineer` adds independent tests where the acceptance criteria are not yet
    covered. Findings go back to the implementer as PR review comments.
-6. **Integrate.** The `integrator` checks CI, contract files and merge order, then Lukas merges
+7. **Integrate.** The `integrator` checks CI, contract files and merge order, then Lukas merges
    (merge commit, no squash).
-7. **Release and pin.** In a building block repository release-plz then opens a release PR
+8. **Release and pin.** In a building block repository release-plz then opens a release PR
    (version bump by SemVer, `CHANGELOG.md`); its merge sets the tag `vX.Y.Z`. In jouleon-app
    the version is the product version and `tag.yml` tags it. The new tag reaches the umbrella
    through the bump PR of `bump.yml` (and the repositories above, see "Cross-repo tasks").
-8. **Done.** The PR closes the issue.
+9. **Done.** The PR closes the issue.
 
 ## Single-repo tasks
 
@@ -207,6 +210,24 @@ screen and a reference case.
   other repositories are next to it).
 - Rebase often (`git fetch && git rebase origin/main`). On a `Cargo.lock` conflict, take main's
   version and run `cargo build` to regenerate.
+
+## Fable review
+
+Every pull request is reviewed by a Claude Fable model before it is created (rule by Lukas since
+2026-12-23, all repositories). The implementation itself is not done with Fable.
+
+1. The implementation is finished, `scripts/check.sh` passes and all of it is committed.
+2. Fable reviews the diff `origin/main...HEAD` of the branch, for a cross-repo task the diffs of
+   all repositories together: errors, lost data, wrong units, missing tests, broken rules of
+   `AGENTS.md`. The reviewer gets the task and the code, not the implementer's own judgement.
+3. Each finding is fixed in a commit of its own after the implementation (subject
+   `Fix review finding: <what>`), with a test where one can show the error. No amend, no squash
+   and no rebase that folds these commits into others: they document what the review found.
+4. Findings that are not fixed get a reason. Then the PR is created; its section "Fable review"
+   lists the findings with their commits, or says that there were none.
+
+Pull requests that only a bot writes (release-plz, Dependabot, `bump.yml`) are exempt. The physics
+review by the `physics-verifier` is a separate step and stays.
 
 ## Commit trailer
 

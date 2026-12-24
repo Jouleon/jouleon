@@ -70,8 +70,9 @@ jobs:
           pin() { sed -n "s/^$1 = { git = \"[^\"]*\", tag = \"\([^\"]*\)\".*/\1/p" Cargo.toml; }
           git clone -q --depth 1 --branch "$(pin jouleon-io)" https://github.com/jouleon/jouleon-io "$RUNNER_TEMP/jouleon-io"
           git clone -q --depth 1 --branch "$(pin jouleon-app)" https://github.com/jouleon/jouleon-app "$RUNNER_TEMP/jouleon-app"
+          git clone -q --depth 1 --branch "$(pin jouleon-python)" https://github.com/jouleon/jouleon-python "$RUNNER_TEMP/jouleon-python"
           JOULEON_IO_DIR="$RUNNER_TEMP/jouleon-io" bash scripts/test-data.sh
-          JOULEON_IO_DIR="$RUNNER_TEMP/jouleon-io" bash scripts/test-data.sh --repo "$RUNNER_TEMP/jouleon-app"
+          JOULEON_IO_DIR="$RUNNER_TEMP/jouleon-io" JOULEON_PYTHON_DIR="$RUNNER_TEMP/jouleon-python" bash scripts/test-data.sh --repo "$RUNNER_TEMP/jouleon-app"
       # Every pinned building block resolves to its tag, none twice (a building block that still
       # pins an older tag of a lower one would link two copies; R6 #325).
       - name: Pins in Cargo.lock

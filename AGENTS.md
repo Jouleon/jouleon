@@ -125,7 +125,11 @@ integrator role, may edit them:
   A human-written commit uses `Implemented-by: <name> (human)`. Details:
   [docs/agents/README.md](docs/agents/README.md#commit-trailer).
 - Before handoff: `scripts/check.sh` of the repository passes (`scripts/check-all.sh` here for a
-  cross-repo task), then fill the PR template (this repo's `.github/pull_request_template.md`,
+  cross-repo task) and the work is committed. Then a Claude Fable model reviews the branch,
+  **before** the pull request is created; what it finds is fixed in commits of their own on top,
+  never amended or squashed, so that the review stays visible in the history
+  ([docs/agents/README.md](docs/agents/README.md#fable-review)).
+- Then open the PR and fill the PR template (this repo's `.github/pull_request_template.md`,
   the organisation's from jouleon/.github elsewhere), including the verification section.
 - A PR that changes physics needs a review from a verification role before merge
   (see [docs/agents/README.md](docs/agents/README.md)).

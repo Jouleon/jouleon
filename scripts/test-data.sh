@@ -23,11 +23,14 @@
 #                                  block repos cloned next to this one (since R3 #322 and R4
 #                                  #323); used by scripts/check-all.sh and CI
 #
-# The app repo jouleon-app (since R5, #324) also holds two copies outside tests/shared/, checked
+# The app repo jouleon-app (since R5, #324) also holds three copies outside tests/shared/, checked
 # when it is one of the --repo directories:
 #
 #   app/assets/examples/<name>.jouleon        is a copy of  examples/projects/<name>.jouleon
 #                                             (every example project, bundled in the app)
+#   app/assets/examples/c-controller/<name>   is a copy of  examples/c_controller/<name> of the
+#                                             repo jouleon-python (../jouleon-python, or
+#                                             JOULEON_PYTHON_DIR; skipped without that checkout)
 #   app/test/shared/bug_report.yml            is a copy of  .github/ISSUE_TEMPLATE/bug_report.yml
 #                                             (the issue form the app's crash report fills in)
 #
@@ -37,6 +40,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 io_dir=${JOULEON_IO_DIR:-../jouleon-io}
 io_dir=${io_dir%/}
+python_dir=${JOULEON_PYTHON_DIR:-../jouleon-python}
+python_dir=${python_dir%/}
 
 source_of() { # copy path -> source path
   local rel=${1#*tests/shared/}
@@ -133,6 +138,20 @@ for app in "${app_dirs[@]}"; do
       status=1
     fi
   done
+  if [[ -d $python_dir/examples/c_controller ]]; then
+    for src in "$python_dir"/examples/c_controller/*.{md,py,c}; do
+      check_pair "$src" "$app/app/assets/examples/c-controller/$(basename "$src")"
+    done
+    for copy in "$app"/app/assets/examples/c-controller/*; do
+      if [[ ! -f $python_dir/examples/c_controller/$(basename "$copy") ]]; then
+        echo "test data: $copy has no source in $python_dir/examples/c_controller/" >&2
+        status=1
+      fi
+    done
+  else
+    echo "test data: the C controller example is skipped (no checkout at $python_dir;" \
+      "scripts/check-all.sh clones it)"
+  fi
   check_pair .github/ISSUE_TEMPLATE/bug_report.yml "$app/app/test/shared/bug_report.yml"
 done
 [[ $status == 0 ]] && echo "test data: $n copies match their sources"
