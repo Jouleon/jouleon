@@ -22,10 +22,12 @@ number is calculated on your own computer.
   and heat-sink temperatures and the efficiency.
 - Or type it: `f_sw 400k` changes the switching frequency and calculates, `/show report` opens the
   report.
+- Draw your own circuit in the schematic editor or open a SPICE netlist, simulate it and look at
+  the curves in the plot. The example "Controlled buck 48 V → 12 V with a load step" shows both.
 - Run a parameter sweep (e.g. efficiency over load current), save the project as a download and
   export the PDF report.
-- The schematic editor, 2D field page, magnetics designer, load profiles, optimizer, assistant
-  and MCP server need the [desktop or Android app](https://github.com/jouleon/jouleon/releases).
+- The 2D field page, magnetics designer, load profiles, optimizer, assistant and MCP server need
+  the [desktop or Android app](https://github.com/jouleon/jouleon/releases).
 - A recent Chrome, Edge or Firefox is needed (threaded WebAssembly). The demo always shows the
   latest release.
 

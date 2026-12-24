@@ -61,6 +61,7 @@ gantt
     v3.4.0 Assistant as main input     :milestone, m340, 2027-02-26, 0d
     v3.5.0 Phone, web demo, completion :milestone, m350, 2027-03-19, 0d
     v3.6.0 Controller as a script      :milestone, m360, 2026-12-23, 0d
+    v3.7.0 Schematic, plot in web demo :milestone, m370, 2026-12-24, 0d
 ```
 
 *Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v4.0.0 on hold) are not in
@@ -102,7 +103,8 @@ the chart.*
 | **v3.3.0 – Side tabs** | 29 Jan 2027 | 🟢 built 22 Dec, release notes 3.3.0 ready ([concept](https://github.com/jouleon/jouleon/blob/main/docs/roadmap/assistant-first-ui.md), #376–#379) | Conversation on the left, every page as a tab in a side panel on the right that opens by itself for new results; classic layout selectable | The examples can be opened, calculated and shown in both layouts |
 | **v3.4.0 – Assistant as the main input** | 26 Feb 2027 | 🟢 built 22 Dec, release notes 3.4.0 ready, evaluation with a cloud model open (#380–#383) | The assistant operates the app: create a project, change values, calculate, open a view, plot, undo; change cards with old and new values; the same actions as commands without AI; saved conversations | Every action works by word, command and click and is undoable |
 | **v3.5.0 – Assistant-first on phone and web, completion** | 19 Mar 2027 | 🟢 built 23 Dec, release notes 3.5.0 ready, field test open (#384–#386) | Conversation as start page on the phone with full-screen tabs; new interface in the web demo (commands, no AI); user guide; classic layout removed | Field test by Lukas: one real project from the first question to the PDF report |
-| **v3.6.0 – Digital controller as a script** | – | 🟢 built 23 Dec, release notes 3.6.0 ready | Closed control loop in own circuits: a script (PI and PID templates) measures and sets the duty cycles once per sampling period; editor in the app and the web demo; example with a controller in C over Python | The controlled buck holds 12 V through a load step |
+| **v3.6.0 – Digital controller as a script** | 23 Dec 2026 | 🟢 built 23 Dec, release notes 3.6.0 ready | Closed control loop in own circuits: a script (PI and PID templates) measures and sets the duty cycles once per sampling period; editor in the app and the web demo; example with a controller in C over Python | The controlled buck holds 12 V through a load step |
+| **v3.7.0 – Schematic and plot in the web demo** | 24 Dec 2026 | 🟢 built 24 Dec, release notes 3.7.0 ready | Schematic editor, own circuits and plot page in the browser; schematic and SPICE files by upload and download | The controlled buck shows its schematic and curves in the web demo |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 

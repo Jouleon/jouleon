@@ -346,7 +346,8 @@ way to answer a question about a converter, and the set stays within its size li
   tokens the assistant gets the app actions and a few calculation tools only
   (`Assistant::fit_context` in jouleon-ai).
 - A phone in landscape stays with one column: it is wide enough for two, but too low.
-- The web demo has the tabs project, results, report and help. Commands for other pages answer that
+- The web demo has the tabs project, results, report and help (since v3.7.0 also schematic and
+  plot). Commands for other pages answer that
   they are in the desktop app. Conversations are not saved there, and the browser keeps Ctrl+T,
   Ctrl+W, Ctrl+Tab and Ctrl+N for itself.
 - With the classic layout the choice of pages ("Settings" → "Tabs") and "More tools" on the start
