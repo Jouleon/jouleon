@@ -1,0 +1,58 @@
+{
+  "id": "control/buck-pi-light-load",
+  "description": "The same buck at 10 A with a given PI controller: the gain margin is set by the resonance of the output filter.",
+  "source": "numerical: finite-difference linearisation of the switched converter and eigenvalues of the closed loop (scipy), tests/oracle/v38_control_design.py",
+  "status": "active",
+  "tool": "controller_design",
+  "input": {
+    "topology": "buck",
+    "v_in": 48.0,
+    "v_out": 12.0,
+    "i_out": 10.0,
+    "l": 4.7e-06,
+    "c_out": 0.0002,
+    "r_l": 0.005,
+    "r_esr": 0.002,
+    "f_sw": 200000.0,
+    "kp": 0.001,
+    "ki": 40.0
+  },
+  "expected": [
+    {
+      "path": "/duty",
+      "value": 0.2510416667,
+      "rel_tol": 1e-08
+    },
+    {
+      "path": "/full_load/f_crossover_hz",
+      "value": 305.696223,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/full_load/phase_margin_deg",
+      "value": 91.793999,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/full_load/gain_margin",
+      "value": 2.8187095,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/full_load/m_s",
+      "value": 1.65243961,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/full_load/deviation_v_per_a",
+      "value": 0.135557339,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/full_load/t_recovery_s",
+      "value": 0.001295,
+      "rel_tol": 1e-06
+    }
+  ],
+  "slow": false
+}
