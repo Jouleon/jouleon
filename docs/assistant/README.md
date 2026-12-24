@@ -46,7 +46,7 @@ You can also choose any other GGUF file with "Choose file …" ("Model file (.gg
 (tokens)" and "Threads" ("0 = all cores") tune the local model.
 
 **Compact tool set.** A local model sees a compact subset of the tools (about 27 200 characters
-of tool text instead of about 70 000): the component library, buck, half-bridge and B6 losses,
+of tool text instead of about 220 000): the component library, buck, half-bridge and B6 losses,
 Z_th and T_j(t) of a Foster network, `evaluate_project`, `field2d_extract_rl`,
 `magnetics_losses`, the datasheet import, and since v2.12.0 also `optimize_design`,
 `load_profile_simulate` and `magnetics_design` (#287), and since v3.1.0 `lc_from_parameters`
@@ -135,7 +135,8 @@ shown, so you can check the inputs the model chose.
 The assistant can work on a project as context (the app passes the project that is open; on the
 command line `--project <file.jouleon>`). Then:
 
-- a short summary of the project (name, study and operating point as written, parts, thermal
+- a short summary of the project (name, study and operating point as written, element values of an
+  own circuit without the controller script, parts, thermal
   setup, embedded components; at most 1200 characters) is added to the model's instructions;
 - "evaluate my project" works without pasting it: `evaluate_project` and `validate_project` use
   the open project when the model leaves out the `project` argument (a project the model passes
