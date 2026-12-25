@@ -1,6 +1,6 @@
 # Jouleon – Schedule and milestones
 
-Status: 2026-12-24. This document is the schedule for the roadmap in
+Status: 2026-12-25. This document is the schedule for the roadmap in
 [strategy.md §11](strategy.md#11-roadmap). The milestones also exist as
 [GitHub Milestones](https://github.com/jouleon/jouleon/milestones) with a due date; they are
 generated from [roadmap/milestones.json](roadmap/milestones.json)
@@ -81,6 +81,7 @@ gantt
     v3.7.0 Schematic and plot in the web demo :milestone, m370, 2026-12-24, 0d
     v3.8.0 Controller design :milestone, m380, 2026-12-24, 0d
     v3.9.0 Real switching edges :milestone, m390, 2026-12-25, 0d
+    v3.10.0 Inductors, capacitors, real cores :milestone, m3100, 2026-12-25, 0d
 ```
 
 **On hold (decision Lukas, 2026-12-01):** v4.0.0 (Apple apps) and the milestone
@@ -130,6 +131,7 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
 | **v3.7.0 – Schematic and plot in the web demo** | ✅ implemented 2026-12-24 (asked for by Lukas; release notes [v3.7.0](releases/v3.7.0.md)); Lukas creates the tag | Schematic editor, own circuits and plot page in the browser, schematic and SPICE files by upload and download, question before unsaved work is lost; schematic and plot open as tabs with every project (switch in the settings); a schematic opens completely in view on every platform | The controlled buck shows its schematic and curves in the web demo; browser test in Chromium and Firefox green, web results = native |
 | **v3.8.0 – Controller design** | ✅ implemented 2026-12-24 (asked for by Lukas; release notes [v3.8.0](releases/v3.8.0.md)); Lukas creates the tag | Tool `controller_design`: gains of a PI or PID voltage controller for buck and boost from L, C, load, sampling time and delay, with phase and gain margin; deviation and settling time of load steps in the result of a run; the assistant designs, inserts and checks; language model in the web demo | Figures agree with an independent oracle and with the switched simulation |
 | **v3.9.0 – Real switching edges** | ✅ implemented 2026-12-25 (asked for by Lukas; release notes [v3.9.0](releases/v3.9.0.md)); Lukas creates the tag | Detailed MOSFET model in the core (channel, voltage-dependent capacitances, body diode with recovery, gate drive, package inductances); one edge of an ideal run calculated again; double-pulse test; import of PLECS loss models; the first real parts of the library (G3R40MT12K, G3F25MT06K); the same as tools for the assistant, MCP and Python (part of #315: B6, C3) | Energies, slopes and peaks agree with ngspice; comparison with the datasheets of the two parts |
+| **v3.10.0 – Inductors, capacitors and real cores** | ✅ implemented 2026-12-25 (asked for by Lukas; release notes [v3.10.0](releases/v3.10.0.md)); Lukas creates the tag | Filter inductor of boost, half bridge, full bridge and push-pull with its losses in the balance (#398); RMS current, ESR loss and ripple of the output capacitor (#399); 13 materials and 19 cores of Magnetics in the library; fringing in the L/C calculator; full bridge with a large leakage inductance; full-bridge example with the two Navitas MOSFETs; corrected MOSFET and IGBT symbols; project format 15 | Closed forms, independent oracles and the simulated circuits agree; the full-bridge example agrees with a hand calculation |
 | **v4.0.0 – Apple apps complete (macOS + iOS)** | on hold, only Lukas starts it manually (decision 2026-12-01; prepared: #210, `docs/roadmap/on-hold.md`) | macOS and iOS support only after the finished desktop app (decision Lukas, 2026-11-30): switch the macOS build (universal, signed, notarized, DMG) and CI jobs back on, llama.cpp link on Apple (OpenSSL in cpp-httplib, Metal); phase 7 iOS: XCFramework, TestFlight, App Store review (models as download) | Signed DMG and app in TestFlight or in the App Store |
 
 ## Assumptions of the estimate
