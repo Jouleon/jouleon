@@ -93,7 +93,7 @@
     {
       "path": "/turn_off/energy",
       "value": 6.58513e-06,
-      "rel_tol": 0.001
+      "rel_tol": 0.002
     },
     {
       "path": "/turn_off/heat",

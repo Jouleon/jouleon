@@ -141,7 +141,7 @@ Tools available through all paths include converter losses for every template
 (`buck_losses`, `boost_losses`, `dab_losses`, `flyback_losses`, …), thermal tools
 (`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`),
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), real
-switching edges (`switching_edge`, `double_pulse_test`),
+switching edges (`switching_edge`, `double_pulse_test`; not for a local model in the app),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
 (`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,
 since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/jouleon/jouleon/blob/main/docs/surrogate.md)) and
