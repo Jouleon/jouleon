@@ -59,7 +59,7 @@ designer, lifetime models in the load profile, F_R models in `magnetics_losses`)
 `field2d_extract_rl` must name its frequencies (0 = DC); the surrogate-assisted search of
 `optimize_design` (`surrogate`, `surrogate_model`, `max_rounds`, since v2.13.0) is only in
 the full set. The tools themselves and the MCP schemas are unchanged. Projects of the other topologies go through `evaluate_project`; the
-schematic tools, mission and lifetime tools, `transformer_design`, `measurement_chain`, `workspace_changes_since_tag` and the other field tools
+schematic tools, `switching_edge`, `double_pulse_test`, `import_plecs_model`, mission and lifetime tools, `transformer_design`, `measurement_chain`, `workspace_changes_since_tag` and the other field tools
 need a cloud model or `--tools full`. The local context window defaults to 12 288 tokens
 (`--n-ctx` on the command line).
 
@@ -200,7 +200,11 @@ folder), not in the compact set and not in the web demo.
 5. "Save to library" stores the part with the datasheet, revision and page as the source
    of every value in `user_library.json` in the data folder.
 
-Parts of your own library cannot be selected in projects yet (planned follow-up).
+Parts of your own library can be chosen in the part pickers of a project; the project keeps a copy.
+
+"Import PLECS model …" on the same card reads the thermal description of a MOSFET in the PLECS XML
+format instead (since v3.9.0). The assistant (cloud model or `--tools full`) and MCP clients read such
+a file with `import_plecs_model`; the tool saves nothing.
 
 ## Command line
 

@@ -1,0 +1,125 @@
+{
+  "id": "switching/hemt-double-pulse",
+  "description": "Double pulse of a GaN-like HEMT half bridge at 400 V, 15 A: energies, slopes and peaks with voltage-dependent capacitances and package inductances.",
+  "source": "numerical: ngspice 42, tests/ngspice/double_pulse.py of jouleon-core v3.5.0, case hemt",
+  "status": "active",
+  "tool": "double_pulse_test",
+  "input": {
+    "device": {
+      "id": "example-hemt-650v",
+      "description": "GaN-like example HEMT of tests/ngspice/double_pulse.py in jouleon-core (invented values)",
+      "v_ds_max": 650.0,
+      "transfer": [
+        {
+          "v_gs": 2.8,
+          "i_d": 12.0
+        },
+        {
+          "v_gs": 3.8,
+          "i_d": 31.66818985854946
+        }
+      ],
+      "alpha": 1.4,
+      "lambda": 0.002,
+      "v_gs_on": 6.0,
+      "r_ds_on_25": 0.05,
+      "r_ds_on_tc": 0.0,
+      "capacitances": [
+        {
+          "v_ds": 0.0,
+          "c_iss": 2.9e-10,
+          "c_oss": 3.4e-10,
+          "c_rss": 4e-11
+        },
+        {
+          "v_ds": 50.0,
+          "c_iss": 2.52e-10,
+          "c_oss": 2.22e-10,
+          "c_rss": 2e-12
+        },
+        {
+          "v_ds": 150.0,
+          "c_iss": 2.52e-10,
+          "c_oss": 6.2e-11,
+          "c_rss": 2e-12
+        }
+      ],
+      "r_g_int": 1.0,
+      "package": {
+        "l_d": 1e-09,
+        "l_s": 2e-10,
+        "l_g": 1e-09,
+        "kelvin_source": false
+      },
+      "source": {
+        "kind": "example",
+        "note": "round invented values"
+      }
+    },
+    "v_bus": 400.0,
+    "i_load": 15.0,
+    "t_j": 25.0,
+    "drive": {
+      "v_on": 6.0,
+      "v_off": -3.0,
+      "r_g_on": 10.0,
+      "r_g_off": 4.0,
+      "t_edge": 5e-09
+    },
+    "l_loop": 4e-09,
+    "r_loop": 0.1
+  },
+  "expected": [
+    {
+      "path": "/turn_on/energy",
+      "value": 3.17724e-05,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/turn_on/heat",
+      "value": 3.78291e-05,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/turn_on/dv_dt",
+      "value": 60252600000.0,
+      "rel_tol": 0.003
+    },
+    {
+      "path": "/turn_on/i_d_peak",
+      "value": 32.9098,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/turn_off/energy",
+      "value": 6.58513e-06,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/turn_off/heat",
+      "value": 2.19096e-07,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/turn_off/dv_dt",
+      "value": 86705500000.0,
+      "rel_tol": 0.003
+    },
+    {
+      "path": "/turn_off/v_ds_peak",
+      "value": 419.586,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/freewheel/v_ds_peak",
+      "value": 423.991,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/freewheel/v_gs_peak",
+      "value": -0.2333,
+      "rel_tol": 0.003
+    }
+  ],
+  "slow": false
+}
