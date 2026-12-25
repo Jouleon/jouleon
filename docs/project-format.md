@@ -175,8 +175,8 @@ Since version 11 every template study (the three below included) may also hold t
 | `max_periods` | – | switching | Period limit (default 100 000) |
 | `ss_tol` | 1 | switching, shooting | Steady-state residual (default 1e-9) |
 | `h_max` | s | switching, shooting | Largest step (default 1/(100·f_sw)) |
-| `c_out` | F | switching, shooting; buck, half bridge, boost, flyback | Template output capacitor (required there, no default) |
-| `c_out` | F | switching, shooting; full bridge, push-pull | Output capacitor, optional: without it the core's nominal value for the operating point is used |
+| `c_out` | F | all; buck, half bridge, boost, flyback | Template output capacitor (required in switching and shooting, no default; since version 15 also the analytic output ripple) |
+| `c_out` | F | all; full bridge, push-pull | Output capacitor, optional: without it the core's nominal value for the operating point is used |
 | `esr` | Ω | all; topologies with an output capacitor | Series resistance of the output capacitor (version 15, see below) |
 | `f_out` | Hz | switching, shooting; B6 | Output frequency (required there, no default) |
 
