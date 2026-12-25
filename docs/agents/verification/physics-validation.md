@@ -158,6 +158,18 @@ same equations written as behavioural sources (`tests/ngspice/double_pulse.py` o
 | ✓ `double_pulse_agrees_with_ngspice`, `hot_…`, `dibl_…` | The same with body diode and reverse recovery, at 25 °C, at 150 °C and with a threshold voltage that falls with V_DS, rel 5e-4 | ngspice |
 | ✓ `total_loss_agrees_with_ngspice` | Loss of both edges including the ringing, rel 1e-2 (at 48 V bus voltage 4e-2, the formula assumes a bus voltage far above the drop over the loop) | ngspice |
 
+### Inductors, output capacitor and full bridge (v3.10.0)
+
+Tests of jouleon-core (`tests/converter_passives.rs`, `src/topology/full_bridge.rs`,
+`tests/full_bridge_reference.rs`) and of this repository.
+
+| Check | Expected value |
+|-------|----------------|
+| Inductor and output-capacitor currents of the converters | closed forms and the simulated circuits (modes 2 and 3) |
+| Full bridge with a duty-cycle loss of 23 to 47 %, rel 1e-9 | Newton solution of `tests/oracle/v23_full_bridge.py`, confirmed by its brute-force simulation |
+| Full bridge up to the limit D = 1: slopes, mean, energy balance | equations of the ideal circuit |
+| `full_bridge_with_the_navitas_mosfets_matches_the_hand_calculation` | currents of the oracle and datasheet values, rel 1e-6; mode 3 within 1 % |
+
 ### 2D field cases (phase 5) {#2d-field-cases}
 
 | Id | Formulation | Check | Expected value |

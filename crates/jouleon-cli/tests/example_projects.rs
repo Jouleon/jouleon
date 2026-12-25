@@ -110,6 +110,12 @@ fn full_bridge_with_the_navitas_mosfets_matches_the_hand_calculation() {
         assert!((p - loss).abs() < 1e-6 * loss, "{}: {p} W", d.part);
         assert!((d.t_j - t_j).abs() < 1e-5, "{}: {} °C", d.part, d.t_j);
     }
+    // The simulated circuit (mode 3) has the on-state drops, the magnetizing current and the
+    // rectifier snubber that the hand calculation leaves out: total within 1 %.
+    let mut shooting = doc.clone();
+    shooting.project.simulation.mode = jouleon_io::SimulationMode::Shooting;
+    let total = jouleon_io::evaluate_document(&shooting).unwrap().total_loss;
+    assert!((total - 61.091).abs() < 0.01 * 61.091, "{total} W");
 }
 
 /// `controlled-buck.jouleon`: the script holds 12 V before and after the load step from 10 A to

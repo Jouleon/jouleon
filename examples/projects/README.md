@@ -9,9 +9,9 @@ checks it, and `JOULEON_UPDATE_EXAMPLES=1 cargo test -p jouleon-cli --test examp
 rewrites them (then copy the files into the `input.project` of
 `tests/reference/examples/*/case.json`). The app bundles copies in `app/assets/examples/` of the
 repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.sh --sync --repo
-../jouleon-app` updates them, and CI checks that they are equal. They use only generic `example-*`
-parts and the generic `example-ferrite` core material (illustrative values, no real
-datasheet). All
+../jouleon-app` updates them, and CI checks that they are equal. Except `full-bridge-dc-dc.jouleon`
+(real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
+`example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
 `controlled-buck.jouleon`, an own circuit that runs in the time domain.
 
@@ -144,7 +144,8 @@ row. They are not reference cases yet (no independent oracle for them in
 Isolated phase-shifted full bridge 800 V → 400 V, 25 A (10 kW), 100 kHz, n = 1.6, L_lk = 5 µH,
 ΔI = 5 A. Primary switches G3R40MT12K (1200 V), synchronous rectifier G3F25MT06K (650 V), both
 SiC MOSFETs of Navitas from the built-in library, 2 K/W case-ambient each, 40 °C. The primary
-blocks 800 V, the rectifier V_in/n = 500 V, both without overshoot. The semiconductor losses are
+blocks 800 V, the rectifier V_in/n = 500 V, both without overshoot (an ideal circuit: a real converter
+needs a clamp or more margin at the rectifier). The semiconductor losses are
 61.1 W (T_j up to 62 °C); transformer, filter inductor and capacitor losses are not included.
 Checked against a calculation from the oracle's currents and the datasheet values
 (`crates/jouleon-cli/tests/example_projects.rs`).
