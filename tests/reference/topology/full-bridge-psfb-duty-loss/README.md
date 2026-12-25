@@ -1,8 +1,8 @@
 # Phase-shifted full bridge with leakage inductance: duty loss
 
 Status **`active`** (V23-CORE-08): the tool `full_bridge_losses` (V23-AI-01) solves the
-interval equations below exactly (module docs of `crates/jouleon-core/src/topology/full_bridge.rs`,
-bracketed regula falsi on L_o with the valley current from the mean condition). The first mode-1
+interval equations below exactly (module docs of `src/topology/full_bridge.rs` in jouleon-core; a
+closed form since 3.6.1, before that a bracketed search on L_o). The first mode-1
 model (V23-CORE-04, #236) was first order in ε = L_lk/(n²·L_o) (≈ 1 % here): it kept the buck
 triangle I_out ∓ ΔI/2 with the slopes of L_o alone; the physics review V23-VER-02 part 2 (#239)
 measured relative deviations of 2.2e-4 (duty), 2.3e-4 (duty_eff), 2.1e-4 (I_in, power balance

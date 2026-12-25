@@ -69,7 +69,7 @@ fn example_projects_carry_a_current_schematic() {
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
         );
-        assert!(fresh.contains("\"format_version\": 14"), "{name:?}");
+        assert!(fresh.contains("\"format_version\": 15"), "{name:?}");
         if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
             own += 1;
         } else {
@@ -78,6 +78,44 @@ fn example_projects_carry_a_current_schematic() {
         }
     }
     assert_eq!((templates, own), (14, 1));
+}
+
+/// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
+/// MOSFETs of the library.
+///
+/// Expected values without the code under test: currents of `closed()` in
+/// `tests/oracle/v23_full_bridge.py` for the operating point (switch RMS 10.955 190 A, rectifier
+/// RMS 17.617 919 A, turn-off currents I_p/n and I_0/n), P = R_DS(on)(T_j)·I_rms² +
+/// E_off·(I/35 A)·f_sw, zero-voltage turn-on, and the fixed point T_j = 40 °C + P·(R_th,jc + 2 K/W).
+/// G3R40MT12K: 40 mΩ (57 mΩ at 175 °C), E_off 70 µJ at 35 A and 800 V, 0.53 K/W; G3F25MT06K:
+/// 20.5 mΩ (27 mΩ at 175 °C), 0.51 K/W.
+#[test]
+fn full_bridge_with_the_navitas_mosfets_matches_the_hand_calculation() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/projects/full-bridge-dc-dc.jouleon");
+    let text = std::fs::read_to_string(path).unwrap();
+    let doc = jouleon_io::ProjectDocument::from_json(&text).unwrap();
+    let r = jouleon_io::evaluate_document(&doc).unwrap();
+    assert_eq!(r.devices.len(), 8);
+    for d in &r.devices {
+        let (part, loss, t_j) = if d.part.starts_with("primary_a") {
+            ("G3R40MT12K", 8.742_809_1, 62.119_307)
+        } else if d.part.starts_with("primary_b") {
+            ("G3R40MT12K", 8.214_422_1, 60.782_488)
+        } else {
+            ("G3F25MT06K", 6.794_142_6, 57.053_298)
+        };
+        assert_eq!(doc.project.part(&d.part).unwrap().library_id, part);
+        let p = d.conduction + d.switching + d.reverse_recovery;
+        assert!((p - loss).abs() < 1e-6 * loss, "{}: {p} W", d.part);
+        assert!((d.t_j - t_j).abs() < 1e-5, "{}: {} °C", d.part, d.t_j);
+    }
+    // The simulated circuit (mode 3) has the on-state drops, the magnetizing current and the
+    // rectifier snubber that the hand calculation leaves out: total within 1 %.
+    let mut shooting = doc.clone();
+    shooting.project.simulation.mode = jouleon_io::SimulationMode::Shooting;
+    let total = jouleon_io::evaluate_document(&shooting).unwrap().total_loss;
+    assert!((total - 61.091).abs() < 0.01 * 61.091, "{total} W");
 }
 
 /// `controlled-buck.jouleon`: the script holds 12 V before and after the load step from 10 A to
