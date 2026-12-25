@@ -147,6 +147,17 @@ V23-VER-02 part 2; interface in
 | ✓ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
 | ✓ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
 
+### Real switching edges (v3.9.0)
+
+Tests of jouleon-core (`tests/circuit_detailed.rs`) and one case here, all against ngspice 42 with the
+same equations written as behavioural sources (`tests/ngspice/double_pulse.py` of jouleon-core).
+
+| Id | Check | Expected value |
+|----|-------|----------------|
+| ✓ `switching/hemt-double-pulse` | Double pulse of a GaN-like HEMT half bridge from datasheet values: energies, heat, peaks rel 1e-3, dv/dt rel 3e-3 | ngspice |
+| ✓ `double_pulse_agrees_with_ngspice`, `hot_…`, `dibl_…` | The same with body diode and reverse recovery, at 25 °C, at 150 °C and with a threshold voltage that falls with V_DS, rel 5e-4 | ngspice |
+| ✓ `total_loss_agrees_with_ngspice` | Loss of both edges including the ringing, rel 1e-2 (at 48 V bus voltage 4e-2, the formula assumes a bus voltage far above the drop over the loop) | ngspice |
+
 ### 2D field cases (phase 5) {#2d-field-cases}
 
 | Id | Formulation | Check | Expected value |

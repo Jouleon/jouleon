@@ -251,9 +251,10 @@ Missing data stays absent; Jouleon never fills a value in for a real part number
 
 A placement's `library_id` is looked up **first in the project's `components`, then in the
 built-in library** (`jouleon_io::resolve_component`). A component id that is also the id of a
-built-in part is a validation error ("id … is already used by a part of the built-in
-library"), so a project component never shadows a built-in one and the lookup order never has
-to decide. An id that neither knows is an error when the project is evaluated. Magnetic core
+built-in example part (`example-*`) is a validation error ("id … is already used by a part of the
+built-in library"). The part number of a real built-in part (since 3.9, e.g. `G3R40MT12K`) is allowed:
+the project may have been stored with its own record before the library got that part, and the
+project's record counts. An id that neither knows is an error when the project is evaluated. Magnetic core
 materials (`inductor.core.material`) are resolved in the built-in library only.
 
 ## Version 8 additions (Jouleon 2.x)

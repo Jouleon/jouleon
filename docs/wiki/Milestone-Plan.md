@@ -63,6 +63,7 @@ gantt
     v3.6.0 Controller as a script      :milestone, m360, 2026-12-23, 0d
     v3.7.0 Schematic, plot in web demo :milestone, m370, 2026-12-24, 0d
     v3.8.0 Controller design :milestone, m380, 2026-12-24, 0d
+    v3.9.0 Real switching edges :milestone, m390, 2026-12-25, 0d
 ```
 
 *Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v4.0.0 on hold) are not in
@@ -107,6 +108,7 @@ the chart.*
 | **v3.6.0 – Digital controller as a script** | 23 Dec 2026 | 🟢 built 23 Dec, release notes 3.6.0 ready | Closed control loop in own circuits: a script (PI and PID templates) measures and sets the duty cycles once per sampling period; editor in the app and the web demo; example with a controller in C over Python | The controlled buck holds 12 V through a load step |
 | **v3.7.0 – Schematic and plot in the web demo** | 24 Dec 2026 | 🟢 built 24 Dec, release notes 3.7.0 ready | Schematic editor, own circuits and plot page in the browser; schematic and SPICE files by upload and download | The controlled buck shows its schematic and curves in the web demo |
 | **v3.8.0 – Controller design** | 24 Dec 2026 | 🟢 built 24 Dec, release notes 3.8.0 ready | Gains of a PI or PID voltage controller for buck and boost with phase and gain margin; load steps judged in the simulation; language model in the web demo | Figures agree with an independent oracle and with the switched simulation |
+| **v3.9.0 – Real switching edges** | 25 Dec 2026 | 🟢 built 25 Dec, release notes 3.9.0 ready | One switching edge of a run calculated again with real MOSFETs, double-pulse test, import of PLECS loss models, SiC MOSFETs G3R40MT12K and G3F25MT06K in the library; the same tools for the assistant, MCP and Python | Energies, slopes and peaks agree with ngspice |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 
