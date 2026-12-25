@@ -1,15 +1,17 @@
-# Jouleon project format (`.jouleon`), version 14
+# Jouleon project format (`.jouleon`), version 15
 
-Version 14 is the project format of Jouleon 3.6 (version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 15 is the project format of the Jouleon release after 3.9 (version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
 version 11 (Jouleon 2.3) seven new converter templates and a stored schematic on every
 template study (see [Version 11 additions](#version-11-additions-jouleon-23)),
 version 12 (Jouleon 2.10) the transformer and lifetime keys, version 13 (Jouleon 2.11) the
-multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211))
-and version 14 (Jouleon 3.6) the controller script of an own circuit (see
-[Version 14 additions](#version-14-additions-jouleon-36)).
+multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211)),
+version 14 (Jouleon 3.6) the controller script of an own circuit (see
+[Version 14 additions](#version-14-additions-jouleon-36)) and version 15 the inductor of more
+converters and the series resistance of the output capacitor (see
+[Version 15 additions](#version-15-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -55,7 +57,7 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `14` (files of versions 1 to 13 are read and migrated) |
+| `format_version` | integer | – | yes | `15` (files of versions 1 to 14 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -175,6 +177,7 @@ Since version 11 every template study (the three below included) may also hold t
 | `h_max` | s | switching, shooting | Largest step (default 1/(100·f_sw)) |
 | `c_out` | F | switching, shooting; buck, half bridge, boost, flyback | Template output capacitor (required there, no default) |
 | `c_out` | F | switching, shooting; full bridge, push-pull | Output capacitor, optional: without it the core's nominal value for the operating point is used |
+| `esr` | Ω | all; topologies with an output capacitor | Series resistance of the output capacitor (version 15, see below) |
 | `f_out` | Hz | switching, shooting; B6 | Output frequency (required there, no default) |
 
 `c_out` is not used by `dab`, `cllc` and `bidirectional_cll` (two stiff DC sides). The
@@ -399,6 +402,16 @@ are limited, because a project file can come from anywhere. It is checked when t
 circuit runs, not when the file opens, so an unfinished script can be stored. Example:
 [`examples/projects/controlled-buck.jouleon`](../examples/projects/controlled-buck.jouleon).
 
+## Version 15 additions
+
+Two optional inputs. A file of version 1 to 14 that has one of them (for the inductor: outside the
+buck study) is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `study.inductor` | object | Filter inductor of the studies `half_bridge`, `boost`, `full_bridge` and `push_pull`, with the same keys as in the buck study, `design` included. Its loss counts in the total loss, the efficiency and the load profile. These four studies need `i_ripple` > 0 with an inductor. `flyback`, `b6`, `dab`, `cllc` and `bidirectional_cll` have no plain filter inductor |
+| `simulation.esr` | Ω, ≥ 0 | Series resistance of the output capacitor (buck, half bridge, boost, full bridge, flyback, push-pull), constant over frequency and temperature. Its loss ESR·I_rms² counts in the total loss and the efficiency in every mode, its voltage in the output ripple. The simulated circuit and the stored schematic have no ESR, and the load profile does not include the loss |
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -419,6 +432,7 @@ when the user saves.
 | 11 → 12 | Only the version (version 12 adds `transformer`, `load_profile.rainflow_hysteresis` / `lifetime` and the inductor keys `steinmetz_t`, `mu_bias`, `c_th`); a file of version 1 to 11 that uses one of them is an error |
 | 12 → 13 | An own-circuit `study.sweep` becomes the top-level `sweep` with one `values` axis (`tests/data/v12_circuit_sweep.jouleon`, `tests/sweep.rs`); a file of version 1 to 12 with a top-level `sweep` is an error |
 | 13 → 14 | Only the version (version 14 adds `study.analysis.controller`); a file of version 1 to 13 that has one is an error |
+| 14 → 15 | Only the version (version 15 adds `study.inductor` outside the buck and `simulation.esr`); a file of version 1 to 14 that uses one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
