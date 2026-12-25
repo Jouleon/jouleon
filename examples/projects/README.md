@@ -132,12 +132,22 @@ h = (√π/2)·d, η = 5·h/h_w), and R_th = 16.67 K/W = ΔT/P of the design poi
 
 ## v2.3.0 template examples (format 11)
 
-`boost-converter`, `dab-800v-400v`, `full-bridge-dc-dc`, `flyback-converter`,
-`push-pull-converter`, `cllc-converter` and `bidirectional-cll` are the default
+`boost-converter`, `dab-800v-400v`, `flyback-converter`, `push-pull-converter`,
+`cllc-converter` and `bidirectional-cll` are the default
 projects of their templates (values of the template registry, `example-*` parts) with a name;
 the stored schematic is the layout of the study, the flyback result has the RCD clamp as its own
 row. They are not reference cases yet (no independent oracle for them in
-`tests/reference/examples/`; a verification task). 
+`tests/reference/examples/`; a verification task).
+
+### `full-bridge-dc-dc.jouleon` (real parts, since v3.10.0)
+
+Isolated phase-shifted full bridge 800 V → 400 V, 25 A (10 kW), 100 kHz, n = 1.6, L_lk = 5 µH,
+ΔI = 5 A. Primary switches G3R40MT12K (1200 V), synchronous rectifier G3F25MT06K (650 V), both
+SiC MOSFETs of Navitas from the built-in library, 2 K/W case-ambient each, 40 °C. The primary
+blocks 800 V, the rectifier V_in/n = 500 V, both without overshoot. The semiconductor losses are
+61.1 W (T_j up to 62 °C); transformer, filter inductor and capacitor losses are not included.
+Checked against a calculation from the oracle's currents and the datasheet values
+(`crates/jouleon-cli/tests/example_projects.rs`).
 
 ## `controlled-buck.jouleon` (digital controller as a script, format 14)
 
