@@ -393,13 +393,17 @@ jobs:
     steps:
       # Three ABIs with llama.cpp, the AAB and the APK need more than the ~14 GB the runner
       # leaves free (the v1.1.0 run died with "No space left on device"). Remove preinstalled
-      # SDKs this job does not use; the Android SDK stays.
+      # SDKs this job does not use; the Android SDK and JDK 21 stay. The tool cache links to that
+      # JDK, so setup-java below takes it from the image and downloads nothing (the v3.9.0 run
+      # stopped there: the download service of Adoptium was offline).
       - name: Free disk space
         run: |
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
             /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL \
-            /usr/local/share/powershell /usr/local/share/chromium /usr/lib/jvm
+            /usr/local/share/powershell /usr/local/share/chromium
+          sudo find /usr/lib/jvm -mindepth 1 -maxdepth 1 \
+            ! -path "$(readlink -f "$JAVA_HOME_21_X64")" -exec rm -rf {} +
           sudo docker image prune --all --force >/dev/null || true
           df -h /
       # The app sources: jouleon/jouleon-app at the tag pinned in Cargo.toml (job `app`).
