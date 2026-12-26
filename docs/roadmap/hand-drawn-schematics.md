@@ -15,7 +15,8 @@ released yet); H4, the recognition without a cloud model, is v3.12.0.
   circuit well and its connections badly, and a wrong connection looks just as convincing as a
   right one. The traced wires can be laid over the photo, where an error is seen.
 - **Drawn is drawn.** Nothing is corrected or completed silently. A gap, a crossing without a dot,
-  an open pin, a value that cannot be read, two readings that disagree: each is a question.
+  an open pin, a value that cannot be read, two readings that disagree: each is listed for the user
+  to check, and the app asks once more before it takes over a circuit with open questions.
   Values that are not in the drawing are marked as starting values.
 - **The AI never calculates** and is not needed: every step also works by hand, without a network.
 
@@ -45,17 +46,21 @@ The project format stays at version 15: the photo and the draft are not stored.
 ## Measured
 
 Photos of the public data set [CGHD](https://huggingface.co/datasets/lowercaseonly/cghd)
-(CC BY 4.0). The reference nets were read from the photos by hand before the program ran.
+(CC BY 4.0). The reference nets were read from the photos before the program ran, never taken from
+its output; the reader was Claude, not a person.
 
 | What | Result |
 |------|--------|
-| Wires, part boxes given, photos at 1600 px | 127 of 135 nets right |
+| Wires, part boxes given, photos of at most 1600 px | 127 of 135 nets right |
 | Parts read by Claude Opus 5.6 (three photos, 91 parts) | all found, all of the right kind |
 | Nets with the boxes Claude read (two of these photos) | 39 of 39 right |
 
-Limits: few photos, one run each; Claude read them inside a working session, not through the
+Limits: few photos, one run each; the kinds were judged by the reader, because the data set has no
+class for IGBTs and calls the six in one photo bipolar transistors; eight terminals of one photo
+were not listed; Claude read them inside a working session, not through the
 request the app sends. The photos were also used while the code was written, so other drawings can
-turn out worse. Seven of the photos are tests in jouleon-io.
+turn out worse. Seven of the photos are tests in jouleon-io; all their nets are right, the eight
+misses are in photos that are not stored there.
 
 ## Known limits
 
@@ -78,7 +83,7 @@ data. Details: `docs/privacy.md` in jouleon-app.
 
 - Training data: CGHD and artificial sketches from the app's own symbols (CGHD has no IGBT and
   only one class for field-effect transistors).
-- Model and weights under Apache-2.0 or MIT, for example RF-DETR (Nano to Large). No YOLO weights:
+- Model and weights under Apache-2.0 or MIT, for example RF-DETR (Nano to Large). No Ultralytics YOLO weights:
   they are AGPL and would block the commercial licence.
 - Inference in plain Rust, on desktop and Android. It fills the same draft as Claude and the user,
   so nothing else changes.
