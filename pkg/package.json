@@ -1,0 +1,23 @@
+{
+  "name": "jouleon-ffi",
+  "description": "Thin API layer for the Flutter app (flutter_rust_bridge)",
+  "version": "3.10.1",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jouleon/jouleon-app"
+  },
+  "files": [
+    "jouleon_ffi_bg.wasm",
+    "jouleon_ffi.js"
+  ],
+  "browser": "jouleon_ffi.js",
+  "homepage": "https://github.com/jouleon/jouleon",
+  "keywords": [
+    "flutter",
+    "ffi",
+    "flutter-rust-bridge",
+    "power-electronics",
+    "simulation"
+  ]
+}
