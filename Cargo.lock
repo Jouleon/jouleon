@@ -2910,7 +2910,7 @@ dependencies = [
 
 [[package]]
 name = "jouleon-cli"
-version = "3.10.0"
+version = "3.10.1"
 dependencies = [
  "clap",
  "jouleon-ai",
