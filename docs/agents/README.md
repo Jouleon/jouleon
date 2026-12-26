@@ -17,7 +17,7 @@ apply to all of them.
 | [jouleon-core](https://github.com/jouleon/jouleon-core) | `jouleon-core` | `core-solver` | `scripts/check.sh` |
 | [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | `fem2d` | `scripts/check.sh` |
 | [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | `library-io` | `scripts/check.sh` |
-| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate` | `library-io` | `scripts/check.sh` |
+| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate`, `jouleon-sketch` | `library-io` | `scripts/check.sh` |
 | [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) | `jouleon-vcs`: Git workspaces (sync, merge by meaning, branches, tags; layer 2, on io and library) | `interfaces` | `scripts/check.sh` |
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | `interfaces` | `scripts/check.sh` |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | `interfaces` | `scripts/check.sh` |
