@@ -15,7 +15,7 @@ New to Jouleon? Pick the link that matches what you want to do:
 | I want to … | Go to |
 |-------------|-------|
 | **Try Jouleon right now, without installing anything** | [Web demo](https://jouleon.github.io/jouleon/) |
-| **Watch how to use it, step by step** | [Get-started video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4) (8 minutes, English) |
+| **Watch how to use it, step by step** | [Get-started video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4) (9 minutes, English) |
 | **Understand what Jouleon does and how it works** | [Wiki](https://github.com/jouleon/jouleon/wiki) |
 | **See how accurate and fast the solver is** | [Benchmark report](https://jouleon.github.io/jouleon/benchmark/) |
 | **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
@@ -37,10 +37,10 @@ Android app. Use a recent Chrome, Edge or Firefox. The demo always shows the lat
 [![Get started with Jouleon: a boost converter from 400 V to 850 V, 10 kW, from the first number to the report](https://raw.githubusercontent.com/jouleon/.github/main/profile/jouleon-get-started.jpg)](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4)
 
 The [video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4)
-(MP4, 19 MB, with sound and English and German subtitles) designs a boost converter from 400 V to
+(MP4, 20 MB, with sound and English and German subtitles) designs a boost converter from 400 V to
 850 V with the desktop app: losses, output capacitor, plot, a real switching edge, parameter
-sweep, load profile, inductor with a real core, PDF report, schematic editor and a digital
-controller. Recorded with Jouleon 3.10.0.
+sweep, load profile, inductor with a real core, PDF report, schematic editor, a digital controller
+and the 2D field of the inductor. Recorded with Jouleon 3.10.0.
 
 ### Wiki
 
