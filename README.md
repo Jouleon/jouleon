@@ -15,7 +15,7 @@ New to Jouleon? Pick the link that matches what you want to do:
 | I want to … | Go to |
 |-------------|-------|
 | **Try Jouleon right now, without installing anything** | [Web demo](https://jouleon.github.io/jouleon/) |
-| **Watch how to use it, step by step** | [Get-started video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4) (8 minutes, English) |
+| **Watch how to use it, step by step** | [Get-started video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-started.mp4) (9 minutes, English) |
 | **Understand what Jouleon does and how it works** | [Wiki](https://github.com/jouleon/jouleon/wiki) |
 | **See how accurate and fast the solver is** | [Benchmark report](https://jouleon.github.io/jouleon/benchmark/) |
 | **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
