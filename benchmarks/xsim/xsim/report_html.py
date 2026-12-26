@@ -19,8 +19,11 @@ COLORS = {
     "ngspice": ("#f47230", "#e76624"),
     "openmodelica": ("#00b894", "#00a888"),
     "julia-mtk": ("#f2a600", "#d28e05"),
+    "geckocircuits": ("#6a4ce2", "#9887ef"),
 }
-LABELS = {"jouleon": "Jouleon", "ngspice": "ngspice", "openmodelica": "OpenModelica", "julia-mtk": "Julia / MTK"}
+OTHER_COLOR = ("#6b7280", "#9ca3af")
+LABELS = {"jouleon": "Jouleon", "ngspice": "ngspice", "openmodelica": "OpenModelica", "julia-mtk": "Julia / MTK",
+          "geckocircuits": "GeckoCIRCUITS"}
 UNITS = {"v": "V", "i": "A", "t": "°C"}
 
 
@@ -49,8 +52,8 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
     """`curves[case_id] = {"t": [...], "probes": {probe: {"expected": [...], "kind": str,
     "tools": {tool: [...]}}}}`."""
     data = {
-        "tools": [{"id": t, "label": LABELS.get(t, t), "light": COLORS.get(t, ("#6a4ce2", "#9887ef"))[0],
-                   "dark": COLORS.get(t, ("#6a4ce2", "#9887ef"))[1]} for t in tools],
+        "tools": [{"id": t, "label": LABELS.get(t, t), "light": COLORS.get(t, OTHER_COLOR)[0],
+                   "dark": COLORS.get(t, OTHER_COLOR)[1]} for t in tools],
         "cases": [],
         # What total and solver time cover per tool (Markdown backticks as <code>).
         "timeScope": {t: [_md_html(x) for x in TIME_SCOPE[t]] for t in tools if t in TIME_SCOPE},
@@ -146,7 +149,7 @@ nav a{color:var(--text2);margin-right:10px;font-size:12px}
 details{margin-top:6px}
 </style></head><body>
 <header>
-<h1>Jouleon kernel vs. ngspice, OpenModelica, Julia/MTK</h1>
+<h1>Jouleon kernel vs. ngspice, OpenModelica, Julia/MTK, GeckoCIRCUITS</h1>
 <div class="meta">__HEAD__</div>
 <div class="toggles" id="toggles"></div>
 </header>

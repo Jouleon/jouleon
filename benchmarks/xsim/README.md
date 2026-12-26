@@ -1,7 +1,7 @@
 # Cross-simulator comparison and benchmarking (xsim)
 
 Compares the **Jouleon kernel** (`jouleon-core`, driven through the CLI `jouleon transient`,
-tool `transient_simulate`) with established command-line simulators on Linux:
+tool `transient_simulate`) with established simulators on Linux, all run from the command line:
 
 | Tool | Version tested | How it runs | Solver used |
 |---|---|---|---|
@@ -9,8 +9,9 @@ tool `transient_simulate`) with established command-line simulators on Linux:
 | ngspice | 42 | `ngspice -b deck.cir` | SPICE MNA, trapezoidal, Newton, KLU sparse LU |
 | OpenModelica | 1.27 + MSL 4.0.0 | `omc build.mos` then `./Case` | Modelica DAE → C code, DASSL (BDF, variable order) |
 | Julia + ModelingToolkit | Julia ≥ 1.9, MTK 9/10 | `julia case.jl` | acausal model → `mtkcompile`/`structural_simplify`, Rodas5P |
+| [GeckoCIRCUITS](https://github.com/geckocircuits/GeckoCIRCUITS) | commit `bb07d416` (2026-02), Java 21 | `java GeckoBatch circuit.ipes …` (batch driver [`gecko/GeckoBatch.java`](gecko/GeckoBatch.java)) on an Xvfb display | nodal analysis, trapezoidal, **fixed time step**, dense LU |
 
-Only the kernel is compared: no Flutter app, no AI, no GUI tools. Everything runs headless on
+Only the kernel is compared: no Flutter app, no AI. Everything runs without a visible window on
 Linux (Ubuntu 24.04), locally or in the manual GitHub workflow `xsim.yml`.
 
 ## Strategy
@@ -35,6 +36,26 @@ source of truth). Adapters in [`xsim/tools/`](xsim/tools) translate it mechanica
 
 Translating from one file rules out "different circuit" errors and makes new cases cheap: write
 one JSON file, every tool gets it. Families (e.g. `rc-ladder`) generate circuits of growing size.
+
+**GeckoCIRCUITS** (simulator for power electronics in Java, GPL-3.0) has a graphical interface and no
+command-line mode. The adapter ([`xsim/tools/geckocircuits.py`](xsim/tools/geckocircuits.py)) writes a circuit
+file (`.ipes`), and the driver opens and simulates it through the program's scripting interface. The program
+stays external: `setup-linux.sh` builds it from a pinned commit, nothing of it is stored in this repository or
+linked into Jouleon.
+
+| Jouleon element | GeckoCIRCUITS |
+|---|---|
+| `resistor`, `inductor` + `i0`, `capacitor` + `v0` | the same component with its initial value |
+| `voltage_source` / `current_source` | constant or sine source (`step` and `pulse` stop with a clear message, no case uses them) |
+| `switch` | ideal switch (r_on, r_off) with a gate block |
+| `diode`, `igbt` | the program's diode and IGBT: piecewise linear with forward voltage, r_on, r_off, as in the kernel |
+| PWM `gate` | comparator sin(…) > cos(π·width/T): the program's own rectangle source adds up a triangle step by step and drifts where the period is no multiple of the step it needs |
+| `transformer` + `winding` | one coupled inductor per winding and one coupling block per pair, values of the ngspice deck; series resistor for r |
+| probes | voltmeter or ammeter block connected to a scope, which makes the program record the signal |
+
+The program labels its first step (0 to dt) with t = 0 and lets a gate signal act one step later. The adapter
+corrects this fixed offset of one step (derivation in its module text); otherwise the comparison would show
+the offset and not the error of the solver.
 
 **PWM gates.** `xsim.cases.gate_window` is the one definition of the kernel's gate (`Pwm::is_on`): the
 period starts at `phase`·T, the gate is on in [`phase`·T + `t_dead`, `phase`·T + `duty`·T) (complementary:
@@ -67,6 +88,14 @@ the case, and reports on the same uniform grid (`grid_points`). Tool output is i
 linearly onto that grid. ngspice does not store t = 0 under `uic`; grid points before its first
 time point are left out (not counted as error).
 
+**Exception: GeckoCIRCUITS** has a fixed time step and no error control, so `rel_tol` and `abs_tol` do not
+apply. The other tools treat `dt_max` as an upper limit and shorten the step where the tolerance asks for it; a
+fixed step has to be short everywhere. Every case uses the same rule: the step is `dt_max/k` with the smallest
+whole k ≥ 10 that puts every gate edge on the step grid (k = 10 in all present cases). The program does not
+restart the trapezoidal rule after a jump, so its error at the start and at switching edges is of first order in
+the step: with `dt_max` itself `rc-step` would be at 5.0e-3 (limit 1e-3) and `flyback` at 1.0e-2 (limit
+1e-2), with `dt_max/10` they are at 5.0e-4 and 3.6e-3. The price is run time: at least ten steps per `dt_max`.
+
 ### 4. Metrics
 
 - **Accuracy**: `max_k |y_k − ref_k| / max_k |ref_k|` per probe over the grid.
@@ -80,16 +109,19 @@ time point are left out (not counted as error).
   | ngspice | process start, read the deck, transient analysis, `wrdata` output | "Transient analysis time" (`rusage trantime`): the time-step loop only, in steps of 1 ms |
   | OpenModelica | `omc` translation + C compilation (*build*, also shown separately) plus the run of the executable (start, initialisation, integration, CSV output) | "simulation" from `-lv=LOG_STATS`: the DASSL integration only |
   | Julia/MTK | process start, package load, system build, ODE problem, first solve incl. JIT, warm repeats, CSV output | warm `solve` in the running session (`@elapsed`, median of the repeats); first solve incl. JIT shown in brackets |
+  | GeckoCIRCUITS | start of the Java machine and the program, opening the circuit file, netlist, first simulation, writing the signals | the time-step loop, measured by the driver: median of warm repeats in one process; first simulation incl. JIT shown in brackets |
 
   Compare solver times between tools for the kernels and total times for the user's view. The
   texts come from `TIME_SCOPE` in `xsim/report.py` (Markdown and HTML report).
 - **Solver statistics**: accepted/rejected steps (Jouleon, Julia), time points and Newton
-  iterations (ngspice), steps, f and Jacobian evaluations (OpenModelica).
+  iterations (ngspice), steps, f and Jacobian evaluations (OpenModelica), steps and step length
+  (GeckoCIRCUITS).
 - **Scaling**: `rc-ladder-N` with N = 10, 100, 1000 (21 to 2001 elements) and the same 1000 time
   steps shows how the linear solve scales with circuit size.
 
 Fairness notes: OpenModelica and Julia pay a fixed compile cost (seconds to minutes) that pays
 off for long runs and parameter sweeps; the report therefore shows build/JIT and solve separately.
+GeckoCIRCUITS pays a fixed start-up of a few seconds (Java machine and user interface).
 Timings depend on the machine: compare tools within one report, not across machines.
 
 ### 5. Expected values in the report
@@ -326,7 +358,7 @@ rule: global error bound reached, but the steps grow like rel_tol^(−1/2) (abou
 ## Running it
 
 ```bash
-# Once (Ubuntu 24.04, needs sudo + internet): ngspice, OpenModelica + MSL, Julia + MTK
+# Once (Ubuntu 24.04, needs sudo + internet): ngspice, OpenModelica + MSL, Julia + MTK, GeckoCIRCUITS
 benchmarks/xsim/setup-linux.sh
 #   or, where build.openmodelica.org / julialang.org are blocked (e.g. the Claude cloud sandbox):
 benchmarks/xsim/setup-linux.sh --conda /opt/xsim && source /opt/xsim/env.sh
@@ -348,14 +380,17 @@ script with the tool logs (to re-run a single tool by hand).
 
 Environment variables: `JOULEON_BIN` (CLI binary, default `target/release/jouleon`),
 `XSIM_MSL_DIR` (MSL directory when OpenModelica has no library installed), `XSIM_JULIA`,
-`XSIM_JULIA_PROJECT` (Julia binary and project, default `benchmarks/xsim/julia`).
+`XSIM_JULIA_PROJECT` (Julia binary and project, default `benchmarks/xsim/julia`), `XSIM_GECKO_JAR`
+(GeckoCIRCUITS with its dependencies, built by `setup-linux.sh` as `~/.xsim-gecko/gecko.jar`; without it
+`geckocircuits` is left out; needs `java`, `javac` and `Xvfb`).
 
 CI: workflow **Cross-simulator benchmark** (`.github/workflows/xsim.yml`), Linux only, started by
 hand (Run workflow, optional case list and repeat count) or by the PR label `ci:xsim`. It never
 runs on push or on normal PR events, so it costs nothing unless started. The report lands in the
 job summary and as artifact `xsim-results`. If `benchmarks/xsim/baselines/ubuntu-latest.json` exists it is
 used as `--baseline` (performance gate, section 7). Julia is best effort: if it or the ModelingToolkit
-packages do not install, `julia-mtk` is skipped or its cases are listed under *Errors*; only Jouleon failures
+packages do not install, `julia-mtk` is skipped or its cases are listed under *Errors*. GeckoCIRCUITS is best
+effort too and is skipped with a warning if its download or build fails. Only Jouleon failures
 (and performance regressions) fail the job. Start the workflow by hand once per release before the tag
 ([docs/releasing.md](../../docs/releasing.md)).
 
@@ -370,6 +405,15 @@ version bar, report.md, results.json), published on GitHub Pages at
 - Translators cover R, C, L, V/I sources (dc, step, pulse, sine), PWM switches, diodes, IGBTs (with
   `phase`/`t_dead`) and transformers with 2 to 4 windings. Switches, diodes and IGBTs need `r_on > 0`
   (ngspice B source, Modelica); `pwl` sources stop with a clear message.
+- **GeckoCIRCUITS** (measured 2026-12-26 with ngspice 42 and OpenModelica 1.27 as the other tools):
+  - It meets the tolerance and the explicit checks in every case except probe `v_1` of `rc-ladder-10` and
+    `rc-ladder-100` (2.1e-3 and 2.2e-3, limit 1e-3): the time constant of the first section is 10 steps of
+    `dt_max`, and the first step after the voltage jump is only of first order.
+  - `rc-ladder-1000` is skipped (`--tool-max-elements geckocircuits=300` in the workflow). The program did not
+    finish joining the 2001 components to a netlist within 100 s, before the first time step.
+  - Gate edges need a step grid (`dt_max/k`, k ≤ 1000), and circuits with gates need zero initial values. Other
+    cases stop with a clear message.
+  - Recorded values have single precision (relative rounding 6e-8).
 - **Kernel input limit.** `transient_simulate` accepts up to `MAX_ELEMENTS` = 100 000 elements (raised from
   10 000 in v2.4.0, K3) and at most 10⁶ output values (time points × probes, K7). `rc-ladder-10000`
   (20 001 elements) runs with the sparse LU (K1) in about 2 s.

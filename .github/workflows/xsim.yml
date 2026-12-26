@@ -1,6 +1,6 @@
 name: Cross-simulator benchmark
 
-# Jouleon kernel vs. ngspice, OpenModelica and Julia/ModelingToolkit (benchmarks/xsim).
+# Jouleon kernel vs. ngspice, OpenModelica, Julia/ModelingToolkit and GeckoCIRCUITS (benchmarks/xsim).
 # Linux only and never on push (CI budget, Lukas 2026-11-28): start it by hand under
 # Actions -> "Cross-simulator benchmark" -> Run workflow, or label a PR `ci:xsim`. The release
 # workflow calls it on every `v*` tag (workflow_call, `soft-gate: true`) and puts the report into
@@ -55,7 +55,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build the kernel CLI (release)
         run: cargo build --release -p jouleon-cli
-      - name: Install ngspice, OpenModelica, Julia + ModelingToolkit
+      - name: Install ngspice, OpenModelica, Julia + ModelingToolkit, GeckoCIRCUITS
         run: |
           benchmarks/xsim/setup-linux.sh
           echo "$HOME/.juliaup/bin" >> "$GITHUB_PATH"
@@ -70,6 +70,8 @@ jobs:
           # and a failing Julia case is recorded as an error in the report (not a gate failure).
           tools="jouleon ngspice openmodelica"
           if command -v julia >/dev/null; then tools="$tools julia-mtk"; else echo "::warning::julia not installed, julia-mtk skipped"; fi
+          # GeckoCIRCUITS is best effort too: setup-linux.sh sets XSIM_GECKO_JAR only if its build worked.
+          if [ -f "${XSIM_GECKO_JAR:-}" ]; then tools="$tools geckocircuits"; else echo "::warning::GeckoCIRCUITS not built, geckocircuits skipped"; fi
           # Performance gate: only when a baseline for this runner type is committed
           # (benchmarks/xsim/baselines/ubuntu-latest.json, refresh: see README).
           baseline=()
@@ -84,7 +86,7 @@ jobs:
           (while sleep 60; do echo "[mem] $(free -m | awk '/Mem:/ {print $3 " MB used of " $2}')"; done) &
           status=0
           python3 -u benchmarks/xsim/run.py --tools $tools "${baseline[@]}" --timeout 600 \
-            --tool-max-elements julia-mtk=300 \
+            --tool-max-elements julia-mtk=300 geckocircuits=300 \
             --repeat "$REPEAT" --out xsim-results ${CASES:+--cases $CASES} || status=$?
           if [ "$status" -ne 0 ] && [ -n "$SOFT_GATE" ] && [ -f xsim-results/report.html ]; then
             # Release run: the report (with the failures in it) still goes into the web demo.

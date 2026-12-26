@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 from xsim import baseline  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
 from xsim import references  # noqa: E402
-from xsim.tools import Options, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
+from xsim.tools import Options, geckocircuits, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
 
 CASES = HERE / "cases"
 
@@ -117,6 +117,113 @@ class Translators(unittest.TestCase):
         self.assertIn(f"L_T1.m2 xl_T1_2 sec {25e-6!r}", net)
         self.assertTrue(jouleon_spice.handles(load("flyback")))
         self.assertFalse(jouleon_spice.handles(load("diode-buck")))
+
+
+class GeckoCircuits(unittest.TestCase):
+    """Circuit files for GeckoCIRCUITS; the expected values are worked out by hand from the case files."""
+
+    @staticmethod
+    def blocks(case, dt, tag):
+        """{component name: {keyword: rest of the line}} of the <Element...> blocks of one kind."""
+        out, cur = {}, None
+        for line in geckocircuits.circuit(case, dt, 10).splitlines():
+            if line == f"<{tag}>":
+                cur = {}
+            elif line == f"<\\{tag}>":
+                out[cur["idStringDialog"]] = cur
+                cur = None
+            elif cur is not None:
+                key, _, rest = line.partition(" ")
+                cur[key] = rest
+        return out
+
+    @staticmethod
+    def numbers(block):
+        return [float(x) for x in block["parameter[]"].split()]
+
+    def test_time_step(self):
+        # dt_max / 10 for every case: each gate edge is a multiple of it.
+        for name, dt in (("rc-step", 1e-6), ("sync-buck", 1e-8), ("diode-buck", 1e-8),
+                         ("igbt-half-bridge", 5e-8), ("flyback", 2e-8), ("transformer-4w", 5e-8)):
+            self.assertAlmostEqual(geckocircuits.time_step(load(name)) / dt, 1.0, places=9, msg=name)
+        # T = 1 us, D = 0.35, dt_max = 0.2 us: the edge at 0.35 us misses the grids of 0.2/10 us
+        # (17.5 steps) and 0.2/11 us (T is 55 steps, the edge 19.25); 0.2/12 us gives 21 and 60 steps.
+        case = copy.deepcopy(load("diode-buck"))
+        case.dt_max = 2e-7
+        for e in case.elements():
+            if "gate" in e:
+                e["gate"] = {"f_sw": 1e6, "duty": 0.35}
+        self.assertAlmostEqual(geckocircuits.time_step(case) * 1e6, 0.2 / 12, places=12)
+
+    def test_step_grid_out_of_reach_is_refused(self):
+        case = copy.deepcopy(load("diode-buck"))
+        for e in case.elements():
+            if "gate" in e:
+                e["gate"] = {"f_sw": 1e5, "duty": 1.0 / math.pi}
+        with self.assertRaises(ValueError):
+            geckocircuits.time_step(case)
+
+    def test_components(self):
+        case = load("igbt-half-bridge")
+        lk = self.blocks(case, 5e-8, "ElementLK")
+        self.assertEqual(len(lk), 14)
+        # parameters: present resistance (off at the start), forward voltage, r_on, r_off
+        self.assertEqual((lk["S1A"]["typ"], self.numbers(lk["S1A"])[:4]), ("10", [1e6, 1.0, 0.03, 1e6]))
+        self.assertEqual((lk["D2A"]["typ"], self.numbers(lk["D2A"])[:4]), ("6", [1e6, 0.8, 0.02, 1e6]))
+        self.assertEqual((lk["D2A"]["labelAnfangsKnoten[]"], lk["D2A"]["labelEndKnoten[]"]), ("/n_0", "/n_swA"))
+        self.assertTrue(lk["S1A"]["parameterString[]"].startswith("/GATE_S1A/"))
+
+    def test_gate_signal_equals_the_gate_window(self):
+        # The program evaluates A sin(2 pi f t - phase) > constant at the label t = n dt and uses the
+        # result for the step from t to t + dt. Leg A (T = 50 us): S1A on [7, 42.5) us, S2A on
+        # [44.5, 55) us, so on at t = 0 until 5 us and from 44.5 us on.
+        case, dt = load("igbt-half-bridge"), 5e-8
+        control = self.blocks(case, dt, "ElementCONTROL")
+
+        def on(name, n):
+            _, a, f, offset, phase = self.numbers(control[f"SIN_{name}"])[:5]
+            level = self.numbers(control[f"CONST_{name}"])[0]
+            return a * math.sin(2.0 * math.pi * f * n * dt - math.radians(phase)) + offset > level
+
+        for n in range(3000):  # three periods
+            t = n % 1000  # steps of 0.05 us in the period
+            self.assertEqual(on("S1A", n), 140 <= t < 850, n)
+            self.assertEqual(on("S2A", n), t < 100 or t >= 890, n)
+
+    def test_transformer_coupling(self):
+        lk = self.blocks(load("transformer-4w"), 5e-8, "ElementLK")
+        # As in the ngspice deck: L_22 = 200 uH * 2^2 + 8 uH, M_12 = 200 uH * 2.
+        self.assertAlmostEqual(self.numbers(lk["T1B"])[0], 8.08e-4, places=15)
+        self.assertEqual(self.numbers(lk["R_T1B"])[0], 0.2)
+        k12 = 4e-4 / math.sqrt((2e-4 + 2e-6) * (8e-4 + 8e-6))
+        self.assertAlmostEqual(self.numbers(lk["K_T1_T1B"])[0], k12, places=12)
+        self.assertTrue(lk["K_T1_T1B"]["parameterString[]"].startswith("/T1/T1B/"))
+        self.assertEqual(len([x for x in lk if x.startswith("K_")]), 6)
+
+    def test_sine_source_is_advanced_by_one_step(self):
+        # The first step (0 to dt) is computed under the label 0, so without gates the source has to
+        # give its value at t + dt: A sin(2 pi f t - phase) with
+        # phase = -(90 + 360 f dt) degrees; the case starts its 20 kHz sine at pi/2.
+        case = load("transformer-4w")
+        src = [e for e in case.elements() if e["kind"] == "voltage_source"][0]
+        par = self.numbers(self.blocks(case, 5e-8, "ElementLK")[src["name"]])
+        self.assertEqual(par[0], 402.0)
+        self.assertEqual(par[2], 2e4)
+        self.assertAlmostEqual(par[4], -(90.0 + 360.0 * 2e4 * 5e-8), places=9)
+
+    def test_unsupported_input_is_refused(self):
+        case = copy.deepcopy(load("rc-step"))
+        for e in case.elements():
+            if e["kind"] == "voltage_source":
+                e["waveform"] = {"kind": "step", "t": 1e-3}
+        with self.assertRaisesRegex(ValueError, "waveform step"):
+            geckocircuits.circuit(case, 1e-6, 10)
+        case = copy.deepcopy(load("sync-buck"))
+        for e in case.elements():
+            if e["kind"] == "capacitor":
+                e["v0"] = 5.0
+        with self.assertRaisesRegex(ValueError, "initial values"):
+            geckocircuits.circuit(case, 1e-8, 10)
 
 
 class RcLadderReference(unittest.TestCase):
@@ -294,5 +401,8 @@ class RunTimeReportTests(unittest.TestCase):
         self.assertIn("| rc | 3 | 3.0 ms | 2.50 s (build 2.40 s + run 100.0 ms) |", total)
         self.assertIn(report.TIME_SCOPE["jouleon"][1], md)
         self.assertIn(report.TIME_SCOPE["openmodelica"][0], md)
+        # Tools with a just-in-time compiler show the first solve next to the warm one.
+        self.assertEqual(report.solver_cell("geckocircuits", {"solve_s": 0.02, "first_solve_s": 0.1}),
+                         "20.0 ms (first 100.0 ms)")
         # A tool that reports no solver time shows a dash, not its total time.
         self.assertEqual(report.solver_cell("jouleon", {"total_wall_s": 0.1}), "–")
