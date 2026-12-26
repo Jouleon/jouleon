@@ -23,7 +23,7 @@
 # also published to the gh-pages branch for GitHub Pages (job `pages`).
 #
 # Benchmark (on a `v*` tag only): job `xsim` runs the cross-simulator benchmark (xsim.yml, Jouleon
-# kernel vs. ngspice, OpenModelica, Julia/MTK, GeckoCIRCUITS, about 25 min) and the web job puts its
+# kernel vs. ngspice, OpenModelica, Julia/MTK, GeckoCIRCUITS, about 35 min) and the web job puts its
 # report into the demo as the page benchmark/ (scripts/web/add_benchmark.py), linked from the demo's banner.
 # A failed accuracy or performance gate is only a warning here (the report shows it); if the
 # benchmark job fails completely, the demo gets a placeholder page and the release goes on.

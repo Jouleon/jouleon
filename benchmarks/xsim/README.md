@@ -55,7 +55,9 @@ linked into Jouleon.
 
 The program labels its first step (0 to dt) with t = 0 and lets a gate signal act one step later. The adapter
 corrects this fixed offset of one step (derivation in its module text); otherwise the comparison would show
-the offset and not the error of the solver.
+the offset and not the error of the solver. In a circuit with gates every switch is off during the first step.
+The correction then needs a circuit that stays idle without its switches; the adapter stops a case that does
+not (for example a boost converter), and gates together with a sine source.
 
 **PWM gates.** `xsim.cases.gate_window` is the one definition of the kernel's gate (`Pwm::is_on`): the
 period starts at `phase`·T, the gate is on in [`phase`·T + `t_dead`, `phase`·T + `duty`·T) (complementary:
@@ -79,7 +81,9 @@ Only the simulate command is timed. A switch gate without dead time is the only 
   eigen-decomposition). These judge every tool, Jouleon included, and never use a simulator
   (AGENTS.md rule 5).
 - **Consensus** otherwise: each tool is compared with the point-wise median of the *other* tools.
-  With three independent simulators, one outlier cannot move the reference.
+  With three independent simulators, one outlier cannot move the reference. GeckoCIRCUITS is compared with
+  this median but is never part of it (`compare.NO_CONSENSUS`): its fixed step has no error control, and in a
+  run with only one more tool half of its step error would be booked to Jouleon.
 
 ### 3. Equal solver settings
 
@@ -93,8 +97,8 @@ apply. The other tools treat `dt_max` as an upper limit and shorten the step whe
 fixed step has to be short everywhere. Every case uses the same rule: the step is `dt_max/k` with the smallest
 whole k ≥ 10 that puts every gate edge on the step grid (k = 10 in all present cases). The program does not
 restart the trapezoidal rule after a jump, so its error at the start and at switching edges is of first order in
-the step: with `dt_max` itself `rc-step` would be at 5.0e-3 (limit 1e-3) and `flyback` at 1.0e-2 (limit
-1e-2), with `dt_max/10` they are at 5.0e-4 and 3.6e-3. The price is run time: at least ten steps per `dt_max`.
+the step: with `dt_max` itself `rc-step` would be at 5.0e-3 (limit 1e-3) and `flyback` at 1.03e-2 (limit
+1e-2), both above their limits, with `dt_max/10` they are at 5.0e-4 and 3.6e-3. The price is run time: at least ten steps per `dt_max`.
 
 ### 4. Metrics
 
@@ -382,7 +386,8 @@ Environment variables: `JOULEON_BIN` (CLI binary, default `target/release/jouleo
 `XSIM_MSL_DIR` (MSL directory when OpenModelica has no library installed), `XSIM_JULIA`,
 `XSIM_JULIA_PROJECT` (Julia binary and project, default `benchmarks/xsim/julia`), `XSIM_GECKO_JAR`
 (GeckoCIRCUITS with its dependencies, built by `setup-linux.sh` as `~/.xsim-gecko/gecko.jar`; without it
-`geckocircuits` is left out; needs `java`, `javac` and `Xvfb`).
+`geckocircuits` is left out; needs `java`, `javac` and `Xvfb`), `XSIM_JAVA_HOME` (its Java,
+default: from the `PATH`).
 
 CI: workflow **Cross-simulator benchmark** (`.github/workflows/xsim.yml`), Linux only, started by
 hand (Run workflow, optional case list and repeat count) or by the PR label `ci:xsim`. It never
@@ -390,7 +395,7 @@ runs on push or on normal PR events, so it costs nothing unless started. The rep
 job summary and as artifact `xsim-results`. If `benchmarks/xsim/baselines/ubuntu-latest.json` exists it is
 used as `--baseline` (performance gate, section 7). Julia is best effort: if it or the ModelingToolkit
 packages do not install, `julia-mtk` is skipped or its cases are listed under *Errors*. GeckoCIRCUITS is best
-effort too and is skipped with a warning if its download or build fails. Only Jouleon failures
+effort too and is skipped with a warning if its download, its build or a short test run fails. Only Jouleon failures
 (and performance regressions) fail the job. Start the workflow by hand once per release before the tag
 ([docs/releasing.md](../../docs/releasing.md)).
 
@@ -409,10 +414,12 @@ version bar, report.md, results.json), published on GitHub Pages at
   - It meets the tolerance and the explicit checks in every case except probe `v_1` of `rc-ladder-10` and
     `rc-ladder-100` (2.1e-3 and 2.2e-3, limit 1e-3): the time constant of the first section is 10 steps of
     `dt_max`, and the first step after the voltage jump is only of first order.
-  - `rc-ladder-1000` is skipped (`--tool-max-elements geckocircuits=300` in the workflow). The program did not
+  - `rc-ladder-1000` is left out: the adapter stops above 300 elements, the workflow skips the case. The program did not
     finish joining the 2001 components to a netlist within 100 s, before the first time step.
   - Gate edges need a step grid (`dt_max/k`, k ≤ 1000), and circuits with gates need zero initial values. Other
-    cases stop with a clear message.
+    cases stop with a clear message, as do diodes and IGBTs with r_off ≤ 10 kΩ (the program takes them for
+    conducting).
+  - A command of this adapter is killed after 120 s, so a hanging program cannot use up the time of a CI job.
   - Recorded values have single precision (relative rounding 6e-8).
 - **Kernel input limit.** `transient_simulate` accepts up to `MAX_ELEMENTS` = 100 000 elements (raised from
   10 000 in v2.4.0, K3) and at most 10⁶ output values (time points × probes, K7). `rc-ladder-10000`

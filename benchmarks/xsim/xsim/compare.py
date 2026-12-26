@@ -5,6 +5,12 @@ from __future__ import annotations
 import numpy as np
 
 
+# Tools that are compared with the consensus but never part of it: GeckoCIRCUITS has a fixed time step
+# and no error control, so its step error would be booked to the other tools (with one more tool in the
+# run the median is the mean of the two).
+NO_CONSENSUS = {"geckocircuits"}
+
+
 def max_rel_error(y, ref) -> float:
     """max_k |y_k - ref_k| / max_k |ref_k| over the grid points where both are finite (1)."""
     y = np.asarray(y, dtype=float)
@@ -17,8 +23,10 @@ def max_rel_error(y, ref) -> float:
 
 
 def consensus(results: dict, probe: str, exclude: str | None):
-    """Point-wise median of every successful tool except `exclude` (None if no other tool ran)."""
-    rows = [np.asarray(r.samples[probe], dtype=float) for name, r in results.items() if name != exclude and r.error is None]
+    """Point-wise median of every successful tool except `exclude` and `NO_CONSENSUS` (None if no
+    other tool ran)."""
+    rows = [np.asarray(r.samples[probe], dtype=float) for name, r in results.items()
+            if name != exclude and name not in NO_CONSENSUS and r.error is None]
     if not rows:
         return None
     stack = np.vstack(rows)

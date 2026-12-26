@@ -83,8 +83,10 @@ gecko_commit="bb07d4160432836f55be0a99f21926795aa1efb9"  # main of 2026-02-23
 gecko_dir="$HOME/.xsim-gecko"
 setup_gecko() {
   local pkgs=() src
-  # A headless Java is not enough, the program opens its (hidden) window on the Xvfb display.
-  command -v javac >/dev/null || pkgs+=(openjdk-21-jdk)
+  # Java 21, the version the adapter was tested with: of the GitHub runner (whose default is 17), else
+  # from apt. Not the headless package, the program opens its (hidden) window on the Xvfb display.
+  gecko_java="${JAVA_HOME_21_X64:-/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)}"
+  [[ -n "${JAVA_HOME_21_X64:-}" ]] || pkgs+=(openjdk-21-jdk)
   command -v mvn >/dev/null || pkgs+=(maven)
   command -v Xvfb >/dev/null || pkgs+=(xvfb)
   if [[ ${#pkgs[@]} -gt 0 ]]; then
@@ -94,20 +96,34 @@ setup_gecko() {
   git init -q "$src" \
     && timeout 300 git -C "$src" fetch -q --depth 1 https://github.com/geckocircuits/GeckoCIRCUITS "$gecko_commit" \
     && git -C "$src" checkout -q FETCH_HEAD \
-    && timeout 1200 mvn -q -B -f "$src/pom.xml" -DskipTests package assembly:single \
+    && JAVA_HOME="$gecko_java" timeout 1200 mvn -q -B -f "$src/pom.xml" -DskipTests package assembly:single \
     && mkdir -p "$gecko_dir" \
     && cp "$src/target/gecko-1.0-jar-with-dependencies.jar" "$gecko_dir/gecko.jar" \
     && echo "$gecko_commit" > "$gecko_dir/commit" || { rm -rf "$src"; return 1; }
   rm -rf "$src"
+  # Smoke test: one small case through the adapter, so that a jar that does not run here is not used.
+  XSIM_GECKO_JAR="$gecko_dir/gecko.jar" XSIM_JAVA_HOME="$gecko_java" timeout 300 python3 - <<'PY'
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, ".")
+from xsim import cases, compare, references
+from xsim.tools import Options, geckocircuits
+case = cases.load(Path("cases/rc-step.json"))[0]
+with tempfile.TemporaryDirectory() as d:
+    r = geckocircuits.run(case, Path(d), Options(repeat=1))
+error = compare.max_rel_error(r.samples["v_c"], references.analytic(case)["v_c"])
+print(f"    geckocircuits {r.version}: rc-step error {error:.1e}")
+sys.exit(0 if error < case.tolerance else 1)
+PY
 }
 if setup_gecko; then
   if [[ -n "${GITHUB_ENV:-}" ]]; then
-    echo "XSIM_GECKO_JAR=$gecko_dir/gecko.jar" >> "$GITHUB_ENV"
+    { echo "XSIM_GECKO_JAR=$gecko_dir/gecko.jar"; echo "XSIM_JAVA_HOME=$gecko_java"; } >> "$GITHUB_ENV"
   fi
   if [[ -n "$conda_prefix" ]]; then
-    echo "export XSIM_GECKO_JAR=$gecko_dir/gecko.jar" >> "$conda_prefix/env.sh"
+    echo "export XSIM_GECKO_JAR=$gecko_dir/gecko.jar XSIM_JAVA_HOME=$gecko_java" >> "$conda_prefix/env.sh"
   else
-    echo "    export XSIM_GECKO_JAR=$gecko_dir/gecko.jar before running benchmarks/xsim/run.py"
+    echo "    export XSIM_GECKO_JAR=$gecko_dir/gecko.jar XSIM_JAVA_HOME=$gecko_java before running benchmarks/xsim/run.py"
   fi
 else
   echo "WARNING: GeckoCIRCUITS setup failed, geckocircuits is left out of the benchmark"

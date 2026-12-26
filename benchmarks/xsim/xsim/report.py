@@ -111,7 +111,8 @@ def markdown(env: dict, rows: list, tools: list) -> str:
                f"max step = case dt_max; timings are the median of {env['repeat']} runs")
     if "geckocircuits" in tools:
         out.append("- Exception: geckocircuits has a fixed time step and no error control. It runs with "
-                   "dt_max/10 (shorter where a gate edge would miss the step grid)")
+                   "dt_max/10 (shorter where a gate edge would miss the step grid) and is compared with the "
+                   "consensus of the other tools without being part of it")
     out.append("")
     out.append("## Accuracy")
     out.append("")

@@ -6,7 +6,7 @@ name: Cross-simulator benchmark
 # workflow calls it on every `v*` tag (workflow_call, `soft-gate: true`) and puts the report into
 # the web demo (page benchmark/, scripts/web/add_benchmark.py).
 # With benchmarks/xsim/baselines/ubuntu-latest.json present, Jouleon run times more than 1.5x above it fail the job.
-# Cost: about 25 min of ubuntu-latest (most of it Julia package install and precompile).
+# Cost: about 35 min of ubuntu-latest (most of it Julia package install and precompile).
 on:
   workflow_dispatch:
     inputs:
@@ -70,7 +70,7 @@ jobs:
           # and a failing Julia case is recorded as an error in the report (not a gate failure).
           tools="jouleon ngspice openmodelica"
           if command -v julia >/dev/null; then tools="$tools julia-mtk"; else echo "::warning::julia not installed, julia-mtk skipped"; fi
-          # GeckoCIRCUITS is best effort too: setup-linux.sh sets XSIM_GECKO_JAR only if its build worked.
+          # GeckoCIRCUITS is best effort too: setup-linux.sh sets XSIM_GECKO_JAR only if its build and a test run worked.
           if [ -f "${XSIM_GECKO_JAR:-}" ]; then tools="$tools geckocircuits"; else echo "::warning::GeckoCIRCUITS not built, geckocircuits skipped"; fi
           # Performance gate: only when a baseline for this runner type is committed
           # (benchmarks/xsim/baselines/ubuntu-latest.json, refresh: see README).

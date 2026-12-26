@@ -34,8 +34,10 @@ evaluates the sources of a step at its label. The gate blocks act one step later
 step every switch is off. So, with n = 0, 1, 2 ... for the label n dt:
 - circuit without gates: the values of label n dt belong to the time (n + 1) dt. The adapter adds dt
   to the time axis and advances every sine by one step.
-- circuit with gates: the first step passes without a switch turned on, from zero initial values
-  nothing happens in it. The labels are the time then; the adapter changes nothing.
+- circuit with gates: the first step passes with every switch off. In a converter whose sources feed
+  the circuit through its switches nothing but leakage happens in it from zero initial
+  values, so the labels are the time. A circuit that starts without its switches (boost converter) would
+  come out one step early: `check_idle` stops such a case, and a sine source next to gates is refused.
 Without this the comparison would show an offset of one step instead of the solver's error.
 """
 
@@ -47,6 +49,7 @@ import gzip
 import math
 import os
 import re
+import select
 import subprocess
 import tempfile
 from pathlib import Path
@@ -62,6 +65,12 @@ DRIVER = Path(__file__).resolve().parents[2] / "gecko" / "GeckoBatch.java"
 SOLVER = 1  # `solverType` of the circuit file: 0 backward Euler, 1 trapezoidal, 2 Gear-Shichman
 MIN_STEP_DIVISOR, MAX_STEP_DIVISOR = 10, 1000  # range of k for the time step dt_max / k
 NONE = "NIX_NIX_NIX"  # the file format's word for an empty entry
+MAX_ELEMENTS = 300  # joining 2001 components to a netlist takes the program more than 100 s
+COMMAND_TIMEOUT = 120.0  # s; a run takes a few seconds, a hanging program must not eat the time of a CI job
+# Largest value at label 0 of a gated circuit, relative to the peak of the signal: a tenth of the tightest
+# case tolerance. Leakage in the present cases: 1.1e-5 (diode-buck); a boost inductor would be near 1e-3.
+IDLE = 1e-4
+R_OFF_MIN = 1e4  # Ohm; the program takes a diode or IGBT below this resistance for conducting
 SPACING = 6  # grid distance of two components, more than the length of one
 
 
@@ -70,21 +79,29 @@ def _jar() -> Path | None:
     return Path(p) if p and Path(p).is_file() else None
 
 
+def _java(name: str) -> str | None:
+    """`java` or `javac` of XSIM_JAVA_HOME, else from the PATH."""
+    home = os.environ.get("XSIM_JAVA_HOME")
+    return which(str(Path(home) / "bin" / name) if home else name)
+
+
 def available():
-    return _jar() is not None and all(which(x) for x in ("java", "javac", "Xvfb"))
+    return _jar() is not None and bool(_java("java") and _java("javac") and which("Xvfb"))
 
 
+@functools.lru_cache(maxsize=None)
 def version() -> str:
-    """Commit the jar was built from (file `commit` next to it, written by setup-linux.sh)."""
+    """Commit the jar was built from (file `commit` next to it, written by setup-linux.sh) and Java."""
     f = _jar().with_name("commit")
-    return f.read_text().strip()[:12] if f.is_file() else "?"
+    java = re.search(r'version "([^"]+)"', run_cmd([_java("java"), "-version"], None, 60)[0].stderr)
+    return f"{f.read_text().strip()[:12] if f.is_file() else '?'} (Java {java.group(1) if java else '?'})"
 
 
 @functools.lru_cache(maxsize=None)
 def _driver_classes() -> str:
     out = tempfile.TemporaryDirectory(prefix="xsim-gecko-")
     atexit.register(out.cleanup)
-    run_cmd(["javac", "-cp", str(_jar()), "-d", out.name, str(DRIVER)], None, 300)
+    run_cmd([_java("javac"), "-cp", str(_jar()), "-d", out.name, str(DRIVER)], None, 300)
     return out.name
 
 
@@ -97,7 +114,8 @@ def _display() -> str:
     atexit.register(p.terminate)
     os.close(w)
     with os.fdopen(r) as f:
-        number = f.readline().strip()  # empty if the server ended without a display
+        ready, _, _ = select.select([f], [], [], 30.0)
+        number = f.readline().strip() if ready else ""  # empty if the server ended without a display
     if not number:
         raise RuntimeError("Xvfb did not start")
     return f":{number}"
@@ -139,7 +157,9 @@ def _source(typ: int, name: str, a: str, b: str, w: dict | None, dc: float | Non
         return _lk(typ, name, a, b, par, extra=[f"amplitude {v!r}", "phaseDegrees 0.0"])
     if w["kind"] == "sine":
         phase = -math.degrees(w.get("phase", 0.0) + 2.0 * math.pi * w["f"] * shift)
-        par = [402, 0.0, w["f"], w.get("offset", 0.0), phase] + [0.0] * 15 + [w["amplitude"]]
+        # The program computes a current source as -(A sin) + offset, i.e. the offset against the arrow.
+        offset = w.get("offset", 0.0) * (1.0 if typ == 4 else -1.0)
+        par = [402, 0.0, w["f"], offset, phase] + [0.0] * 15 + [w["amplitude"]]
         return _lk(typ, name, a, b, par, extra=[f"amplitude {w['amplitude']!r}", f"phaseDegrees {phase!r}"])
     raise ValueError(f"waveform {w['kind']} has no GeckoCIRCUITS translation yet")
 
@@ -164,12 +184,32 @@ def signals(case) -> list:
     return [f"p_{p['name']}" for p in case.probes]
 
 
+def is_gated(case) -> bool:
+    return any(e["kind"] in GATED_KINDS for e in case.elements())
+
+
+def time_axis(labels, gated: bool, dt: float) -> np.ndarray:
+    """Time in s of the values recorded under `labels` (module text, "Time axis")."""
+    return np.asarray(labels, dtype=float) + (0.0 if gated else dt)
+
+
+def check_idle(first, values) -> None:
+    """Stop if a gated circuit did more than leak in its first step, in which every switch is off.
+    `first` = signals at label 0, `values` = all rows of the signals."""
+    if (np.abs(first) > IDLE * np.max(np.abs(values), axis=0)).any():
+        raise RuntimeError("the circuit starts while every switch is still off: the time axis would be one step early")
+
+
 def circuit(case, dt: float, steps: int) -> str:
     """Text of the circuit file (before compression)."""
-    gated = any(e["kind"] in GATED_KINDS for e in case.elements())
+    gated = is_gated(case)
+    if case.size > MAX_ELEMENTS:
+        raise ValueError(f"{case.size} elements, the adapter stops at {MAX_ELEMENTS} (netlist set-up of the program too slow)")
     if gated and any(e.get(k, 0.0) != 0.0 for e in case.elements() for k in ("v0", "i0")):
         raise ValueError(f"{case.id}: gates with non-zero initial values have no GeckoCIRCUITS translation "
                          "(every switch is off during the first step)")
+    if gated and any((e.get("waveform") or {}).get("kind") == "sine" for e in case.elements()):
+        raise ValueError(f"{case.id}: gates together with a sine source have no GeckoCIRCUITS translation")
     shift = 0.0 if gated else dt
     coupled = _inductances(case)
     power, control = [], []
@@ -192,6 +232,8 @@ def circuit(case, dt: float, steps: int) -> str:
             control += _gate(name, e["gate"], dt)
         elif k in ("diode", "igbt"):
             v_f, r_on, r_off = e["v_f0" if k == "diode" else "v_ce0"], e["r_on"], e.get("r_off", 1e9)
+            if not r_on < R_OFF_MIN < r_off:
+                raise ValueError(f"{name}: GeckoCIRCUITS needs r_on < {R_OFF_MIN:.0f} Ohm < r_off")
             par = [r_off, v_f, r_on, r_off] + [0.0] * 8 + [1.0]
             power.append(_lk(6 if k == "diode" else 10, name, a, b, par, [f"GATE_{name}"] if k == "igbt" else []))
             if k == "igbt":
@@ -248,20 +290,23 @@ def run(case, workdir: Path, opts: Options) -> ToolResult:
 
     def command(runs):
         return run_cmd(
-            ["java", "-Xmx3G", "-Dpolyglot.js.nashorn-compat=true", f"-Duser.home={workdir}", "-cp",
+            [_java("java"), "-Xmx3G", "-Dpolyglot.js.nashorn-compat=true", f"-Duser.home={workdir}", "-cp",
              f"{_jar()}{os.pathsep}{_driver_classes()}", "GeckoBatch", str(workdir / "circuit.ipes"),
              str(workdir / "gecko.txt"), ",".join(signals(case)), str(steps), str(runs)],
-            workdir, opts.timeout, env)
+            workdir, min(opts.timeout, COMMAND_TIMEOUT), env)
 
     command_once = functools.partial(command, 1)
     out, wall, _ = timed_repeat(command_once, opts.repeat)
     first = _times(out.stdout)[0]
-    warm, _ = command(opts.repeat + 1)  # solver time without the JIT compilation of the first run
+    warm, _ = command(max(opts.repeat, 3) + 1)  # solver time without the JIT compilation of the first run
     (workdir / "gecko.log").write_text(warm.stdout + warm.stderr)
     raw = np.loadtxt(workdir / "gecko.txt", ndmin=2)
-    t = raw[:, 0] + (0.0 if any(e["kind"] in GATED_KINDS for e in case.elements()) else dt)
+    gated = is_gated(case)
+    t = time_axis(raw[:, 0], gated, dt)
     if t[-1] < case.t_stop - 0.5 * dt or not np.isfinite(raw).all():
         raise RuntimeError(f"incomplete result: last time {t[-1]} s of {case.t_stop} s")
+    if gated:
+        check_idle(raw[0, 1:], raw[:, 1:])
     for k, p in enumerate(case.probes):
         y = np.interp(case.grid, t, raw[:, k + 1])
         y[case.grid < t[0] - 1e-6 * dt] = np.nan

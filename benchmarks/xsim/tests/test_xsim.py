@@ -12,6 +12,7 @@ import copy
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -22,8 +23,8 @@ sys.path.insert(0, str(HERE))
 
 from xsim import baseline  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
-from xsim import references  # noqa: E402
-from xsim.tools import Options, geckocircuits, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
+from xsim import compare, references  # noqa: E402
+from xsim.tools import Options, ToolResult, geckocircuits, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
 
 CASES = HERE / "cases"
 
@@ -224,6 +225,77 @@ class GeckoCircuits(unittest.TestCase):
                 e["v0"] = 5.0
         with self.assertRaisesRegex(ValueError, "initial values"):
             geckocircuits.circuit(case, 1e-8, 10)
+        case = copy.deepcopy(load("diode-buck"))
+        for e in case.elements():
+            if e["kind"] == "diode":
+                e["r_off"] = 1e4
+        with self.assertRaisesRegex(ValueError, "r_off"):
+            geckocircuits.circuit(case, 1e-8, 10)
+        case = copy.deepcopy(load("sync-buck"))
+        for e in case.elements():
+            if e["kind"] == "voltage_source":
+                e["waveform"] = {"kind": "sine", "amplitude": 48.0, "f": 50.0}
+        with self.assertRaisesRegex(ValueError, "sine source"):
+            geckocircuits.circuit(case, 1e-8, 10)
+        ladder = [c for c in case_mod.load(CASES / "rc-ladder.json") if c.id == "rc-ladder-1000"][0]
+        with self.assertRaisesRegex(ValueError, "2001 elements"):
+            geckocircuits.circuit(ladder, 1e-7, 10)
+
+    def test_offset_of_a_sine_current_source(self):
+        # The program computes -(A sin) + offset for a current source and A sin + offset for a voltage.
+        w = {"kind": "sine", "amplitude": 2.0, "f": 50.0, "offset": 3.0}
+        for typ, sign in ((4, 1.0), (5, -1.0)):
+            block = geckocircuits._source(typ, "S", "a", "b", w, None, 0.0)
+            par = [ln for ln in block if ln.startswith("parameter[]")][0].split()[1:]
+            self.assertEqual((float(par[3]), float(par[20])), (sign * 3.0, 2.0))
+
+    def test_time_axis(self):
+        # Without gates the values under the label 0 belong to the end of the first step.
+        self.assertEqual(geckocircuits.time_axis([0.0, 0.5, 1.0], False, 0.5).tolist(), [0.5, 1.0, 1.5])
+        self.assertEqual(geckocircuits.time_axis([0.0, 0.5, 1.0], True, 0.5).tolist(), [0.0, 0.5, 1.0])
+
+    def test_gated_circuit_must_be_idle_without_its_switches(self):
+        # Leakage of the switches that are off, some 1e-4 A of 25 A.
+        geckocircuits.check_idle(np.array([3e-4, 0.0]), np.array([[3e-4, 0.0], [25.0, 12.0]]))
+        with self.assertRaises(RuntimeError):  # boost inductor: V dt/L = 48 V * 10 ns / 22 uH = 0.022 A
+            geckocircuits.check_idle(np.array([0.022, 0.0]), np.array([[0.022, 0.0], [25.0, 12.0]]))
+
+
+@unittest.skipUnless(geckocircuits.available(), "GeckoCIRCUITS is not installed")
+class GeckoCircuitsRun(unittest.TestCase):
+    """Runs of the program against closed forms: an offset of one step in the time axis shows up."""
+
+    @staticmethod
+    def run_case(case):
+        with tempfile.TemporaryDirectory() as d:
+            return geckocircuits.run(case, Path(d), Options(repeat=1))
+
+    def test_time_axis_without_gates(self):
+        # omega0 = 1e5 rad/s and dt = 10 ns: one step of offset would be an error of about 1e-3.
+        case = load("rlc-ringdown")
+        r = self.run_case(case)
+        self.assertLess(compare.max_rel_error(r.samples["v_c"], references.analytic(case)["v_c"]), 1e-5)
+
+    def test_time_axis_with_gates(self):
+        # End of the first on-time of the buck, t = D T = 1.25 us: L di/dt = 48 V - R_on i - v_out.
+        # i = 48 * 1.25 / 22 = 2.7273 A without the drops; R_on i takes 0.5 * R_on t/L * i = 0.0008 A
+        # and v_out (a quadratic rise, i t/(2 C) = 0.017 V at the end, a third on average) 0.0003 A.
+        # The turn-on inside the trapezoidal rule delays the edge by half a step (5 ns, 0.0109 A), so the
+        # expected value is 2.7153 A; an offset of one step (10 ns) would move it by 0.0218 A.
+        case = copy.deepcopy(load("sync-buck"))
+        case.grid = np.array([1.25e-6])
+        case.t_stop = 1e-5
+        r = self.run_case(case)
+        self.assertAlmostEqual(r.samples["i_l"][0], 2.7153, delta=0.002)
+
+
+class Consensus(unittest.TestCase):
+    def test_fixed_step_tool_is_not_part_of_the_reference(self):
+        results = {n: ToolResult(n, samples={"v": [y]}) for n, y in
+                   (("jouleon", 1.0), ("ngspice", 1.002), ("geckocircuits", 1.5))}
+        self.assertEqual(compare.consensus(results, "v", exclude="jouleon").tolist(), [1.002])
+        self.assertAlmostEqual(compare.consensus(results, "v", exclude="geckocircuits")[0], 1.001, places=12)
+        self.assertIsNone(compare.consensus({"geckocircuits": results["geckocircuits"]}, "v", exclude="jouleon"))
 
 
 class RcLadderReference(unittest.TestCase):
