@@ -8,7 +8,7 @@ members = [
 exclude = ["jouleon-python"]
 
 [workspace.package]
-version = "3.10.0"
+version = "3.10.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/jouleon/jouleon"
@@ -43,7 +43,7 @@ clap = { version = "4", features = ["derive"] }
 # its version is the product version, so a release tag vX.Y.Z here needs the app tag vX.Y.Z.
 [workspace.metadata.pins]
 jouleon-python = { git = "https://github.com/jouleon/jouleon-python", tag = "v3.5.4", version = "3.5.4" }
-jouleon-app = { git = "https://github.com/jouleon/jouleon-app", tag = "v3.10.0", version = "3.10.0" }
+jouleon-app = { git = "https://github.com/jouleon/jouleon-app", tag = "v3.10.1", version = "3.10.1" }
 
 # jouleon-surrogate (repo jouleon-io) is linked into jouleon-cli (through jouleon-ai). Its MLP training
 # runs inside burn and its matrix kernels (gemm, pulp);
