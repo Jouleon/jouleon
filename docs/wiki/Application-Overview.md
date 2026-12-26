@@ -197,8 +197,8 @@ permissively licensed dependencies are linked into the product.
 - Reference cases with analytical solutions (RC networks, buck, Z_th step response, skin depth,
   Dowell, coaxial capacitance, …) run in CI.
 - Python (NumPy/SciPy) oracles for single models.
-- A cross-simulator benchmark compares the transient kernel with ngspice, OpenModelica and
-  Julia/ModelingToolkit (`benchmarks/xsim`). Every release runs it and publishes the report
+- A cross-simulator benchmark compares the transient kernel with ngspice, OpenModelica,
+  Julia/ModelingToolkit and GeckoCIRCUITS (`benchmarks/xsim`). Every release runs it and publishes the report
   with the web demo: [benchmark report](https://jouleon.github.io/jouleon/benchmark/).
 - Every pull request that changes physics needs a review by a verification role before merge.
 

@@ -7,6 +7,9 @@
 #                                             into prefix P, MSL 4.0.0 from GitHub (for networks
 #                                             where build.openmodelica.org / julialang.org are blocked)
 #
+# Both also build GeckoCIRCUITS (GPL-3.0, Java) from its GitHub source into ~/.xsim-gecko. It stays an
+# external program: nothing of it is linked into Jouleon or stored in this repository.
+#
 # Afterwards build the kernel CLI: cargo build --release -p jouleon-cli
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -73,6 +76,58 @@ echo "==> ModelingToolkit + OrdinaryDiffEq (Julia project benchmarks/xsim/julia)
 # cases then fail in the report instead of failing the whole setup.
 "$julia_bin" --project=julia -e 'using Pkg; Pkg.instantiate(); Pkg.precompile(); using ModelingToolkit, OrdinaryDiffEq' \
   || echo "WARNING: ModelingToolkit setup failed, julia-mtk cases will report errors"
+
+echo "==> GeckoCIRCUITS (source from GitHub, Maven build)"
+# Best effort like Julia: without the jar the benchmark leaves geckocircuits out, everything else runs.
+gecko_commit="bb07d4160432836f55be0a99f21926795aa1efb9"  # main of 2026-02-23
+gecko_dir="$HOME/.xsim-gecko"
+setup_gecko() {
+  local pkgs=() src
+  # Java 21, the version the adapter was tested with: of the GitHub runner (whose default is 17), else
+  # from apt. Not the headless package, the program opens its (hidden) window on the Xvfb display.
+  gecko_java="${JAVA_HOME_21_X64:-/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)}"
+  [[ -n "${JAVA_HOME_21_X64:-}" ]] || pkgs+=(openjdk-21-jdk)
+  command -v mvn >/dev/null || pkgs+=(maven)
+  command -v Xvfb >/dev/null || pkgs+=(xvfb)
+  if [[ ${#pkgs[@]} -gt 0 ]]; then
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${pkgs[@]}" || return 1
+  fi
+  src="$(mktemp -d)" || return 1
+  git init -q "$src" \
+    && timeout 300 git -C "$src" fetch -q --depth 1 https://github.com/geckocircuits/GeckoCIRCUITS "$gecko_commit" \
+    && git -C "$src" checkout -q FETCH_HEAD \
+    && JAVA_HOME="$gecko_java" timeout 1200 mvn -q -B -f "$src/pom.xml" -DskipTests package assembly:single \
+    && mkdir -p "$gecko_dir" \
+    && cp "$src/target/gecko-1.0-jar-with-dependencies.jar" "$gecko_dir/gecko.jar" \
+    && echo "$gecko_commit" > "$gecko_dir/commit" || { rm -rf "$src"; return 1; }
+  rm -rf "$src"
+  # Smoke test: one small case through the adapter, so that a jar that does not run here is not used.
+  XSIM_GECKO_JAR="$gecko_dir/gecko.jar" XSIM_JAVA_HOME="$gecko_java" timeout 300 python3 - <<'PY'
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, ".")
+from xsim import cases, compare, references
+from xsim.tools import Options, geckocircuits
+case = cases.load(Path("cases/rc-step.json"))[0]
+with tempfile.TemporaryDirectory() as d:
+    r = geckocircuits.run(case, Path(d), Options(repeat=1))
+error = compare.max_rel_error(r.samples["v_c"], references.analytic(case)["v_c"])
+print(f"    geckocircuits {r.version}: rc-step error {error:.1e}")
+sys.exit(0 if error < case.tolerance else 1)
+PY
+}
+if setup_gecko; then
+  if [[ -n "${GITHUB_ENV:-}" ]]; then
+    { echo "XSIM_GECKO_JAR=$gecko_dir/gecko.jar"; echo "XSIM_JAVA_HOME=$gecko_java"; } >> "$GITHUB_ENV"
+  fi
+  if [[ -n "$conda_prefix" ]]; then
+    echo "export XSIM_GECKO_JAR=$gecko_dir/gecko.jar XSIM_JAVA_HOME=$gecko_java" >> "$conda_prefix/env.sh"
+  else
+    echo "    export XSIM_GECKO_JAR=$gecko_dir/gecko.jar XSIM_JAVA_HOME=$gecko_java before running benchmarks/xsim/run.py"
+  fi
+else
+  echo "WARNING: GeckoCIRCUITS setup failed, geckocircuits is left out of the benchmark"
+fi
 
 echo "==> done"
 ngspice -v | head -2 || true

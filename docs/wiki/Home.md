@@ -33,8 +33,8 @@ number is calculated on your own computer.
 
 **[Benchmark report](https://jouleon.github.io/jouleon/benchmark/)**: every release runs the
 cross-simulator benchmark and publishes its report next to the demo (also linked from the
-demo's banner). It compares Jouleon's transient kernel with ngspice, OpenModelica and
-Julia/ModelingToolkit on the same circuits: expected vs. simulated values, every time signal as
+demo's banner). It compares Jouleon's transient kernel with ngspice, OpenModelica,
+Julia/ModelingToolkit and (since v3.10.1) GeckoCIRCUITS on the same circuits: expected vs. simulated values, every time signal as
 an interactive chart (each simulator can be shown or hidden) and the run times. Method and cases:
 [`benchmarks/xsim`](https://github.com/jouleon/jouleon/blob/main/benchmarks/xsim/README.md).
 The report exists from the first release after v2.12.0 on.

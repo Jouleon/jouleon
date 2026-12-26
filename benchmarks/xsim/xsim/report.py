@@ -61,6 +61,15 @@ TIME_SCOPE = {
         "Warm `solve` measured in the running Julia session with `@elapsed` (median of the repeats), "
         "compiled code only. The first solve including JIT compilation is shown in brackets.",
     ),
+    "geckocircuits": (
+        "Wall time of the `java` process: start of the Java machine and of the program (without showing "
+        "its window), opening the circuit file, building the netlist, the first simulation, writing the "
+        "recorded signals.",
+        "The time-step loop alone, measured by the batch driver around `simulateSteps`: median of warm "
+        "repeats in one process, without start-up and result output. The first simulation of a process, "
+        "with the Java machine still compiling, is shown in brackets. Fixed step: at least ten "
+        "steps per dt_max, in every case.",
+    ),
 }
 
 
@@ -75,7 +84,7 @@ def total_cell(t: str, tm: dict) -> str:
 def solver_cell(t: str, tm: dict) -> str:
     """Solver time of tool `t` for one case (– if the tool reported none)."""
     s = _t(tm.get("solve_s"))
-    if t == "julia-mtk" and "first_solve_s" in tm:
+    if t in ("julia-mtk", "geckocircuits") and "first_solve_s" in tm:
         s = f"{s} (first {_t(tm.get('first_solve_s'))})"
     return s
 
@@ -100,6 +109,10 @@ def markdown(env: dict, rows: list, tools: list) -> str:
     out.append("- Versions: " + ", ".join(f"{k} {v}" for k, v in env["versions"].items()))
     out.append(f"- Solver settings for every tool: rel_tol = {env['rel_tol']}, abs_tol = {env['abs_tol']}, "
                f"max step = case dt_max; timings are the median of {env['repeat']} runs")
+    if "geckocircuits" in tools:
+        out.append("- Exception: geckocircuits has a fixed time step and no error control. It runs with "
+                   "dt_max/10 (shorter where a gate edge would miss the step grid) and is compared with the "
+                   "consensus of the other tools without being part of it")
     out.append("")
     out.append("## Accuracy")
     out.append("")

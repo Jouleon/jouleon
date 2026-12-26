@@ -60,7 +60,7 @@ Lukas merges the PR. The release notes must be on `main` **before** the tag is c
 workflow reads them from the tagged commit.
 
 Before creating the tag, start the workflow **Cross-simulator benchmark** (`xsim.yml`) by hand on `main`
-(Actions → Run workflow, about 25 min). It fails if the kernel is more than 1.5x slower than
+(Actions → Run workflow, about 35 min). It fails if the kernel is more than 1.5x slower than
 `benchmarks/xsim/baselines/ubuntu-latest.json` or misses an accuracy tolerance; see
 [benchmarks/xsim/README.md](../benchmarks/xsim/README.md) for refreshing the baseline.
 The release run itself runs the benchmark again (job *Cross-simulator benchmark*) and publishes

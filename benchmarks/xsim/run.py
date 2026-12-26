@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Run the cross-simulator comparison: Jouleon kernel vs. ngspice, OpenModelica and
-Julia/ModelingToolkit, all as command-line programs on Linux.
+"""Run the cross-simulator comparison: Jouleon kernel vs. ngspice, OpenModelica,
+Julia/ModelingToolkit and GeckoCIRCUITS, all run from the command line on Linux.
 
     python3 benchmarks/xsim/run.py                       # every case, every installed tool
     python3 benchmarks/xsim/run.py --cases rc-step sync-buck --tools jouleon ngspice
@@ -33,9 +33,9 @@ from xsim import baseline as baseline_mod  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
 from xsim import compare, references, report, report_html  # noqa: E402
 from xsim import tools as tools_pkg  # noqa: E402
-from xsim.tools import Options, ToolResult, jouleon, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
+from xsim.tools import Options, ToolResult, geckocircuits, jouleon, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
 
-TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk)}
+TOOLS = {m.NAME: m for m in (jouleon, ngspice, openmodelica, julia_mtk, geckocircuits)}
 
 
 def checkpoints(case, results, analytic) -> list:

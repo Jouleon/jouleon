@@ -52,8 +52,8 @@ the full milestone plan with dates.
 ### Benchmark
 
 Can you trust the numbers? The [benchmark report](https://jouleon.github.io/jouleon/benchmark/)
-answers this. With every release, Jouleon's transient solver runs the same test circuits as three
-established simulators: ngspice, OpenModelica and Julia/ModelingToolkit. The report shows the
+answers this. With every release, Jouleon's transient solver runs the same test circuits as four
+established simulators: ngspice, OpenModelica, Julia/ModelingToolkit and GeckoCIRCUITS. The report shows the
 expected and the simulated values side by side, every signal as an interactive chart (you can
 show or hide each simulator) and the run times. The method and the test cases are described in
 [benchmarks/xsim](benchmarks/xsim/README.md).
