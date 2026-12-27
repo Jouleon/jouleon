@@ -1,0 +1,122 @@
+name: Command line and MCP packages
+
+# Builds the program `jouleon` (command line and MCP server) for Windows and Linux and packs
+# - jouleon-cli-<version>-windows-x64.zip and jouleon-cli-<version>-linux-x64.tar.gz
+# - jouleon-mcp-<version>.mcpb, the MCP bundle for Claude Desktop with both programs in it.
+# The release workflow calls it (workflow_call) and attaches the files to the release. A pull
+# request runs it only when it changes the packaging itself. About 10 min per platform.
+#
+# The programs need nothing installed: the Linux one is linked statically against musl libc, the
+# Windows one against the static C runtime. They are not signed.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mcp-package.yml
+      - scripts/package/**
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  program:
+    name: jouleon (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { name: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      # In a release run the job `app` of release.yml has checked this version against the tag of
+      # the app; here it is the version of this workspace.
+      - name: Version
+        id: version
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "jouleon-cli") | .version')
+          [[ -n "$version" ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          # No Visual C++ runtime to install on Windows; musl is static anyway.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked --target "$TARGET" -p jouleon-cli
+      - name: Smoke test (create and simulate a schematic over MCP)
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          bin=target/$TARGET/release/jouleon
+          "$bin" --version
+          python scripts/package/smoke_mcp.py "$bin"${{ runner.os == 'Windows' && '.exe' || '' }}
+      - name: Pack
+        env:
+          TARGET: ${{ matrix.target }}
+          PACKAGE: jouleon-cli-${{ steps.version.outputs.version }}-${{ matrix.name }}
+        run: |
+          mkdir -p dist program "$PACKAGE"
+          cp target/"$TARGET"/release/jouleon${{ runner.os == 'Windows' && '.exe' || '' }} program/
+          cp program/* LICENSE LICENSING.md "$PACKAGE"/
+          cp scripts/package/README.txt "$PACKAGE"/README.txt
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            7z a -tzip "dist/$PACKAGE.zip" "$PACKAGE"
+          else
+            strip program/jouleon "$PACKAGE"/jouleon
+            tar -czf "dist/$PACKAGE.tar.gz" "$PACKAGE"
+          fi
+          ls -l dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jouleon-${{ steps.version.outputs.version }}-cli-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+      # Input of the job `bundle`; the name does not match the pattern `jouleon-*` that the
+      # release attaches.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: program-${{ matrix.name }}
+          path: program/*
+          if-no-files-found: error
+          retention-days: 1
+
+  bundle:
+    name: MCP bundle (.mcpb)
+    needs: program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: program-*
+          path: programs
+      - name: Pack and test
+        env:
+          VERSION: ${{ needs.program.outputs.version }}
+        run: |
+          python scripts/package/mcp_bundle.py --version "$VERSION" \
+            --out "dist/jouleon-mcp-$VERSION.mcpb" \
+            --windows programs/program-windows-x64/jouleon.exe \
+            --linux programs/program-linux-x64/jouleon
+          python scripts/package/smoke_mcp.py "dist/jouleon-mcp-$VERSION.mcpb"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jouleon-${{ needs.program.outputs.version }}-mcpb
+          path: dist/*
+          if-no-files-found: error
