@@ -19,7 +19,7 @@
 # release. Its version is the pubspec version of the app (version.sh without a tag). Nothing is uploaded to
 # PyPI.
 #
-# Command line and MCP (v3.12.0): jouleon-cli-<version>-windows-x64.zip and -linux-x64.tar.gz (the
+# Command line and MCP (v3.11.1): jouleon-cli-<version>-windows-x64.zip and -linux-x64.tar.gz (the
 # program `jouleon`) and jouleon-mcp-<version>.mcpb (MCP bundle for Claude Desktop), built by
 # mcp-package.yml from this repository.
 #
