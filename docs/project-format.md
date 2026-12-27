@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 15
+# Jouleon project format (`.jouleon`), version 16
 
-Version 15 is the project format of Jouleon 3.10 (version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 16 is the project format of Jouleon 3.12 (version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -9,9 +9,10 @@ template study (see [Version 11 additions](#version-11-additions-jouleon-23)),
 version 12 (Jouleon 2.10) the transformer and lifetime keys, version 13 (Jouleon 2.11) the
 multi-parameter `sweep` section (see [Version 13 additions](#version-13-additions-jouleon-211)),
 version 14 (Jouleon 3.6) the controller script of an own circuit (see
-[Version 14 additions](#version-14-additions-jouleon-36)) and version 15 the inductor of more
+[Version 14 additions](#version-14-additions-jouleon-36)), version 15 the inductor of more
 converters and the series resistance of the output capacitor (see
-[Version 15 additions](#version-15-additions)).
+[Version 15 additions](#version-15-additions)) and version 16 the EMC analysis of an own circuit
+(see [Version 16 additions](#version-16-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -19,12 +20,12 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 12 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 15 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 12); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 16); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -57,7 +58,7 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 | Key | Type | Unit | Required | Meaning |
 |-----|------|------|----------|---------|
-| `format_version` | integer | – | yes | `15` (files of versions 1 to 14 are read and migrated) |
+| `format_version` | integer | – | yes | `16` (files of versions 1 to 15 are read and migrated) |
 | `name` | string | – | yes | Display name |
 | `units` | `"si"` | – | no (default `"si"`) | Unit system marker; only `"si"` exists |
 | `parts` | array of placements | – | yes | Devices used by the study |
@@ -412,6 +413,23 @@ buck study) is an error.
 | `study.inductor` | object | Filter inductor of the studies `half_bridge`, `boost`, `full_bridge` and `push_pull`, with the same keys as in the buck study, `design` included. Its loss counts in the total loss, the efficiency and the load profile. These four studies need `i_ripple` > 0 with an inductor. `flyback`, `b6`, `dab`, `cllc` and `bidirectional_cll` have no plain filter inductor |
 | `simulation.esr` | Ω, ≥ 0 | Series resistance of the output capacitor (buck, half bridge, boost, full bridge, flyback, push-pull), constant over frequency and temperature. Its loss ESR·I_rms² counts in the total loss and the efficiency in every mode, its voltage in the output ripple. The simulated circuit and the stored schematic have no ESR, and the load profile does not include the loss |
 
+## Version 16 additions
+
+Inputs of the EMC analysis (conducted emission) of an own circuit, all optional. A file of version 1
+to 15 that has one of them is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| Symbol kind `lisn` | pins `supply_1`, `supply_2`, `out_1`, `out_2`, `pe` | Artificial network between the supply and the converter. `params`: `l` (H, inductance of each line), `c_supply` (F, each line to the reference on the supply side), `c_couple` (F, coupling capacitor to the receiver), `r_measure` (Ω, 50 Ω of the receiver), `r_bleed` (Ω, discharges the capacitor on the supply side) |
+| `symbol.parasitics` | object | Parasitic values of the part, which act in the EMC analysis only: `esr` (Ω) and `esl` (H) of a capacitor, `c_par` (F, winding) of an inductor, `c_case` (F, to the heat sink) of a switch, diode, MOSFET or IGBT |
+| `study.analysis.emc.limits` | array of ids | Built-in limits to compare with, e.g. `cispr11-group1-class-a` |
+| `study.analysis.emc.own_limits` | array of limit records | Limits of the user: `id`, `name`, `quasi_peak` and `average` (at least one; `{"points": [{"f", "level"}, …]}`, corners in Hz and dBµV, straight over the logarithm of the frequency), optional `network_l` (H, inductance of the artificial network the limit is for), `note` and `source` |
+| `study.analysis.emc.edges` | object, optional | Real switching edges; absent: ideal switches. `t_dead` (s, extra delay of every turn-on, for a bridge drawn without dead time), `t_j` (°C), `l_stray` (H, stray inductance in the drain lead of every MOSFET), `drive` (gate voltages in V, gate resistors in Ω, edge of the driver in s), `device` (MOSFET for every switch), `devices` (MOSFETs of single switches) |
+| `study.analysis.emc.settle_periods` | integer, 1 to 50, default 2 | Periods calculated before the evaluated one |
+
+The disturbance voltages themselves are never stored: a project file holds inputs only. Example:
+[`examples/projects/emc-half-bridge.jouleon`](../examples/projects/emc-half-bridge.jouleon).
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -433,6 +451,7 @@ when the user saves.
 | 12 → 13 | An own-circuit `study.sweep` becomes the top-level `sweep` with one `values` axis (`tests/data/v12_circuit_sweep.jouleon`, `tests/sweep.rs`); a file of version 1 to 12 with a top-level `sweep` is an error |
 | 13 → 14 | Only the version (version 14 adds `study.analysis.controller`); a file of version 1 to 13 that has one is an error |
 | 14 → 15 | Only the version (version 15 adds `study.inductor` outside the buck and `simulation.esr`); a file of version 1 to 14 that uses one of them is an error |
+| 15 → 16 | Only the version (version 16 adds the symbol kind `lisn`, `symbol.parasitics` and `study.analysis.emc`); a file of version 1 to 15 that uses one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

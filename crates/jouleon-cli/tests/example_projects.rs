@@ -40,7 +40,8 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 }
 
 /// The example projects are files of the current format; the stored schematic of a template study
-/// is the current layout of the study (`controlled-buck` is an own circuit, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
+/// is the current layout of the study (`controlled-buck` and
+/// `emc-half-bridge` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
 /// then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
@@ -69,7 +70,7 @@ fn example_projects_carry_a_current_schematic() {
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
         );
-        assert!(fresh.contains("\"format_version\": 15"), "{name:?}");
+        assert!(fresh.contains("\"format_version\": 16"), "{name:?}");
         if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
             own += 1;
         } else {
@@ -77,7 +78,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 1));
+    assert_eq!((templates, own), (14, 2));
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
@@ -157,4 +158,56 @@ fn controlled_buck_holds_the_output_voltage_through_the_load_step() {
     let dip = v[step..].iter().copied().fold(f64::INFINITY, f64::min);
     assert!((11.0..11.6).contains(&dip), "dip to {dip} V");
     assert_eq!(run.devices.len(), 2);
+}
+
+/// `emc-half-bridge.jouleon`: half bridge at a 50 µH network, about 35 dB above class A.
+///
+/// Expected levels: `tests/ngspice/conducted_emission.py` of jouleon-core (ngspice 42) with 50 µH
+/// instead of 5 µH in both networks; 21 periods. The script has the MOSFET of the
+/// reference case `emc/half-bridge-5uh`, which replaces the one of the example here.
+#[test]
+fn emc_half_bridge_matches_ngspice() {
+    use jouleon_core::emc::Trace;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(root.join(p)).unwrap()).unwrap()
+    };
+    let mut project = read("examples/projects/emc-half-bridge.jouleon");
+    let case = read("tests/reference/emc/half-bridge-5uh/case.json");
+    project["study"]["analysis"]["emc"]["edges"] =
+        case["input"]["project"]["study"]["analysis"]["emc"]["edges"].clone();
+    let project = jouleon_io::Project::from_json(&project.to_string()).unwrap();
+    let r = jouleon_io::emc::analyse_project_emission(&project, None, &mut |_| {
+        jouleon_core::circuit::Control::Continue
+    })
+    .unwrap();
+    let d = &r.disturbance;
+    let traces = [
+        Trace::Line1,
+        Trace::Line2,
+        Trace::Common,
+        Trace::Differential,
+    ];
+    #[rustfmt::skip]
+    let ngspice = [
+        (3.0, [108.27, 109.31, 108.81, 84.90]),
+        (5.0, [108.34, 106.76, 107.58, 87.21]),
+        (10.0, [102.97, 96.94, 99.37, 95.70]),
+        (11.0, [102.89, 101.62, 101.69, 93.48]),
+        (51.0, [90.64, 92.38, 91.00, 82.69]),
+        (100.0, [85.21, 86.36, 75.75, 85.37]),
+        (201.0, [85.68, 89.29, 74.90, 87.62]),
+        (300.0, [97.00, 97.95, 72.86, 97.49]),
+    ];
+    for (k, want) in ngspice {
+        let at = d.f.iter().position(|f| (f - k * 1e5).abs() < 1.0).unwrap();
+        for (trace, want) in traces.into_iter().zip(want) {
+            let level = d.levels(trace)[at];
+            assert!(
+                (level - want).abs() < 0.25,
+                "{k}, {trace:?}: {level} dBµV instead of {want}"
+            );
+        }
+    }
 }

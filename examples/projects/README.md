@@ -13,10 +13,10 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 (real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
-`controlled-buck.jouleon`, an own circuit that runs in the time domain.
+`controlled-buck.jouleon` and `emc-half-bridge.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
-Jouleon), not from running Jouleon. Each project is also a reference case in
+Jouleon), not from running Jouleon. Each project with such results is also a reference case in
 [`tests/reference/examples/`](../../tests/reference/examples/) (tool `evaluate_project`,
 the file embedded unchanged; its oracle asserts that), so `jouleon check tests/reference`
 and CI load and evaluate every example and compare these values (rel 1e-6).
@@ -160,3 +160,13 @@ measures the output voltage once per PWM period and sets the duty cycle one peri
 voltage dips by about 0.7 V and returns to 12 V. Before the step and at the end the duty cycle
 is the volt-second balance V_in·D = V_ref + I·r_on (`crates/jouleon-cli/tests/example_projects.rs`).
 The controller of your own design goes into `control(m, p)`.
+
+## `emc-half-bridge.jouleon` (conducted emission, format 16)
+
+Own circuit: half bridge at 400 V with 15 A and 100 kHz behind an artificial network of 50 µH per
+line, two input capacitors with ESR and ESL, 4.7 nF from each line to the reference and 100 pF from
+the switching node to the heat sink. The EMC analysis (`study.analysis.emc`) uses real edges with
+`example-detailed-sic-1200v`, 10 Ω at the gate and 10 nH of stray inductance, and compares with
+CISPR 11 group 1 class A. There is no filter, so the disturbance voltage is about 35 dB above the
+limit. With the MOSFET of the reference case `emc/half-bridge-5uh` the levels agree with ngspice
+within 0.25 dB (`crates/jouleon-cli/tests/example_projects.rs`).

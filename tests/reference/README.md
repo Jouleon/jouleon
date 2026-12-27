@@ -22,6 +22,7 @@ Owner: the `physics-verifier` role.
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 | `measurement/` | Measurement-chain blocks (#308 A4, tool `measurement_chain`): sensor pole, sinc filter, aliasing, quantisation, noise |
 | `control/` | Digital controller design (3.8, tool `controller_design`): crossover, margins and load-step answer of given gains |
+| `emc/` | Conducted emission (3.12, tool `conducted_emission`): levels at an artificial network against ngspice |
 | `switching/` | Real switching edges (3.9, tool `double_pulse_test`): energies, slopes and peaks of a double pulse against ngspice |
 
 ## Cases
@@ -166,6 +167,7 @@ Owner: the `physics-verifier` role.
 | `control/buck-pid` | active | `controller_design` | duty cycle, crossover, phase and gain margin, maximum sensitivity, deviation and recovery after a load step, PID |
 | `control/buck-pi-light-load` | active | `controller_design` | the same for a PI controller limited by the filter resonance |
 | `control/boost-pid` | active | `controller_design` | the same for a boost with its right half-plane zero |
+| `emc/half-bridge-5uh` | active | `conducted_emission` | levels of both lines, common and differential mode of a half bridge at 5 µH networks, margin to class A, against ngspice |
 | `switching/hemt-double-pulse` | active | `double_pulse_test` | E_on, E_off, heat, dv/dt and peaks of a GaN-like HEMT half bridge against ngspice |
 | `optimize/buck-f-sw-isothermal` | active | `optimize_design` | f* = (R·k²·I_ref·V_ref/(6(E_on+E_off)·I·V_in))^(1/3) = 21.086 kHz |
 | `library/propose-component-units` | active | `propose_component` | SI prefixes → SI (mΩ, nC, µJ/uJ, kV, °C/W), pages kept, key order |
