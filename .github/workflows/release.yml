@@ -576,6 +576,9 @@ jobs:
     name: Command line and MCP
     needs: app
     uses: ./.github/workflows/mcp-package.yml
+    with:
+      # A manual trial run can build an app of another version (input `app_ref`).
+      version: ${{ github.ref_type == 'tag' && needs.app.outputs.version || '' }}
 
   # Cross-simulator benchmark of the release; its report goes into the web demo (job `web`).
   xsim:

@@ -70,10 +70,14 @@ class Client:
     def request(self, method: str, params: dict) -> dict:
         self.last_id += 1
         self.send({"id": self.last_id, "method": method, "params": params})
-        line = self.lines.get(timeout=TIMEOUT_S)
-        assert line, f"the server ended before it answered {method}"
-        answer = json.loads(line)
-        assert answer["id"] == self.last_id and "result" in answer, answer
+        while True:
+            line = self.lines.get(timeout=TIMEOUT_S)
+            assert line, f"the server ended before it answered {method}"
+            answer = json.loads(line)
+            # Anything else is a notification of the server.
+            if answer.get("id") == self.last_id:
+                break
+        assert "result" in answer, answer
         return answer["result"]
 
     def tool(self, name: str, arguments: dict) -> dict:

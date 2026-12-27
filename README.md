@@ -54,7 +54,7 @@ Claude creates the circuit, simulates it and gives you a schematic that opens in
 calculate the losses and temperatures of your projects, compare parts, size heat sinks and design inductors.
 Every number comes from Jouleon's solvers, calculated on your computer; the AI never calculates itself.
 
-- **Claude Desktop:** install the MCP package `jouleon-mcp-<version>.mcpb`, one file without a terminal.
+- **Claude Desktop on Windows:** install the MCP package `jouleon-mcp-<version>.mcpb`, one file without a terminal.
 - **Claude Code and other clients:** download the program `jouleon` for Windows or Linux and register it:
   `claude mcp add --scope user jouleon -- /full/path/to/jouleon mcp`
 - **With the app open:** switch on the MCP server in the app's settings; Claude then sees the open project.

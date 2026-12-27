@@ -41,8 +41,8 @@ def manifest(version: str, windows: bool, linux: bool) -> dict:
         "long_description": (
             "Jouleon calculates the losses and temperatures of power electronic converters, "
             "simulates circuits that you describe in words and turns them into schematics for the "
-            "Jouleon app. Everything is calculated on your computer. The server only reads the "
-            "project files in the folder you choose."
+            "Jouleon app. Everything is calculated on your computer. The server writes no "
+            "files. It reads your project folder and files whose path is named in a request."
         ),
         "author": {"name": "Jouleon", "url": "https://github.com/jouleon"},
         "repository": {"type": "git", "url": f"{REPO}.git"},

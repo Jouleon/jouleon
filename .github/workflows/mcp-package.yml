@@ -11,6 +11,12 @@ name: Command line and MCP packages
 
 on:
   workflow_call:
+    inputs:
+      version:
+        description: "Release version; the job fails if the program has another one (empty: no check)"
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
   pull_request:
     paths:
@@ -44,14 +50,21 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-      # In a release run the job `app` of release.yml has checked this version against the tag of
-      # the app; here it is the version of this workspace.
+      # The version of this workspace. A tagged release passes the version that its job `app` has
+      # checked against the tag; both must agree, or the files would carry the wrong name.
       - name: Version
         id: version
+        env:
+          RELEASE: ${{ inputs.version }}
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "jouleon-cli") | .version')
+          version=${version%$'\r'}
           [[ -n "$version" ]]
+          if [[ -n "$RELEASE" && "$RELEASE" != "$version" ]]; then
+            echo "::error::release $RELEASE, but Cargo.toml has version $version" >&2
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build
         env:
