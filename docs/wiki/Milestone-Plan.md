@@ -68,7 +68,8 @@ gantt
     v3.10.1 Shorter 2D field page, outline :milestone, m3101, 2026-12-26, 0d
     v3.11.0 Hand-drawn schematics :milestone, m3110, 2026-12-27, 0d
     v3.11.1 Security fixes, MCP package :milestone, m3111, 2026-12-27, 0d
-    v3.12.0 Recognition on device :milestone, m3120, 2027-03-26, 0d
+    v3.12.0 Conducted emissions (EMC) :milestone, m3120, 2026-12-27, 0d
+    v3.17.0 Recognition on device :milestone, m3170, 2027-03-26, 0d
 ```
 
 *Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v4.0.0 on hold) are not in
@@ -118,7 +119,8 @@ the chart.*
 | **v3.10.1 – Shorter 2D field page and an outline for long pages** | 26 Dec 2026 | 🟢 built 26 Dec, release notes 3.10.1 ready | Closed rows for the many shapes of a winding on the 2D field page (it was very slow on a phone), outline to jump between the sections of a long page, inductor design into the loss balance with one click, corrected input fields of the 2D field page, GeckoCIRCUITS as a further simulator in the benchmark | App tests at phone size; copied inductor values agree with hand values; open: try-out on a real phone |
 | **v3.11.0 – Import hand-drawn schematics** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.11.0 ready ([plan](https://github.com/jouleon/jouleon/blob/main/docs/roadmap/hand-drawn-schematics.md)) | Photo of a circuit on paper → editable schematic: wires followed in plain Rust, parts tapped or read by Claude after consent, open questions next to the photo; the ten converter templates recognised in any schematic | A sketch becomes a running project without AI |
 | **v3.11.1 – Security fixes and MCP package** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.11.1 ready | Security fixes for Git workspaces, the file tools, cloud models, circuit runs and the MCP server; new circuits over MCP and an MCP package for Claude ([guide](MCP-Server)) | Each fix has tests of its own; results of the reference cases unchanged |
-| **v3.12.0 – Offline recognition of hand-drawn parts** | 26 Mar 2027 | 📅 planned | Own small detector for the parts, on desktop and Android | Targets of the plan met without a network connection |
+| **v3.12.0 – Conducted emissions** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.12.0 ready | Page "EMC": disturbance voltage of a drawn converter from 150 kHz to 30 MHz with common and differential mode, limits, real switching edges and a measured curve; the same tool for the assistant, MCP and Python | A half bridge agrees with ngspice within 0.2 dB; open: comparison with a measured converter |
+| **v3.17.0 – Offline recognition of hand-drawn parts** | 26 Mar 2027 | 📅 planned | Own small detector for the parts, on desktop and Android | Targets of the plan met without a network connection |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 

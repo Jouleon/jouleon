@@ -94,7 +94,7 @@ tabs take turns. The pages:
 | Plot | Curves from the project, schematic editor and field transients; computed signals from expressions such as `V(out) - V(out_n)`; cursors A/B with Δ, mean, RMS, min, max; notes; CSV and PNG export |
 | Schematic | Draw a circuit (R, L, C, sources, MOSFET, diode, transformer, probes), attach library parts, simulate it with the transient solver, turn it into a project; touch layout on phones |
 | Switching edge | Since 3.9: a short window around one edge of a run again with real MOSFETs (V_DS, I_D, V_GS, overshoot, heat), and a double-pulse test with E_on, E_off and E_rec |
-| EMC | Since 3.17: disturbance voltage of the drawn circuit against limits and a measured curve, common and differential mode, smallest margins, and a list of what the calculation lacks |
+| EMC | Since 3.12: disturbance voltage of the drawn circuit against limits and a measured curve, common and differential mode, smallest margins, and a list of what the calculation lacks |
 | Field 2D | Field templates and geometry editor, F1–F6 solutions as colour maps with field lines, R_ac/L/C extraction |
 | Magnetics | Inductor designer: core, material, air gap, round wire / foil / litz; L, B̂, saturation margin, core and winding loss, ΔT; design proposals |
 | Load profile | Mode 4: T_j(t) and P(t) over a load profile, rainflow table of temperature cycles |
