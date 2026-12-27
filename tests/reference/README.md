@@ -22,7 +22,7 @@ Owner: the `physics-verifier` role.
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 | `measurement/` | Measurement-chain blocks (#308 A4, tool `measurement_chain`): sensor pole, sinc filter, aliasing, quantisation, noise |
 | `control/` | Digital controller design (3.8, tool `controller_design`): crossover, margins and load-step answer of given gains |
-| `emc/` | Conducted emission (3.17, tool `conducted_emission`): levels at an artificial network against ngspice |
+| `emc/` | Conducted emission (3.12, tool `conducted_emission`): levels at an artificial network against ngspice |
 | `switching/` | Real switching edges (3.9, tool `double_pulse_test`): energies, slopes and peaks of a double pulse against ngspice |
 
 ## Cases
