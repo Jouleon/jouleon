@@ -25,9 +25,9 @@ computer. It sends nothing to the internet; Claude itself sees what it asks for 
 | Claude Code (Windows, Linux) | [the program `jouleon`](#claude-code-step-by-step) | one file, one command |
 | Claude Code together with the open Jouleon app | [the server in the app](#with-the-open-jouleon-app) | the Jouleon desktop app |
 
-The MCP package and the program are part of every release **from v3.12.0 on**, on the
+The MCP package and the program are part of every release **from v3.11.1 on**, on the
 [releases page](https://github.com/jouleon/jouleon/releases). They are independent of the Jouleon app; you
-do not have to install it. Before v3.12.0 only the server in the app exists ready to use.
+do not have to install it. Before v3.11.1 only the server in the app exists ready to use.
 
 There is no package for macOS yet (it comes with the Mac app, v4.0.0). With Rust installed you can build the
 program yourself, see [Claude Code](#claude-code-step-by-step); this is not tested on macOS.
@@ -203,7 +203,7 @@ If you build your own program in Rust, the server is the crate
 | `401 Unauthorized` or `Needs authentication` with the app | The token has changed. Copy the command in Jouleon's settings again, run `claude mcp remove jouleon`, then the new command. |
 | Claude Desktop on a Mac refuses the package | It holds programs for Windows and Linux only, see [Which way fits me?](#which-way-fits-me) |
 | Claude does not use Jouleon | Name it: "Use Jouleon for this." In Claude Code `/mcp` shows whether the server is connected. |
-| Claude does not know `schematic_create` | The server is older than v3.12.0. Install the current release. |
+| Claude does not know `schematic_create` | The server is older than v3.11.1. Install the current release. |
 | **Extensions** is missing in Claude Desktop | Your organisation has switched extensions off; ask its administrator. |
 
 Still stuck? [Open an issue](https://github.com/jouleon/jouleon/issues) with the message you see.

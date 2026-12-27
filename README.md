@@ -60,7 +60,7 @@ Every number comes from Jouleon's solvers, calculated on your computer; the AI n
 - **With the app open:** switch on the MCP server in the app's settings; Claude then sees the open project.
 
 The package and the program are part of every [release](https://github.com/jouleon/jouleon/releases) from
-v3.12.0 on. The [step-by-step guide](https://github.com/jouleon/jouleon/wiki/MCP-Server) shows each way, a first
+v3.11.1 on. The [step-by-step guide](https://github.com/jouleon/jouleon/wiki/MCP-Server) shows each way, a first
 circuit and what to do if something does not work.
 
 ### Wiki

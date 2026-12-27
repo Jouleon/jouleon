@@ -87,7 +87,7 @@ gate is only a warning, so this manual run before the tag is the gate.
      notice "NOT signed" for an unsigned release (v1.0.0), `azure` or `pfx` once signing is set
      up; when signed, *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
    - [ ] the release has 13 files: `.msi`, `-windows-x64.zip`, `.AppImage`, `.tar.gz`, two
-     `.whl`, `.apk`, `.aab`, `-web.zip`, from v3.12.0 on `jouleon-cli-…-windows-x64.zip`,
+     `.whl`, `.apk`, `.aab`, `-web.zip`, from v3.11.1 on `jouleon-cli-…-windows-x64.zip`,
      `jouleon-cli-…-linux-x64.tar.gz` and `jouleon-mcp-….mcpb`, and `SHA256SUMS`, and the downloads table of the release
      notes lists every package (copy the table of the previous notes and change the version);
    - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each;

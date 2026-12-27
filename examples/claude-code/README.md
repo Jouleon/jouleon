@@ -23,7 +23,7 @@ generic `example-*` parts, no real datasheet values.
 Setup without this folder, for Claude Desktop and for the ready-made program:
 [Jouleon in Claude](https://github.com/jouleon/jouleon/wiki/MCP-Server).
 
-1. Download the program `jouleon` from a [release](https://github.com/jouleon/jouleon/releases) (from v3.12.0
+1. Download the program `jouleon` from a [release](https://github.com/jouleon/jouleon/releases) (from v3.11.1
    on) and set `JOULEON_BIN` to its path, or build it (rustc ≥ 1.95):
 
    ```bash
