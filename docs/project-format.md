@@ -423,9 +423,9 @@ to 15 that has one of them is an error.
 | Symbol kind `lisn` | pins `supply_1`, `supply_2`, `out_1`, `out_2`, `pe` | Artificial network between the supply and the converter. `params`: `l` (H, inductance of each line), `c_supply` (F, each line to the reference on the supply side), `c_couple` (F, coupling capacitor to the receiver), `r_measure` (Ω, 50 Ω of the receiver), `r_bleed` (Ω, discharges the capacitor on the supply side) |
 | `symbol.parasitics` | object | Parasitic values of the part, which act in the EMC analysis only: `esr` (Ω) and `esl` (H) of a capacitor, `c_par` (F, winding) of an inductor, `c_case` (F, to the heat sink) of a switch, diode, MOSFET or IGBT |
 | `study.analysis.emc.limits` | array of ids | Built-in limits to compare with, e.g. `cispr11-group1-class-a` |
-| `study.analysis.emc.own_limits` | array of limit records | Limits of the user: name, corner points of the quasi-peak and average limit in dBµV over Hz |
+| `study.analysis.emc.own_limits` | array of limit records | Limits of the user: `id`, `name`, `quasi_peak` and `average` (at least one; `{"points": [{"f", "level"}, …]}`, corners in Hz and dBµV, straight over the logarithm of the frequency), optional `network_l` (H, inductance of the artificial network the limit is for), `note` and `source` |
 | `study.analysis.emc.edges` | object, optional | Real switching edges; absent: ideal switches. `t_dead` (s, extra delay of every turn-on, for a bridge drawn without dead time), `t_j` (°C), `l_stray` (H, stray inductance in the drain lead of every MOSFET), `drive` (gate voltages in V, gate resistors in Ω, edge of the driver in s), `device` (MOSFET for every switch), `devices` (MOSFETs of single switches) |
-| `study.analysis.emc.settle_periods` | integer | Periods calculated before the evaluated one |
+| `study.analysis.emc.settle_periods` | integer, 1 to 50, default 2 | Periods calculated before the evaluated one |
 
 The disturbance voltages themselves are never stored: a project file holds inputs only. Example:
 [`examples/projects/emc-half-bridge.jouleon`](../examples/projects/emc-half-bridge.jouleon).
