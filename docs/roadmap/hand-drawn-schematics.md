@@ -1,7 +1,7 @@
 # Plan: schematics from photos of hand-drawn circuits (v3.11.0 and v3.12.0)
 
-As of 2026-12-26. Request and go from Lukas (2026-12-26). H0 to H3 and H5 are built (v3.11.0, not
-released yet); H4, the recognition without a cloud model, is v3.12.0.
+As of 2026-12-27. Request and go from Lukas (2026-12-26). H0 to H3 and H5 are built (v3.11.0);
+H4, the recognition without a cloud model, is v3.12.0.
 
 ## Summary
 
@@ -38,8 +38,8 @@ The project format stays at version 15: the photo and the draft are not stored.
 |------|-------|---------|-------|
 | H0 | #405 | Measure on real sketches | first figures below; own sketches of Lukas open |
 | H1 | #406 | Follow the wires, sketch draft | built, jouleon-io 5.1.0 |
-| H2 | #407 | Review view in the app | built, in the app after 3.10.1 |
-| H3 | #408 | Read the parts with Claude | built, jouleon-ai 3.12.0 and the app |
+| H2 | #407 | Review view in the app | built, jouleon-app 3.11.0 |
+| H3 | #408 | Read the parts with Claude | built, jouleon-ai 3.12.0 and jouleon-app 3.11.0 |
 | H4 | #409 | Detector on the device | open (v3.12.0); needs a computer with a graphics card for training |
 | H5 | #410 | Recognise the converter templates | built, jouleon-io 5.1.0 |
 
