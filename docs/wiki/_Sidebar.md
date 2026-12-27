@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Application overview](Application-Overview)
+- [Jouleon in Claude (MCP)](MCP-Server)
 - [Git support](Git-Support)
 - [Milestone plan](Milestone-Plan)
 - [Web demo](https://jouleon.github.io/jouleon/)

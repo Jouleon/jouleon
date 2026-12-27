@@ -20,7 +20,11 @@ generic `example-*` parts, no real datasheet values.
 
 ## Setup
 
-1. Build or install the `jouleon` binary (rustc ≥ 1.95):
+Setup without this folder, for Claude Desktop and for the ready-made program:
+[Jouleon in Claude](https://github.com/jouleon/jouleon/wiki/MCP-Server).
+
+1. Download the program `jouleon` from a [release](https://github.com/jouleon/jouleon/releases) (from v3.12.0
+   on) and set `JOULEON_BIN` to its path, or build it (rustc ≥ 1.95):
 
    ```bash
    cargo install --path crates/jouleon-cli        # puts jouleon into ~/.cargo/bin
@@ -67,12 +71,12 @@ claude --strict-mcp-config --mcp-config .mcp.http.json      # same shell: sends 
 
 ## What Claude sees
 
-- **Tools**: the 22 Jouleon tools (`list_components`, `buck_losses`, `b6_thermal`, `magnetics_losses`,
-  `evaluate_project`, `field2d_extract_rl`, …). Each description states the units.
+- **Tools**: all Jouleon tools (`list_components`, `buck_losses`, `b6_thermal`, `magnetics_losses`,
+  `evaluate_project`, `schematic_create`, `field2d_extract_rl`, …). Each description states the units.
 - **Resources**: `jouleon://component/{id}`, and for each project file
   `jouleon://project/{name}` and `jouleon://project/{name}/result`. In Claude Code, type `@`
   to attach a resource.
-- **Prompts**: `loss_balance`, `size_heatsink`, `compare_parts`. In Claude Code they are slash
+- **Prompts**: `loss_balance`, `size_heatsink`, `compare_parts`, `new_circuit`. In Claude Code they are slash
   commands: `/mcp__jouleon__loss_balance buck-48v-12v-20a`.
 
 ## Checking the numbers

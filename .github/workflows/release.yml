@@ -19,6 +19,10 @@
 # release. Its version is the pubspec version of the app (version.sh without a tag). Nothing is uploaded to
 # PyPI.
 #
+# Command line and MCP (v3.12.0): jouleon-cli-<version>-windows-x64.zip and -linux-x64.tar.gz (the
+# program `jouleon`) and jouleon-mcp-<version>.mcpb (MCP bundle for Claude Desktop), built by
+# mcp-package.yml from this repository.
+#
 # Web demo (v2.5.0): jouleon-<version>-web.zip (static site, scripts/web/build.sh), on a `v*` tag
 # also published to the gh-pages branch for GitHub Pages (job `pages`).
 #
@@ -567,6 +571,15 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  # The program `jouleon` (command line, MCP server) and the MCP bundle for Claude Desktop.
+  mcp:
+    name: Command line and MCP
+    needs: app
+    uses: ./.github/workflows/mcp-package.yml
+    with:
+      # A manual trial run can build an app of another version (input `app_ref`).
+      version: ${{ github.ref_type == 'tag' && needs.app.outputs.version || '' }}
+
   # Cross-simulator benchmark of the release; its report goes into the web demo (job `web`).
   xsim:
     name: Cross-simulator benchmark
@@ -699,7 +712,7 @@ jobs:
     name: Draft GitHub release
     # Explicit result check: see `pages` (a failed benchmark must not stop the release).
     if: ${{ !cancelled() && github.ref_type == 'tag' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'skipped') }}
-    needs: [linux, windows, android, python, web]
+    needs: [linux, windows, android, python, mcp, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write
