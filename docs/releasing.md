@@ -86,8 +86,9 @@ gate is only a warning, so this manual run before the tag is the gate.
    - [ ] the step *Signing mode* of the Windows job prints the expected mode: `none` with the
      notice "NOT signed" for an unsigned release (v1.0.0), `azure` or `pfx` once signing is set
      up; when signed, *Verify signatures* lists every `.exe`/`.dll` and the MSI with "OK";
-   - [ ] the release has 10 files: `.msi`, `-windows-x64.zip`, `.AppImage`, `.tar.gz`, two
-     `.whl`, `.apk`, `.aab`, `-web.zip` and `SHA256SUMS`, and the downloads table of the release
+   - [ ] the release has 13 files: `.msi`, `-windows-x64.zip`, `.AppImage`, `.tar.gz`, two
+     `.whl`, `.apk`, `.aab`, `-web.zip`, from v3.12.0 on `jouleon-cli-…-windows-x64.zip`,
+     `jouleon-cli-…-linux-x64.tar.gz` and `jouleon-mcp-….mcpb`, and `SHA256SUMS`, and the downloads table of the release
      notes lists every package (copy the table of the previous notes and change the version);
    - [ ] `sha256sum -c SHA256SUMS` in a folder with all downloaded assets prints `OK` for each;
    - [ ] the job *Cross-simulator benchmark* is green without a gate warning, and
@@ -134,6 +135,10 @@ Download the packages from the release and test on real machines, not on the bui
 - [ ] Settings → datasheet import of one PDF datasheet; save a part to the own library.
 - [ ] Settings → MCP server: start it, connect with the copied `claude mcp add` command, call one
       tool.
+- [ ] MCP package: install `jouleon-mcp-X.Y.Z.mcpb` in Claude Desktop on Windows and program
+      `jouleon` in Claude Code as described in the
+      [guide](https://github.com/jouleon/jouleon/wiki/MCP-Server); ask for a new circuit and open the
+      `*.jsch.json` in the app.
 - [ ] Python wheel: `pip install jouleon-X.Y.Z-cp315-abi3-<platform>.whl`, then
       `python -c "import jouleon; print(jouleon.__version__)"` prints `X.Y.Z`.
 

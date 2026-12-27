@@ -133,14 +133,15 @@ Android only.
 
 | Interface | Use |
 |-----------|-----|
-| MCP server | Exposes the Jouleon tools and the open project (`jouleon://project/current`) to AI agents such as Claude Code. Local only (127.0.0.1), bearer-token protected, read-only access to the project. Started from the app settings or with `jouleon mcp` (stdio or HTTP) |
+| [MCP server](MCP-Server) | Lets AI clients such as Claude create and simulate circuits, calculate losses and read the open project (`jouleon://project/current`). Runs on your computer, read-only access to projects. As a package for Claude Desktop, with the program `jouleon mcp` (stdio or HTTP) or from the app settings (127.0.0.1, bearer token). [Step-by-step guide](MCP-Server) |
 | Command line (`jouleon`) | Batch runs and CI tests, e.g. `jouleon buck --v-in 48 --v-out 12 --i-out 20 --i-ripple 4 --f-sw 200e3 --t-ambient 40` |
 | Python package (`jouleon`) | PyO3 bindings for scripts and notebooks (Python 3.15) |
 
 Tools available through all paths include converter losses for every template
 (`buck_losses`, `boost_losses`, `dab_losses`, `flyback_losses`, …), thermal tools
 (`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`),
-circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), real
+circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), new
+schematics (`schematic_create`), real
 switching edges (`switching_edge`, `double_pulse_test`; not for a local model in the app),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
 (`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,

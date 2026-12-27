@@ -19,6 +19,7 @@ New to Jouleon? Pick the link that matches what you want to do:
 | **Understand what Jouleon does and how it works** | [Wiki](https://github.com/jouleon/jouleon/wiki) |
 | **See how accurate and fast the solver is** | [Benchmark report](https://jouleon.github.io/jouleon/benchmark/) |
 | **See what is done and what comes next** | [Roadmap](docs/roadmap.md) |
+| **Let Claude calculate with Jouleon (MCP)** | [Step-by-step guide](https://github.com/jouleon/jouleon/wiki/MCP-Server) |
 | **Install the desktop or Android app** | [Releases](https://github.com/jouleon/jouleon/releases) and the [user guide](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md) |
 
 ### Web demo
@@ -41,6 +42,26 @@ The [video](https://github.com/jouleon/.github/blob/main/profile/jouleon-get-sta
 850 V with the desktop app: losses, output capacitor, plot, a real switching edge, parameter
 sweep, load profile, inductor with a real core, PDF report, schematic editor, a digital controller
 and the 2D field of the inductor. Recorded with Jouleon 3.10.0.
+
+### Jouleon in Claude (MCP)
+
+Jouleon has a server for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). Connect it to
+Claude Desktop, Claude Code or another MCP client, and describe what you need:
+
+> Design a SEPIC converter from 24 V to 12 V, 2 A, 200 kHz with Jouleon. Simulate it and save the schematic.
+
+Claude creates the circuit, simulates it and gives you a schematic that opens in the Jouleon app. It can also
+calculate the losses and temperatures of your projects, compare parts, size heat sinks and design inductors.
+Every number comes from Jouleon's solvers, calculated on your computer; the AI never calculates itself.
+
+- **Claude Desktop:** install the MCP package `jouleon-mcp-<version>.mcpb`, one file without a terminal.
+- **Claude Code and other clients:** download the program `jouleon` for Windows or Linux and register it:
+  `claude mcp add --scope user jouleon -- /full/path/to/jouleon mcp`
+- **With the app open:** switch on the MCP server in the app's settings; Claude then sees the open project.
+
+The package and the program are part of every [release](https://github.com/jouleon/jouleon/releases) from
+v3.12.0 on. The [step-by-step guide](https://github.com/jouleon/jouleon/wiki/MCP-Server) shows each way, a first
+circuit and what to do if something does not work.
 
 ### Wiki
 
@@ -95,7 +116,8 @@ each one.
   [docs/assistant/README.md](docs/assistant/README.md).
 - **MCP interface:** Jouleon exposes its models and solvers through the
   [Model Context Protocol](https://modelcontextprotocol.io), so AI agents and
-  other tools can run simulations and read results.
+  other tools can create circuits, run simulations and read results
+  ([guide](https://github.com/jouleon/jouleon/wiki/MCP-Server)).
 
 The implementation strategy (Rust core, Flutter app, architecture and roadmap) is in
 [docs/strategy.md](docs/strategy.md). Build instructions are in

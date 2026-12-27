@@ -104,9 +104,16 @@ Entry for Claude Desktop (`claude_desktop_config.json`) or Claude Code (`.mcp.js
 }
 ```
 
-Tools: `list_components`, `buck_losses`. Phase 0 implements the required MCP part itself
-(JSON-RPC over stdio); in phase 3 it switches to the official Rust SDK `rmcp` with HTTP
-transport, resources and prompts.
+The server is [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) (stdio and HTTP), the tools come from
+`jouleon_ai::tools`. Guide for users: [MCP-Server.md](wiki/MCP-Server.md).
+
+The release packages of the program and the bundle for Claude Desktop come from
+`.github/workflows/mcp-package.yml`; locally:
+
+```bash
+python3 scripts/package/mcp_bundle.py --version 0.0.0 --out /tmp/jouleon.mcpb --linux target/release/jouleon
+python3 scripts/package/smoke_mcp.py /tmp/jouleon.mcpb      # creates and simulates a schematic
+```
 
 ## Python
 
