@@ -17,7 +17,7 @@ Building blocks in their own repositories of the organisation jouleon:
 | [jouleon-core](https://github.com/jouleon/jouleon-core) | `jouleon-core` | solver (nodal analysis), loss models, thermal models, T_j coupling |
 | [jouleon-fem2d](https://github.com/jouleon/jouleon-fem2d) | `jouleon-fem2d` | 2D field solver |
 | [jouleon-library](https://github.com/jouleon/jouleon-library) | `jouleon-library` | part library |
-| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate`, `jouleon-sketch` | project format `.jouleon`, surrogate models, wires in photos of drawn circuits |
+| [jouleon-io](https://github.com/jouleon/jouleon-io) | `jouleon-io`, `jouleon-surrogate`, `jouleon-sketch`, `jouleon-sketch-parts` | project format `.jouleon`, surrogate models, parts and wires in photos of drawn circuits |
 | [jouleon-vcs](https://github.com/jouleon/jouleon-vcs) | `jouleon-vcs` | Git workspaces: commit, sync (smart HTTP, local folders), merge by meaning, branches, tags |
 | [jouleon-ai](https://github.com/jouleon/jouleon-ai) | `jouleon-ai`, `jouleon-llm` | tools for AI assistant and MCP, LLM backends |
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server (library; the binary is `jouleon mcp`) |
