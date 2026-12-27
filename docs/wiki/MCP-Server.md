@@ -143,6 +143,7 @@ Good to know:
 | Your projects | `validate_project`, `evaluate_project`, `optimize_design`, `load_profile_simulate`, `workspace_changes_since_tag` |
 | Parts and switching | `list_components`, `get_component`, `import_plecs_model`, `propose_component`, `double_pulse_test`, `switching_edge` |
 | Inductors, transformers, filters | `magnetics_design`, `magnetics_losses`, `transformer_design`, `converter_filter_design`, `lc_from_parameters` |
+| Conducted emission (EMC) | `conducted_emission` |
 | Control | `controller_design`; `schematic_simulate` with a controller |
 | Heat and lifetime | `thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`, `buck_thermal`, `b6_thermal`, `simulate_mission`, `rainflow`, `lifetime_estimate` |
 | 2D field | `field2d_extract_rl`, `field2d_capacitance`, `field2d_current_flow`, `field2d_field_map`, `field2d_rac_sweep`, `field2d_convergence`, `field2d_thermal`, `field2d_transient` |
