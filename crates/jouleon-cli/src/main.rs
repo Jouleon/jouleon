@@ -614,7 +614,8 @@ enum Command {
         bind: IpAddr,
         /// Bearer token for `--http`: clients must send `Authorization: Bearer <token>`
         /// (16 to 256 visible ASCII characters). Default: the environment variable
-        /// JOULEON_MCP_TOKEN, else a new random token printed to stderr at start.
+        /// JOULEON_MCP_TOKEN, else a new random token printed to stderr at start. Prefer the
+        /// variable: other users of the machine can see the arguments of a running program.
         #[arg(long, requires = "http", conflicts_with = "no_token")]
         token: Option<String>,
         /// Serve `--http` without a token (any local process can call the tools). Only with a
@@ -778,7 +779,7 @@ fn mcp_token(
         "  claude mcp add --transport http jouleon http://<address>/mcp --header \
          \"Authorization: Bearer {t}\""
     );
-    eprintln!("  Set {MCP_TOKEN_ENV} or --token to keep the same token across restarts.");
+    eprintln!("  Set {MCP_TOKEN_ENV} to keep the same token across restarts.");
     Ok(Some(t))
 }
 
