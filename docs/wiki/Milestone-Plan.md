@@ -66,7 +66,7 @@ gantt
     v3.9.0 Real switching edges :milestone, m390, 2026-12-25, 0d
     v3.10.0 Inductors, real cores :milestone, m3100, 2026-12-25, 0d
     v3.10.1 Shorter 2D field page, outline :milestone, m3101, 2026-12-26, 0d
-    v3.11.0 Hand-drawn schematics :milestone, m3110, 2027-01-29, 0d
+    v3.11.0 Hand-drawn schematics :milestone, m3110, 2026-12-27, 0d
     v3.12.0 Recognition on device :milestone, m3120, 2027-03-26, 0d
 ```
 
@@ -115,7 +115,7 @@ the chart.*
 | **v3.9.0 – Real switching edges** | 25 Dec 2026 | 🟢 built 25 Dec, release notes 3.9.0 ready | One switching edge of a run calculated again with real MOSFETs, double-pulse test, import of PLECS loss models, SiC MOSFETs G3R40MT12K and G3F25MT06K in the library; the same tools for the assistant, MCP and Python | Energies, slopes and peaks agree with ngspice |
 | **v3.10.0 – Inductors, capacitors and real cores** | 25 Dec 2026 | 🟢 built 25 Dec, release notes 3.10.0 ready | Filter inductor of every converter that has one, losses of the output capacitor, materials and cores of Magnetics, full bridge with a large leakage inductance, full-bridge example with SiC MOSFETs of Navitas | Closed forms, independent oracles and the simulated circuits agree |
 | **v3.10.1 – Shorter 2D field page and an outline for long pages** | 26 Dec 2026 | 🟢 built 26 Dec, release notes 3.10.1 ready | Closed rows for the many shapes of a winding on the 2D field page (it was very slow on a phone), outline to jump between the sections of a long page, inductor design into the loss balance with one click, corrected input fields of the 2D field page, GeckoCIRCUITS as a further simulator in the benchmark | App tests at phone size; copied inductor values agree with hand values; open: try-out on a real phone |
-| **v3.11.0 – Import hand-drawn schematics** | 29 Jan 2027 | 🟢 built 26 Dec, release open ([plan](https://github.com/jouleon/jouleon/blob/main/docs/roadmap/hand-drawn-schematics.md)) | Photo of a circuit on paper → editable schematic: wires followed in plain Rust, parts tapped or read by Claude after consent, open questions next to the photo; the ten converter templates recognised in any schematic | A sketch becomes a running project without AI |
+| **v3.11.0 – Import hand-drawn schematics** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.11.0 ready ([plan](https://github.com/jouleon/jouleon/blob/main/docs/roadmap/hand-drawn-schematics.md)) | Photo of a circuit on paper → editable schematic: wires followed in plain Rust, parts tapped or read by Claude after consent, open questions next to the photo; the ten converter templates recognised in any schematic | A sketch becomes a running project without AI |
 | **v3.12.0 – Offline recognition of hand-drawn parts** | 26 Mar 2027 | 📅 planned | Own small detector for the parts, on desktop and Android | Targets of the plan met without a network connection |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
