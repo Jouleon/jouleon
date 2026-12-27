@@ -173,8 +173,8 @@ within 0.25 dB (`crates/jouleon-cli/tests/example_projects.rs`).
 
 ## `emc-half-bridge-filter.jouleon` (EMC filter)
 
-The half bridge above with the filter that the filter assistant of the page "EMC" draws: two equal
-stages, each with 1 µF between the lines, two inductors of 1.5 µH, a common-mode choke with
+The half bridge above with the filter that the filter assistant of the page "EMC" draws for at most
+50 nF from each line to the reference, the 4.7 nF of the converter included: two equal stages, each with 1 µF between the lines, two inductors of 1.5 µH, a common-mode choke with
 `example-mnzn-5000` and 22 nF from each line to the reference, and a damping branch of 2.2 Ω and
 5.6 µF. The smallest margin to CISPR 11 group 1 class A goes from about -48 dB (average) to +12 dB in
 the new calculation with the same real edges.
