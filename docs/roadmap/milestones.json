@@ -407,6 +407,28 @@
       ]
     },
     {
+      "title": "v3.11.0 – Import hand-drawn schematics",
+      "due_on": "2027-01-29",
+      "state": "open",
+      "description": "Photo of a hand-drawn circuit becomes an editable, simulatable schematic: wire tracing in plain Rust, review next to the photo, recognition of parts by Claude (opt-in) or by tapping, recognition of the ten converter templates. Requested by Lukas 2026-12-26. Plan: docs/roadmap/hand-drawn-schematics.md",
+      "issues": [
+        405,
+        406,
+        407,
+        408,
+        410
+      ]
+    },
+    {
+      "title": "v3.12.0 – Offline recognition of hand-drawn parts",
+      "due_on": "2027-03-26",
+      "state": "open",
+      "description": "Own small detector for the parts of a hand-drawn circuit that runs on the device in plain Rust. Needs a computer with a graphics card for training. Plan: docs/roadmap/hand-drawn-schematics.md",
+      "issues": [
+        409
+      ]
+    },
+    {
       "title": "v4.0.0 – Apple apps complete (macOS + iOS)",
       "former_titles": [
         "v4.0.0 – Apple-Apps fertig (macOS + iOS)"
