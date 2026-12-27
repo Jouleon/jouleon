@@ -435,6 +435,56 @@
       ]
     },
     {
+      "title": "v3.13.0 – EMC filter design",
+      "due_on": "2026-12-28",
+      "state": "open",
+      "description": "Stage 2 of the EMC work: from a level above the limit to a filter. Frequency response of the filter, filter assistant, common-mode choke, losses and temperature of the filter, disturbance against switching losses, real edges for transformers and IGBTs. Order set by Lukas 2026-12-27: the EMC work is finished before the other milestones. Started only by Lukas.",
+      "issues": [
+        442,
+        443,
+        444,
+        445,
+        446,
+        447
+      ]
+    },
+    {
+      "title": "v3.14.0 – EMC receiver, mains harmonics and stray field",
+      "due_on": null,
+      "state": "open",
+      "description": "Stage 3 of the EMC work, completes it: measuring receiver for PWM inverters and PFC, mains harmonics against IEC 61000-3-2 and -3-12, stray field from the 2D field. Includes the former milestone \"Harmonics and power quality\" (#419, #420), which the mains harmonics need. No pass/fail verdict and no radiated emission. Order set by Lukas 2026-12-27: the EMC work is finished before the other milestones. Started only by Lukas.",
+      "issues": [
+        419,
+        420,
+        448,
+        449,
+        450
+      ]
+    },
+    {
+      "title": "v3.15.0 – Junction temperature over time and non-linear passives",
+      "due_on": null,
+      "state": "open",
+      "description": "T_j(t) of own circuits in the time-domain simulation, own thermal networks, saturating inductors and voltage-dependent capacitors in the switched circuit. From the comparison with GeckoCIRCUITS, asked for by Lukas 2026-12-27. Started only by Lukas.",
+      "issues": [
+        421,
+        422,
+        423,
+        424
+      ]
+    },
+    {
+      "title": "v3.16.0 – Control beyond the duty cycle and thyristors",
+      "due_on": null,
+      "state": "open",
+      "description": "Controllers that set frequency, phase and switch states, thyristor with firing control, frequency response of the simulated circuit. From the comparison with GeckoCIRCUITS, asked for by Lukas 2026-12-27. Started only by Lukas.",
+      "issues": [
+        425,
+        426,
+        427
+      ]
+    },
+    {
       "title": "v3.17.0 – Offline recognition of hand-drawn parts",
       "former_titles": [
         "v3.12.0 – Offline recognition of hand-drawn parts"
@@ -445,6 +495,28 @@
       "issues": [
         405,
         409
+      ]
+    },
+    {
+      "title": "v3.18.0 – Larger schematics",
+      "due_on": null,
+      "state": "open",
+      "description": "Global parameters, subcircuits and control blocks in the schematic, and smaller gaps. From the comparison with GeckoCIRCUITS, asked for by Lukas 2026-12-27. Started only by Lukas.",
+      "issues": [
+        428,
+        429,
+        430,
+        431
+      ]
+    },
+    {
+      "title": "Electric drives (version open)",
+      "due_on": null,
+      "state": "open",
+      "description": "Motor operating point for the B6 inverter from torque and speed, then electric machines as parts in the schematic. The version number follows with the start. From the comparison with GeckoCIRCUITS, asked for by Lukas 2026-12-27. Started only by Lukas.",
+      "issues": [
+        432,
+        433
       ]
     },
     {

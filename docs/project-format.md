@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 16
+# Jouleon project format (`.jouleon`), version 17
 
-Version 16 is the project format of Jouleon 3.12 (version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 17 is the project format of Jouleon 3.13 (version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -11,8 +11,9 @@ multi-parameter `sweep` section (see [Version 13 additions](#version-13-addition
 version 14 (Jouleon 3.6) the controller script of an own circuit (see
 [Version 14 additions](#version-14-additions-jouleon-36)), version 15 the inductor of more
 converters and the series resistance of the output capacitor (see
-[Version 15 additions](#version-15-additions)) and version 16 the EMC analysis of an own circuit
-(see [Version 16 additions](#version-16-additions)).
+[Version 15 additions](#version-15-additions)), version 16 the EMC analysis of an own circuit
+(see [Version 16 additions](#version-16-additions)) and version 17 the EMC filter (see
+[Version 17 additions](#version-17-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -430,6 +431,21 @@ to 15 that has one of them is an error.
 The disturbance voltages themselves are never stored: a project file holds inputs only. Example:
 [`examples/projects/emc-half-bridge.jouleon`](../examples/projects/emc-half-bridge.jouleon).
 
+## Version 17 additions
+
+Inputs of the EMC filter design of an own circuit, all optional. A file of version 1 to 16 that has
+one of them is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| Symbol kind `cm_choke` | pins `a1`, `b1` (line 1), `a2`, `b2` (line 2); the dots are at `a1` and `a2` | Common-mode choke. `params`: `l_m` (H, magnetising inductance of one winding), `l_leak` (H, stray inductance of each winding), `r` (Ω, each winding), optional `permeability` (table of `f` in Hz, `mu_re` and `mu_im`: complex relative permeability; used by the frequency response and by the EMC analysis) and `core` (`turns`, `a_e` in m², `b_sat` in T: for the flux density) |
+| `symbol.parasitics`, more keys | object | `r_par` (Ω, parallel loss resistance) of an inductor, `c_par` (F, each winding) of a common-mode choke, `c_winding` (F, winding 1 to every other winding) of a transformer. As in version 16 they act in the EMC analysis only |
+| `study.analysis.passives[]` | array | Losses of passive parts of the circuit, one entry per `symbol`, by `type`: `choke` (optional `winding`, `r_th` in K/W to the ambient), `inductor` (`v_e` in m³, `a_e` in m², `turns`, `core`, `winding`, `thermal`: as `study.inductor`) and `capacitor` (`esr` in Ω, `r_th` in K/W). Their losses count in the total loss and the efficiency |
+| `study.analysis.emc.edges`, more keys | object | `igbt` (IGBT for every IGBT symbol) and `igbts` (IGBTs of single symbols): real edges with tail current; `r_th` (K/W, junction to ambient: `t_j` follows from the losses). `device` may be absent in a circuit with IGBTs only |
+| `study.analysis.emc.filter` | object | Frequency response of the filter: `converter` (names of the nets of line 1 and line 2 on the converter side), `parts` (names of the parts of the filter; empty: all between the artificial network and the converter), `terminations` (`source_cm`, `load_cm`, `source_dm`, `load_dm`: series `r` in Ω, `l` in H and optional `c` in F; default 50 Ω) and `supply` (impedance of the supply for the output impedance, default 0 Ω) |
+
+Example: [`examples/projects/emc-half-bridge-filter.jouleon`](../examples/projects/emc-half-bridge-filter.jouleon).
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -452,6 +468,7 @@ when the user saves.
 | 13 → 14 | Only the version (version 14 adds `study.analysis.controller`); a file of version 1 to 13 that has one is an error |
 | 14 → 15 | Only the version (version 15 adds `study.inductor` outside the buck and `simulation.esr`); a file of version 1 to 14 that uses one of them is an error |
 | 15 → 16 | Only the version (version 16 adds the symbol kind `lisn`, `symbol.parasitics` and `study.analysis.emc`); a file of version 1 to 15 that uses one of them is an error |
+| 16 → 17 | Only the version (version 17 adds the symbol kind `cm_choke`, more parasitic values, `study.analysis.passives`, IGBTs and `r_th` in `study.analysis.emc.edges`, and `study.analysis.emc.filter`); a file of version 1 to 16 that uses one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

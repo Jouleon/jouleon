@@ -145,7 +145,9 @@ Tools available through all paths include converter losses for every template
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), new
 schematics (`schematic_create`), real
 switching edges (`switching_edge`, `double_pulse_test`; not for a local model in the app),
-conducted emission against limits (`conducted_emission`, not for a local model either),
+conducted emission against limits, its filter and the choice between disturbance and switching losses
+(`conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off`, not for a local model
+either),
 magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
 (`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,
 since 2.13.0 optionally surrogate-assisted, see [surrogate.md](https://github.com/jouleon/jouleon/blob/main/docs/surrogate.md)) and

@@ -1,0 +1,456 @@
+{
+  "id": "emc/lc-filter-response",
+  "description": "EMC filter with 10 µH in each line, 1 µF between the lines and 4.7 nF from each line to the reference: insertion loss of the common and of the differential mode between 50 Ω, and output impedance.",
+  "source": "closed form: L-C half sections, differential mode 2L and C_X + C_Y/2, common mode L/2 and 2C_Y; see the derivation in tests/reference/README.md",
+  "status": "active",
+  "tool": "emc_filter_response",
+  "input": {
+    "schematic": {
+      "format_version": 1,
+      "title": "L-C filter at an artificial network",
+      "symbols": [
+        {
+          "name": "V1",
+          "kind": "voltage_source",
+          "params": {
+            "waveform": {
+              "Dc": {
+                "value": 100.0
+              }
+            }
+          },
+          "position": {
+            "x": -14,
+            "y": 0
+          },
+          "rotation": 0
+        },
+        {
+          "name": "LISN1",
+          "kind": "lisn",
+          "params": {
+            "l": 5e-05,
+            "c_supply": 1e-06,
+            "c_couple": 1e-07,
+            "r_measure": 50.0,
+            "r_bleed": 1000000.0
+          },
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "rotation": 0
+        },
+        {
+          "name": "L1",
+          "kind": "inductor",
+          "params": {
+            "l": 1e-05,
+            "i0": 0.0
+          },
+          "position": {
+            "x": 8,
+            "y": -2
+          },
+          "rotation": 270
+        },
+        {
+          "name": "L2",
+          "kind": "inductor",
+          "params": {
+            "l": 1e-05,
+            "i0": 0.0
+          },
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "rotation": 270
+        },
+        {
+          "name": "C1",
+          "kind": "capacitor",
+          "params": {
+            "c": 1e-06,
+            "v0": 100.0
+          },
+          "position": {
+            "x": 14,
+            "y": 0
+          },
+          "rotation": 0
+        },
+        {
+          "name": "C2",
+          "kind": "capacitor",
+          "params": {
+            "c": 4.7e-09,
+            "v0": 0.0
+          },
+          "position": {
+            "x": 20,
+            "y": -4
+          },
+          "rotation": 0
+        },
+        {
+          "name": "C3",
+          "kind": "capacitor",
+          "params": {
+            "c": 4.7e-09,
+            "v0": 0.0
+          },
+          "position": {
+            "x": 24,
+            "y": 4
+          },
+          "rotation": 0
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 0,
+            "y": 4
+          }
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 20,
+            "y": -6
+          },
+          "rotation": 180
+        },
+        {
+          "name": "",
+          "kind": "ground",
+          "position": {
+            "x": 24,
+            "y": 6
+          }
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out_1"
+          },
+          "position": {
+            "x": 14,
+            "y": -2
+          }
+        },
+        {
+          "name": "",
+          "kind": "net_label",
+          "params": {
+            "net": "out_2"
+          },
+          "position": {
+            "x": 14,
+            "y": 2
+          }
+        }
+      ],
+      "wires": [
+        {
+          "points": [
+            {
+              "x": -14,
+              "y": -2
+            },
+            {
+              "x": -3,
+              "y": -2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": -14,
+              "y": 2
+            },
+            {
+              "x": -3,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 3,
+              "y": -2
+            },
+            {
+              "x": 6,
+              "y": -2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 3,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 10,
+              "y": -2
+            },
+            {
+              "x": 14,
+              "y": -2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 10,
+              "y": 2
+            },
+            {
+              "x": 14,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 14,
+              "y": -2
+            },
+            {
+              "x": 20,
+              "y": -2
+            }
+          ]
+        },
+        {
+          "points": [
+            {
+              "x": 14,
+              "y": 2
+            },
+            {
+              "x": 24,
+              "y": 2
+            }
+          ]
+        }
+      ],
+      "junctions": []
+    },
+    "converter": [
+      "out_1",
+      "out_2"
+    ],
+    "parts": [
+      "L1",
+      "L2",
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "points": 7,
+    "operating_point": {
+      "v": 100.0,
+      "p": 100.0
+    }
+  },
+  "expected": [
+    {
+      "path": "/insertion_loss/0/f",
+      "value": 1000.0,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/0/dm",
+      "value": 0.10467932889087994,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/0/cm",
+      "value": 5.8679646394709805e-06,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/1/f",
+      "value": 5574.255561017864,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/1/dm",
+      "value": 2.4506607168974393,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/1/cm",
+      "value": 0.00018233109325158355,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/2/f",
+      "value": 31072.32505953858,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/2/dm",
+      "value": 13.92697454299025,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/2/cm",
+      "value": 0.005665245557446565,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/3/f",
+      "value": 173205.08075688774,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/3/dm",
+      "value": 29.41416314951569,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/3/cm",
+      "value": 0.17579664262078215,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/4/f",
+      "value": 965489.3846056294,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/4/dm",
+      "value": 52.008717644120125,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/4/cm",
+      "value": 4.781916242405818,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/5/f",
+      "value": 5381884.57124165,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/5/dm",
+      "value": 81.20825536610296,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/5/cm",
+      "value": 28.820848387707233,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/6/f",
+      "value": 30000000.0,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/insertion_loss/6/dm",
+      "value": 111.03318455150958,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/insertion_loss/6/cm",
+      "value": 58.44097691322037,
+      "abs_tol": 0.01
+    },
+    {
+      "path": "/output_impedance/0/f",
+      "value": 1000.0,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/0/z",
+      "value": 0.12576323816818621,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/1/f",
+      "value": 5574.255561017864,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/1/z",
+      "value": 0.7181417075112614,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/2/f",
+      "value": 31072.32505953858,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/2/z",
+      "value": 16.55299197392032,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/3/f",
+      "value": 173205.08075688774,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/3/z",
+      "value": 0.9570357912422102,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/4/f",
+      "value": 965489.3846056294,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/4/z",
+      "value": 0.1646805521047293,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/5/f",
+      "value": 5381884.57124165,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/5/z",
+      "value": 0.029504299226813784,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/output_impedance/6/f",
+      "value": 30000000.0,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/output_impedance/6/z",
+      "value": 0.005292734292283301,
+      "rel_tol": 0.001
+    },
+    {
+      "path": "/impedance_maxima/0/f",
+      "value": 35546.384678185656,
+      "rel_tol": 0.01
+    }
+  ]
+}

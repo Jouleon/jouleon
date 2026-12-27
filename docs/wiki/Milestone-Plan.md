@@ -69,10 +69,12 @@ gantt
     v3.11.0 Hand-drawn schematics :milestone, m3110, 2026-12-27, 0d
     v3.11.1 Security fixes, MCP package :milestone, m3111, 2026-12-27, 0d
     v3.12.0 Conducted emissions (EMC) :milestone, m3120, 2026-12-27, 0d
+    v3.13.0 EMC filter design :milestone, m3130, 2026-12-28, 0d
     v3.17.0 Recognition on device :milestone, m3170, 2027-03-26, 0d
 ```
 
-*Milestones without a date (v2.5.0, v2.6.0 done; Windows signing and v4.0.0 on hold) are not in
+*Milestones without a date (v2.5.0, v2.6.0 done; v3.14.0 to v3.16.0, v3.18.0 and electric drives planned;
+Windows signing and v4.0.0 on hold) are not in
 the chart.*
 
 ## Milestones
@@ -120,7 +122,13 @@ the chart.*
 | **v3.11.0 – Import hand-drawn schematics** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.11.0 ready ([plan](https://github.com/jouleon/jouleon/blob/main/docs/roadmap/hand-drawn-schematics.md)) | Photo of a circuit on paper → editable schematic: wires followed in plain Rust, parts tapped or read by Claude after consent, open questions next to the photo; the ten converter templates recognised in any schematic | A sketch becomes a running project without AI |
 | **v3.11.1 – Security fixes and MCP package** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.11.1 ready | Security fixes for Git workspaces, the file tools, cloud models, circuit runs and the MCP server; new circuits over MCP and an MCP package for Claude ([guide](MCP-Server)) | Each fix has tests of its own; results of the reference cases unchanged |
 | **v3.12.0 – Conducted emissions** | 27 Dec 2026 | 🟢 built 27 Dec, release notes 3.12.0 ready | Page "EMC": disturbance voltage of a drawn converter from 150 kHz to 30 MHz with common and differential mode, limits, real switching edges and a measured curve; the same tool for the assistant, MCP and Python | A half bridge agrees with ngspice within 0.2 dB; open: comparison with a measured converter |
+| **v3.13.0 – EMC filter design** | 28 Dec 2026 | 🟢 built 28 Dec, release notes 3.13.0 ready | Filter assistant on the page "EMC", frequency response, common-mode choke, losses of the filter, disturbance against switching losses, real edges for transformers and IGBTs; the same tools for the assistant, MCP and Python | The example half bridge comes below the limit; full bridge with transformer and half bridge with IGBTs agree with ngspice |
+| **v3.14.0 – EMC receiver, mains harmonics and stray field** | – | 📅 planned | Measuring receiver for PWM inverters and PFC, mains harmonics, power factor and THD, stray field from the 2D field | EMC work complete |
+| **v3.15.0 – Junction temperature over time and non-linear passives** | – | 📅 planned | T_j(t) of own circuits, own thermal networks, saturating inductors, voltage-dependent capacitors | See issues #421–#424 |
+| **v3.16.0 – Control beyond the duty cycle and thyristors** | – | 📅 planned | Controllers for frequency, phase and switch states, thyristor, Bode plot of the simulated circuit | See issues #425–#427 |
 | **v3.17.0 – Offline recognition of hand-drawn parts** | 26 Mar 2027 | 📅 planned | Own small detector for the parts, on desktop and Android | Targets of the plan met without a network connection |
+| **v3.18.0 – Larger schematics** | – | 📅 planned | Global parameters, subcircuits, control blocks | See issues #428–#431 |
+| **Electric drives (version open)** | – | 📅 planned | Motor operating point for the B6 inverter, electric machines as parts | See issues #432, #433 |
 | **Windows signing and Microsoft Store** | – | ⏸️ on hold | Signed Windows packages (code-signing certificate or store signing), MSIX package, Microsoft Partner Center entry, store package from the release run | App published in the Microsoft Store, installer without SmartScreen warning |
 | **v4.0.0 – Apple apps (macOS + iOS)** | – | ⏸️ on hold | macOS build (universal, signed, notarised, DMG) and CI jobs back on, llama.cpp on Apple (Metal); iOS: XCFramework, TestFlight, App Store review | Signed DMG, app in TestFlight or the App Store |
 

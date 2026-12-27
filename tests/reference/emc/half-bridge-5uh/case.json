@@ -6,7 +6,7 @@
   "tool": "conducted_emission",
   "input": {
     "project": {
-      "format_version": 16,
+      "format_version": 17,
       "name": "Half bridge at an artificial network",
       "units": "si",
       "parts": [],
