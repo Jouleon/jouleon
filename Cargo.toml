@@ -21,7 +21,7 @@ rust-version = "1.95"
 # one-line change (docs/roadmap/multi-repo-strategy.md, section 3.2). A bump PR (workflow
 # bump.yml) changes tag and version together. Local work across repos: scripts/workspace.sh.
 # jouleon-surrogate lives in the repo jouleon-io, jouleon-llm in jouleon-ai (same tag).
-jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.11.0", version = "3.11.0" }
+jouleon-core = { git = "https://github.com/jouleon/jouleon-core", tag = "v3.12.0", version = "3.12.0" }
 jouleon-library = { git = "https://github.com/jouleon/jouleon-library", tag = "v3.8.0", version = "3.8.0" }
 jouleon-fem2d = { git = "https://github.com/jouleon/jouleon-fem2d", tag = "v3.1.1", version = "3.1.1" }
 jouleon-io = { git = "https://github.com/jouleon/jouleon-io", tag = "v9.0.0", version = "9.0.0" }
