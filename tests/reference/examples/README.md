@@ -19,10 +19,12 @@ named in [`examples_oracle.py`](examples_oracle.py) and in the projects' README.
 ## Warnings
 
 `examples/buck-inductor` expects the DC-bias warning (V1-CORE-01): B_dc = L·I_out/(N·A_e)
-= 11.25e-6·20/(10·50e-6) = 0.45 T against ΔB/2 = 11.25e-6·4/(2·5e-4) = 0.045 T, unipolar flux
+= 11.25e-6·20/(10·83e-6) = 0.271 T against ΔB/2 = 11.25e-6·4/(2·8.3e-4) = 0.0271 T, unipolar flux
 (derivation in [`../magnetics/README.md`](../magnetics/README.md#dc-bias-of-the-buck-inductor-v1-core-01)).
-Its core lies inside the example-ferrite fit range (B̂ = 0.045 T, f_eq 400 kHz and 133 kHz)
-and the point is CCM, so that is its only warning; the runner checks the substring.
+Its core lies inside the example-ferrite fit range (ΔB/2 = 0.0271 T, f_eq 400 kHz and 133 kHz),
+the peak flux density 11.25e-6·22/(10·83e-6) = 0.298 T is below B_sat = 0.440 T at 62.4 °C, and the
+point is CCM, so that is its only warning; the runner checks the substring. (Until 3.15.1 the core
+had A_e = 50 mm² and saturated, #454.)
 
 ## `examples/user-component` (V1-IO-01, #167)
 
