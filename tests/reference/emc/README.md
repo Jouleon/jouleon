@@ -6,6 +6,7 @@ converter at an artificial network (LISN).
 | Case | Checks |
 |------|--------|
 | `half-bridge-5uh` | Half bridge 400 V, 15 A, 100 kHz with real MOSFET edges at two 5 µH networks, 100 pF from the switching node to the reference: levels of line 1, line 2, common and differential mode at single harmonics, smallest margin to CISPR 11 class A |
+| `mains-rectifier` | Tool `signal_analysis`: mains current of the example project `mains-rectifier.jouleon`: P, S, power factor, cos φ₁, Q₁, THD, harmonics 3 to 11 with their class D limits of IEC 61000-3-2. Expected values: own Runge-Kutta integration in `oracle.py`, 0.3 % |
 
 ## Derivation
 

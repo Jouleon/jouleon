@@ -450,7 +450,7 @@
     },
     {
       "title": "v3.14.0 – EMC receiver, mains harmonics and stray field",
-      "due_on": null,
+      "due_on": "2026-12-28",
       "state": "open",
       "description": "Stage 3 of the EMC work, completes it: measuring receiver for PWM inverters and PFC, mains harmonics against IEC 61000-3-2 and -3-12, stray field from the 2D field. Includes the former milestone \"Harmonics and power quality\" (#419, #420), which the mains harmonics need. No pass/fail verdict and no radiated emission. Order set by Lukas 2026-12-27: the EMC work is finished before the other milestones. Started only by Lukas.",
       "issues": [
