@@ -250,7 +250,12 @@ fn emc_filter_example_brings_the_half_bridge_below_the_limit() {
     assert_eq!(edges_a, edges_b);
     for s in a.symbols.iter().filter(|s| !s.name.is_empty()) {
         let t = b.symbols.iter().find(|t| t.name == s.name).unwrap();
-        assert_eq!((&s.data, &s.parasitics), (&t.data, &t.parasitics), "{}", s.name);
+        assert_eq!(
+            (&s.data, &s.parasitics),
+            (&t.data, &t.parasitics),
+            "{}",
+            s.name
+        );
     }
 }
 
