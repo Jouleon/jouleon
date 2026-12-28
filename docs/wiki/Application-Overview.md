@@ -114,9 +114,12 @@ background.
 
 A browser version runs the same Rust core as threaded WebAssembly: conversation with
 commands, project, results, schematic editor, plot, switching edge, EMC, parameter sweep, open/save via upload/download
-and the PDF report. Everything is calculated in the browser and nothing is sent anywhere. Field
-page, magnetics designer, load profiles, optimizer, assistant and MCP server are desktop and
-Android only.
+and the PDF report. Everything is calculated in the browser and your data is sent nowhere. The
+assistant works with a small language model that runs in the browser: when the visitor asks for
+it, the browser downloads the model (1.4 GB) from Hugging Face and its program for the graphics
+card from GitHub, and keeps the model for the next visit. It needs a browser with WebGPU. Field page,
+magnetics designer, load profiles, optimizer, cloud assistant and other local models are in the
+desktop and Android app only, the MCP server in the desktop app.
 
 [Open the web demo](https://jouleon.github.io/jouleon/) (latest release, GitHub Pages).
 
