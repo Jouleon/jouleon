@@ -24,18 +24,23 @@ and CI load and evaluate every example and compare these values (rel 1e-6).
 ## `buck-inductor.jouleon`
 
 Synchronous buck 48 V → 12 V, 20 A, ΔI = 4 A (L = 11.25 µH), 200 kHz; two `example-si-100v`,
-2 K/W case-ambient each, 40 °C. Inductor: `example-ferrite` core, N = 10, A_e = 50 mm²,
-V_e = 3 cm³ (ΔB = 0.09 T, B̂ = 0.045 T, inside the fit range); copper foil winding
+2 K/W case-ambient each, 40 °C. Inductor: `example-ferrite` in the size of `example-ee-core`,
+N = 10, A_e = 83 mm², V_e = 6.142 cm³; copper foil winding
 R_dc,20 = 3 mΩ, Dowell m = 4, h = 0.3 mm, porosity 0.8; R_th = 15 K/W to ambient.
+
+Flux density B = L·i/(N·A_e): peak L·(I_out + ΔI/2)/(N·A_e) = 11.25 µH·22 A/(10·83 mm²) = 0.298 T,
+68 % of B_sat = 0.440 T at the winding temperature, so the core does not saturate. The ripple
+is ΔB = 0.0542 T; its amplitude ΔB/2 = 0.0271 T is inside the fit range. The one note is that the
+core loss ignores the DC bias (B_dc = 0.271 T).
 
 | Result | Expected |
 |--------|----------|
 | HS conduction / switching | 0.49984 W / 7.5264 W, T_j = 60.066 °C |
 | LS conduction / switching | 1.35906 W / 0, T_j = 43.398 °C |
-| inductor core (iGSE, triangle flux) | 0.051588 W |
-| inductor winding (DC + Dowell harmonics, ρ(T) in δ) | 1.46482 W at T_winding = 62.746 °C |
-| total loss | 10.9017 W |
-| efficiency P_out/(P_out + P_loss), P_out = 240 W | 0.95655 |
+| inductor core (iGSE, triangle flux) | 0.029749 W |
+| inductor winding (DC + Dowell harmonics, ρ(T) in δ) | 1.46318 W at T_winding = 62.394 °C |
+| total loss | 10.8782 W |
+| efficiency P_out/(P_out + P_loss), P_out = 240 W | 0.95664 |
 
 Oracles: `tests/reference/topology/buck_oracle.py` (devices, as `topology/buck-48v-12v-20a-si`)
 and the analytic inductor model of `tests/reference/transient/buck-mode3-inductor-ccm/oracle.py`.

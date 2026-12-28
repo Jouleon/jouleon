@@ -25,13 +25,14 @@ New to Jouleon? Pick the link that matches what you want to do:
 ### Web demo
 
 The [web demo](https://jouleon.github.io/jouleon/) runs Jouleon's calculation core as
-WebAssembly directly in your browser. Nothing is installed and nothing is sent to a server:
+WebAssembly directly in your browser. Nothing is installed and your data is not sent to a server:
 every number is calculated on your own computer. Pick a converter template, change the
 operating point and press *Calculate* to get the losses of every component, the junction and
 heat-sink temperatures and the efficiency. You can also draw your own circuit in the schematic
-editor, look at its curves in the plot, run a parameter sweep and export a PDF report. The 2D
-field solver, the magnetics designer, the optimizer and the AI assistant need the desktop or
-Android app. Use a recent Chrome, Edge or Firefox. The demo always shows the latest release.
+editor, look at its curves in the plot, run a parameter sweep and export a PDF report. The
+assistant answers free questions with a small language model that runs in the browser too; the
+browser downloads it (1.4 GB, from Hugging Face) only when you ask for it. The 2D
+field solver, the magnetics designer and the optimizer need the desktop or Android app. Use a recent Chrome, Edge or Firefox. The demo always shows the latest release.
 
 ### Get-started video
 

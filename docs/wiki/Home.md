@@ -16,7 +16,7 @@ Claude and other AI clients can create circuits and calculate with Jouleon
 ## Try it in the browser
 
 **[Open the web demo](https://jouleon.github.io/jouleon/)**: Jouleon's calculation core runs as
-WebAssembly directly in your browser. Nothing is installed and nothing is sent anywhere; every
+WebAssembly directly in your browser. Nothing is installed and your data is sent nowhere; every
 number is calculated on your own computer.
 
 - Pick a converter template ("New…") or open your own `.jouleon` project, change the
@@ -28,8 +28,11 @@ number is calculated on your own computer.
   the curves in the plot. The example "Controlled buck 48 V → 12 V with a load step" shows both.
 - Run a parameter sweep (e.g. efficiency over load current), save the project as a download and
   export the PDF report.
-- The 2D field page, magnetics designer, load profiles, optimizer, assistant and MCP server need
-  the [desktop or Android app](https://github.com/jouleon/jouleon/releases).
+- Ask the assistant: press "Load model", and a small language model runs in your browser. It is
+  downloaded once (1.4 GB, from Hugging Face) and needs WebGPU; commands work without it.
+- The 2D field page, magnetics designer, load profiles, optimizer and the cloud assistant need
+  the [desktop or Android app](https://github.com/jouleon/jouleon/releases), the MCP server the
+  desktop app.
 - A recent Chrome, Edge or Firefox is needed (threaded WebAssembly). The demo always shows the
   latest release.
 
