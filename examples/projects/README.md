@@ -170,6 +170,8 @@ the switching node to the heat sink. The EMC analysis (`study.analysis.emc`) use
 CISPR 11 group 1 class A. There is no filter, so the disturbance voltage is about 35 dB above the
 limit. With the MOSFET of the reference case `emc/half-bridge-5uh` the levels agree with ngspice
 within 0.25 dB (`crates/jouleon-cli/tests/example_projects.rs`).
+For the estimate of the radiated emission (`study.analysis.emc.radiated`) the project names a cable of
+1.5 m, without a current, and limits for 1 m, 3 m and 10 m: the result is the allowed common-mode current.
 
 ## `emc-half-bridge-filter.jouleon` (EMC filter)
 
