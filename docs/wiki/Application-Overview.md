@@ -51,7 +51,8 @@ circuit simulation modes 2 and 3:
 |------|-------|
 | MOSFET / SiC / GaN | R_DS(on)(T_j, I); E_on/E_off(I, U, T_j) maps from the datasheet; Q_rr / E_rec of the body diode |
 | MOSFET, one switching edge | Channel current from V_GS and V_DS, voltage-dependent capacitances, body diode with reverse recovery, gate resistance, package inductances; from datasheet values |
-| Conducted emission (EMC) | Disturbance voltage at an artificial network from 150 kHz to 30 MHz with common and differential mode; since 3.14 also sine PWM, PFC and mains rectifiers with a calculated receiver (peak, quasi-peak, average); ideal switches or whole periods with the MOSFET model of the switching edge; drawn parasitics; not radiated emission |
+| Conducted emission (EMC) | Disturbance voltage at an artificial network from 150 kHz to 30 MHz with common and differential mode; since 3.14 also sine PWM, PFC and mains rectifiers with a calculated receiver (peak, quasi-peak, average); ideal switches or whole periods with the MOSFET model of the switching edge; drawn parasitics |
+| Radiated emission (estimate) | Since 3.15: allowed current of cables and loops, and field strength from a measured current, from 30 MHz to 300 MHz at 1 m, 3 m and 10 m, next to limits of UN R10, CISPR 11 and the FCC; enclosure, shields and other cables are not included |
 | IGBT + diode | V_CE0 + r_CE·I (temperature dependent); E_on/E_off/E_rec maps |
 | Inductors and transformers | Core loss with Steinmetz / iGSE; winding loss with skin and proximity effect (Dowell) or an F_R(f) table from the 2D field solver |
 | Capacitors | ESR(f, T), ripple current |
@@ -147,7 +148,7 @@ schematics (`schematic_create`), real
 switching edges (`switching_edge`, `double_pulse_test`; not for a local model in the app),
 conducted emission against limits, its filter and the choice between disturbance and switching losses
 (`conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off`, not for a local model
-either),
+either), an estimate of the radiated emission (`radiated_emission`),
 harmonics, THD and power factor of a run next to the limits for mains currents (`signal_analysis`), the stray field of
 conductors and coils (`field2d_stray_field`), magnetics (`magnetics_design`, `magnetics_losses`), load profiles and lifetime
 (`load_profile_simulate`, `simulate_mission`, `rainflow`), optimisation (`optimize_design`,

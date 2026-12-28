@@ -1,0 +1,196 @@
+{
+  "id": "emc/radiated-cable",
+  "description": "Field strength of cables with common-mode current at 1 m (bench), 3 m and 10 m (test site) at 30, 100 and 300 MHz, and the margin to UN R10 and CISPR 11 class A.",
+  "source": "numerical: potentials of current and charge, tests/reference/emc/radiated-cable/oracle.py",
+  "status": "active",
+  "tool": "radiated_emission",
+  "input": {
+    "sources": [
+      {
+        "name": "nothing known, 100 MHz",
+        "type": "cable",
+        "length": 1.5,
+        "current": {
+          "f": [
+            100000000.0
+          ],
+          "level": [
+            20.0
+          ]
+        }
+      },
+      {
+        "name": "earthed and hanging, 30 MHz",
+        "type": "cable",
+        "length": 1.5,
+        "route": "down",
+        "far_end": "low",
+        "current": {
+          "f": [
+            30000000.0
+          ],
+          "level": [
+            20.0
+          ]
+        }
+      },
+      {
+        "name": "open and horizontal, 300 MHz",
+        "type": "cable",
+        "length": 1.0,
+        "route": "horizontal",
+        "far_end": "open",
+        "current": {
+          "f": [
+            300000000.0
+          ],
+          "level": [
+            10.0
+          ]
+        }
+      }
+    ],
+    "limits": [
+      "un-r10-component-1m",
+      "cispr11-group1-class-a-3m",
+      "cispr11-group1-class-a-10m"
+    ]
+  },
+  "expected": [
+    {
+      "path": "/setups/0/sources/0/field/0/low",
+      "value": 18.515,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/0/field/0/high",
+      "value": 53.614,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/0/margins/0/worst/0/margin",
+      "value": 0.276,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/1/field/0/low",
+      "value": 23.741,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/1/field/0/high",
+      "value": 47.868,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/1/margins/0/worst/0/margin",
+      "value": 14.132,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/2/field/0/low",
+      "value": -3.163,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/2/field/0/high",
+      "value": 12.512,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/0/sources/2/margins/0/worst/0/margin",
+      "value": 48.598,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/0/field/0/low",
+      "value": 38.523,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/0/field/0/high",
+      "value": 48.962,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/0/margins/0/worst/0/margin",
+      "value": 1.038,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/1/field/0/low",
+      "value": 35.262,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/1/field/0/high",
+      "value": 35.262,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/1/margins/0/worst/0/margin",
+      "value": 14.738,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/2/field/0/low",
+      "value": 41.741,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/2/field/0/high",
+      "value": 41.741,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/1/sources/2/margins/0/worst/0/margin",
+      "value": 15.259,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/0/field/0/low",
+      "value": 28.051,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/0/field/0/high",
+      "value": 38.877,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/0/margins/0/worst/0/margin",
+      "value": 1.123,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/1/field/0/low",
+      "value": 26.966,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/1/field/0/high",
+      "value": 26.966,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/1/margins/0/worst/0/margin",
+      "value": 13.034,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/2/field/0/low",
+      "value": 32.15,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/2/field/0/high",
+      "value": 32.15,
+      "abs_tol": 0.1
+    },
+    {
+      "path": "/setups/2/sources/2/margins/0/worst/0/margin",
+      "value": 14.85,
+      "abs_tol": 0.1
+    }
+  ]
+}

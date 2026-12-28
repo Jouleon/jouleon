@@ -1,7 +1,7 @@
-# Plan: schematics from photos of hand-drawn circuits (v3.11.0 and v3.17.0)
+# Plan: schematics from photos of hand-drawn circuits (v3.11.0 and v3.18.0)
 
 As of 2026-12-27. Request and go from Lukas (2026-12-26). H0 to H3 and H5 are built (v3.11.0);
-H4, the recognition without a cloud model, is v3.17.0 (planned as v3.12.0 until 2026-12-27).
+H4, the recognition without a cloud model, is v3.18.0 (planned as v3.12.0 until 2026-12-27, as v3.17.0 until 2026-12-28).
 
 ## Summary
 
@@ -40,7 +40,7 @@ The project format stays at version 15: the photo and the draft are not stored.
 | H1 | #406 | Follow the wires, sketch draft | built, jouleon-io 5.1.0 |
 | H2 | #407 | Review view in the app | built, jouleon-app 3.11.0 |
 | H3 | #408 | Read the parts with Claude | built, jouleon-ai 3.12.0 and jouleon-app 3.11.0 |
-| H4 | #409 | Detector on the device | open (v3.17.0); waits for own sketches of Lukas |
+| H4 | #409 | Detector on the device | open (v3.18.0); waits for own sketches of Lukas |
 | H5 | #410 | Recognise the converter templates | built, jouleon-io 5.1.0 |
 
 ## Measured
@@ -79,7 +79,7 @@ The photo stays in memory and is neither saved in the project nor in Git. Before
 Claude the app asks, each time. It is drawn anew first, so that it holds no place, time or camera
 data. Details: `docs/privacy.md` in jouleon-app.
 
-## v3.17.0: recognition on the device (H4)
+## v3.18.0: recognition on the device (H4)
 
 - Training data: CGHD and artificial sketches from the app's own symbols (CGHD has no IGBT and
   only one class for field-effect transistors).

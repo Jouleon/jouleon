@@ -87,15 +87,18 @@ gantt
     section Hand-drawn circuits (plan 2026-12-26, started by Lukas)
     v3.11.0 Import hand-drawn schematics      :milestone, m3110, 2026-12-27, 0d
     v3.11.1 Security fixes, MCP package       :milestone, m3111, 2026-12-27, 0d
-    v3.17.0 Recognition on the device         :milestone, m3170, 2027-03-26, 0d
+    v3.18.0 Recognition on the device         :milestone, m3180, 2027-03-26, 0d
 
     section EMC (started by Lukas 2026-12-27)
     v3.12.0 Conducted emissions               :milestone, m3120, 2026-12-27, 0d
     v3.13.0 EMC filter design                 :milestone, m3130, 2026-12-28, 0d
     v3.14.0 EMC receiver, mains harmonics     :milestone, m3140, 2026-12-28, 0d
+    v3.15.0 Radiated emission estimate        :milestone, m3150, 2026-12-28, 0d
 ```
 
 **Order (Lukas, 2026-12-27):** the EMC work (v3.13.0, v3.14.0) is finished before the other milestones.
+The estimate of the radiated emission (v3.15.0, asked for by Lukas 2026-12-28) comes next; the milestones after it moved up by
+one number.
 
 **On hold (decision Lukas, 2026-12-01):** v4.0.0 (Apple apps) and the milestone
 *Windows signing and Microsoft Store* have no date and are not in the schedule. Only Lukas
@@ -151,10 +154,11 @@ Android (v1.1.0) as v1.2.0; the Apple apps (macOS + iOS) come last as v4.0.0, af
 | **v3.12.0 – Conducted emissions** | ✅ implemented 2026-12-27 (asked for by Lukas; issues #435–#439; release notes [v3.12.0](releases/v3.12.0.md)); Lukas creates the tag | Page "EMC": disturbance voltage of a drawn converter at an artificial network from 150 kHz to 30 MHz, common and differential mode, limits of CISPR 11 and 47 CFR 15.107 with margins, real switching edges, parasitic values of the parts, measured curve from a CSV file; tool `conducted_emission` for the assistant, MCP and Python; project format 16 | A half bridge at two networks agrees with ngspice within 0.2 dB; open: comparison with a measured converter |
 | **v3.13.0 – EMC filter design** | ✅ implemented 2026-12-28 (asked for by Lukas; issues #442–#447; release notes [v3.13.0](releases/v3.13.0.md)); Lukas creates the tag | From a level above the limit to a filter: filter assistant on the page "EMC", frequency response, common-mode choke, losses and temperature of the filter, disturbance against switching losses, real edges for transformers and IGBTs; tools `emc_filter_design`, `emc_filter_response`, `emc_trade_off`; project format 17 | The example half bridge comes below the limit in the new calculation; a full bridge with transformer and a half bridge with IGBTs agree with ngspice |
 | **v3.14.0 – EMC receiver, mains harmonics and stray field** | ✅ implemented 2026-12-28 (asked for by Lukas; issues #448–#450, #419, #420; release notes [v3.14.0](releases/v3.14.0.md)); Lukas creates the tag | Completes the EMC work: calculated receiver with peak, quasi-peak and average detector for sine PWM, PFC and mains rectifiers; spectrum with THD, active and reactive power and power factor in the plot; mains harmonics next to the limits of IEC 61000-3-2 and -3-12; stray field and induced voltage from the 2D field; tools `signal_analysis` and `field2d_stray_field` | Receiver against the pulse response table of CISPR 16-1-1, rectifier against an own integration, stray field against closed forms; open: comparison with a measured converter |
-| **v3.15.0 – Junction temperature over time and non-linear passives** | planned, started only by Lukas (#421–#424) | T_j(t) of own circuits in the time-domain simulation, own thermal networks, saturating inductors and voltage-dependent capacitors in the switched circuit | see the issues |
-| **v3.16.0 – Control beyond the duty cycle and thyristors** | planned, started only by Lukas (#425–#427) | Controllers that set frequency, phase and switch states, thyristor with firing control, frequency response of the simulated circuit | see the issues |
-| **v3.17.0 – Offline recognition of hand-drawn parts** | 2027-03-26 (planned as v3.12.0 until 2026-12-27; #409, and #405: measure on own sketches of Lukas; waits for these sketches) | Own small detector for the parts, inference in plain Rust on desktop and Android. | The targets of the plan are met without a network connection; no wrong connection without a question on own sketches of Lukas |
-| **v3.18.0 – Larger schematics** | planned, started only by Lukas (#428–#431) | Global parameters, subcircuits and control blocks in the schematic, smaller gaps to GeckoCIRCUITS | see the issues |
+| **v3.15.0 – Radiated emission estimate** | ✅ steps 1 to 4 and 7 of #453 implemented 2026-12-28 (asked for by Lukas; release notes [v3.15.0](releases/v3.15.0.md)); Lukas creates the tag; open: receiver with 120 kHz (step 5) and the current from the schematic up to 300 MHz (step 6) | Section "Radiated (estimate)" on the page "EMC" from 30 MHz to 300 MHz: allowed current of cables and loops at 1 m, 3 m and 10 m, field strength from a measured current (CSV in dBµA), limits of UN R10, CISPR 11 and 47 CFR 15.109; tool `radiated_emission` for the assistant, MCP and Python; project format 18 | Field of a cable against an own calculation with potentials within 0.1 dB and against NEC-2; open: comparison with a measurement |
+| **v3.16.0 – Junction temperature over time and non-linear passives** | planned, started only by Lukas (#421–#424) | T_j(t) of own circuits in the time-domain simulation, own thermal networks, saturating inductors and voltage-dependent capacitors in the switched circuit | see the issues |
+| **v3.17.0 – Control beyond the duty cycle and thyristors** | planned, started only by Lukas (#425–#427) | Controllers that set frequency, phase and switch states, thyristor with firing control, frequency response of the simulated circuit | see the issues |
+| **v3.18.0 – Offline recognition of hand-drawn parts** | 2027-03-26 (planned as v3.12.0 until 2026-12-27; #409, and #405: measure on own sketches of Lukas; waits for these sketches) | Own small detector for the parts, inference in plain Rust on desktop and Android. | The targets of the plan are met without a network connection; no wrong connection without a question on own sketches of Lukas |
+| **v3.19.0 – Larger schematics** | planned, started only by Lukas (#428–#431) | Global parameters, subcircuits and control blocks in the schematic, smaller gaps to GeckoCIRCUITS | see the issues |
 | **Electric drives (version open)** | planned, started only by Lukas (#432, #433) | Motor operating point for the B6 inverter from torque and speed, then electric machines as parts in the schematic | see the issues |
 | **v4.0.0 – Apple apps complete (macOS + iOS)** | on hold, only Lukas starts it manually (decision 2026-12-01; prepared: #210, `docs/roadmap/on-hold.md`) | macOS and iOS support only after the finished desktop app (decision Lukas, 2026-11-30): switch the macOS build (universal, signed, notarized, DMG) and CI jobs back on, llama.cpp link on Apple (OpenSSL in cpp-httplib, Metal); phase 7 iOS: XCFramework, TestFlight, App Store review (models as download) | Signed DMG and app in TestFlight or in the App Store |
 
