@@ -850,12 +850,16 @@ fn read_json(input: &Path) -> Option<serde_json::Value> {
 /// the time is added to an object result as `compute_time_s` (s), like the app's
 /// `compute_time_s` (`jouleon-ffi`, repo jouleon-app): it covers the tool call (input
 /// conversion, solve, result building) but not process start, file reading, JSON parsing of
-/// the file or printing.
+/// the file or printing. The tool descriptions, which the first call of a process builds, are
+/// not part of it either.
 pub(crate) fn call_timed(
     tool: &str,
     args: &serde_json::Value,
     timing: bool,
 ) -> Result<serde_json::Value, String> {
+    if timing {
+        let _ = jouleon_ai::tools::call("list_components", &serde_json::Value::Null);
+    }
     let t0 = std::time::Instant::now();
     let mut r = jouleon_ai::tools::call(tool, args).map_err(|e| e.to_string())?;
     let dt = t0.elapsed().as_secs_f64();
