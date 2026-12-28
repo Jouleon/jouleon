@@ -81,6 +81,41 @@ fn example_projects_carry_a_current_schematic() {
     assert_eq!((templates, own), (14, 6));
 }
 
+/// No example opens with a saturated core, whose results the app itself calls not valid (#454).
+/// Covers the studies made from a template and the inductors of the own circuits.
+#[test]
+fn no_example_has_a_saturated_core() {
+    use jouleon_core::losses::LossWarning;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/projects");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(root).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "jouleon") {
+            continue;
+        }
+        let name = path.file_name().unwrap().to_owned();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let doc = jouleon_io::ProjectDocument::from_json(&text).unwrap();
+        if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
+            let run = jouleon_io::simulate_circuit_document(&doc, &mut |_| {
+                jouleon_core::circuit::Control::Continue
+            })
+            .unwrap();
+            for p in &run.passives {
+                assert!(!p.saturates(), "{name:?}: {p:?}");
+            }
+        } else {
+            let r = jouleon_io::evaluate_document(&doc).unwrap();
+            let saturated =
+                |w: &&LossWarning| matches!(w, LossWarning::FluxDensityAboveSaturation { .. });
+            assert_eq!(r.warnings.iter().find(saturated), None, "{name:?}");
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 19);
+}
+
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
 /// MOSFETs of the library.
 ///

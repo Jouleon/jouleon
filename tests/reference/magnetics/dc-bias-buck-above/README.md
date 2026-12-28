@@ -13,7 +13,7 @@ V_e = 3 cm³, inline Steinmetz core k = 1.5 W/m³, α = 1.4, β = 2.5 (values of
   ["core loss ignores DC bias"]`. ΔI/2 = 2 A < 20 A: CCM, no DCM warning.
 - Core loss (iGSE triangle, B_dc not in it): P_v = k_i·0.09^2.5·(2·10⁵)^1.4·(0.25^(−0.4) +
   0.75^(−0.4)) = 17 196.03 W/m³, P_core = **0.0515881 W** (`oracle.py`), the same as in
-  `examples/buck-inductor` and `dc-bias-buck-at-threshold`.
+  `dc-bias-buck-at-threshold`.
 
 The tool returns the warning as text and, since v2.12.0 (#170), as `warning_details`
 `{code: dc_bias_not_modelled, b_dc_t, delta_b_t}` (top level and in `inductor`): B_dc =
