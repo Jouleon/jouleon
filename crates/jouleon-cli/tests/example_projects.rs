@@ -41,7 +41,7 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 
 /// The example projects are files of the current format; the stored schematic of a template study
 /// is the current layout of the study (`controlled-buck` and
-/// `emc-half-bridge` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
+/// `emc-*` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
 /// then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
@@ -70,7 +70,7 @@ fn example_projects_carry_a_current_schematic() {
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
         );
-        assert!(fresh.contains("\"format_version\": 16"), "{name:?}");
+        assert!(fresh.contains("\"format_version\": 17"), "{name:?}");
         if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
             own += 1;
         } else {
@@ -78,7 +78,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 2));
+    assert_eq!((templates, own), (14, 4));
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
@@ -210,4 +210,66 @@ fn emc_half_bridge_matches_ngspice() {
             );
         }
     }
+}
+
+/// Emission of an example project with its own edges and limits.
+fn emission_of(name: &str) -> (jouleon_io::Project, jouleon_io::emc::EmissionAnalysis) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/projects")
+        .join(name);
+    let project = jouleon_io::Project::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let r = jouleon_io::emc::analyse_project_emission(&project, None, &mut |_| {
+        jouleon_core::circuit::Control::Continue
+    })
+    .unwrap();
+    (project, r)
+}
+
+/// `emc-half-bridge-filter.jouleon` is `emc-half-bridge.jouleon` with a filter: above the limit
+/// without, below it with the filter, with the margins of `examples/projects/README.md`.
+#[test]
+fn emc_filter_example_brings_the_half_bridge_below_the_limit() {
+    let (bare, before) = emission_of("emc-half-bridge.jouleon");
+    let (filtered, after) = emission_of("emc-half-bridge-filter.jouleon");
+    let (before, after) = (
+        before.smallest_margin().unwrap(),
+        after.smallest_margin().unwrap(),
+    );
+    assert!((before + 48.3).abs() < 1.0, "{before} dB");
+    assert!((after - 12.1).abs() < 1.0, "{after} dB");
+    // The same converter: every part of the first project is in the second one, with the same edges.
+    let circuit = |p: &jouleon_io::Project| match &p.study {
+        jouleon_io::Study::Circuit {
+            schematic,
+            analysis,
+            ..
+        } => (schematic.clone(), analysis.emc.clone().unwrap().edges),
+        _ => unreachable!(),
+    };
+    let ((a, edges_a), (b, edges_b)) = (circuit(&bare), circuit(&filtered));
+    assert_eq!(edges_a, edges_b);
+    for s in a.symbols.iter().filter(|s| !s.name.is_empty()) {
+        let t = b.symbols.iter().find(|t| t.name == s.name).unwrap();
+        assert_eq!(
+            (&s.data, &s.parasitics),
+            (&t.data, &t.parasitics),
+            "{}",
+            s.name
+        );
+    }
+}
+
+/// `emc-isolated-bridge.jouleon`: the capacitance between the windings carries common-mode current.
+#[test]
+fn emc_isolated_bridge_is_above_the_limit_in_the_common_mode() {
+    let (_, r) = emission_of("emc-isolated-bridge.jouleon");
+    assert!(r.smallest_margin().unwrap() < -40.0);
+    let worst = &r.margins[0].worst[0];
+    let at = |t| {
+        let d = &r.disturbance;
+        let i = d.f.iter().position(|f| (f - worst.f).abs() < 1.0).unwrap();
+        d.levels(t)[i]
+    };
+    use jouleon_core::emc::Trace;
+    assert!(at(Trace::Common) > at(Trace::Differential));
 }

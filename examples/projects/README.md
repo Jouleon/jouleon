@@ -13,7 +13,7 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 (real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
-`controlled-buck.jouleon` and `emc-half-bridge.jouleon`, own circuits that run in the time domain.
+`controlled-buck.jouleon` and the three `emc-*.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
 Jouleon), not from running Jouleon. Each project with such results is also a reference case in
@@ -161,7 +161,7 @@ voltage dips by about 0.7 V and returns to 12 V. Before the step and at the end 
 is the volt-second balance V_in·D = V_ref + I·r_on (`crates/jouleon-cli/tests/example_projects.rs`).
 The controller of your own design goes into `control(m, p)`.
 
-## `emc-half-bridge.jouleon` (conducted emission, format 16)
+## `emc-half-bridge.jouleon` (conducted emission)
 
 Own circuit: half bridge at 400 V with 15 A and 100 kHz behind an artificial network of 50 µH per
 line, two input capacitors with ESR and ESL, 4.7 nF from each line to the reference and 100 pF from
@@ -170,3 +170,21 @@ the switching node to the heat sink. The EMC analysis (`study.analysis.emc`) use
 CISPR 11 group 1 class A. There is no filter, so the disturbance voltage is about 35 dB above the
 limit. With the MOSFET of the reference case `emc/half-bridge-5uh` the levels agree with ngspice
 within 0.25 dB (`crates/jouleon-cli/tests/example_projects.rs`).
+
+## `emc-half-bridge-filter.jouleon` (EMC filter)
+
+The half bridge above with the filter that the filter assistant of the page "EMC" draws for at most
+50 nF from each line to the reference, the 4.7 nF of the converter included: two equal stages, each with 1 µF between the lines, two inductors of 1.5 µH, a common-mode choke with
+`example-mnzn-5000` and 22 nF from each line to the reference, and a damping branch of 2.2 Ω and
+5.6 µF. The smallest margin to CISPR 11 group 1 class A goes from about -48 dB (average) to +12 dB in
+the new calculation with the same real edges.
+The project also calculates the losses of the chokes and of the capacitors between the lines
+(`study.analysis.passives`). All values of the filter are generic; the parasitic values are assumptions.
+
+## `emc-isolated-bridge.jouleon` (isolated converter)
+
+Own circuit: full bridge at 400 V and 100 kHz with a 2:1 transformer, diode rectifier, 30 µH and an 8 Ω
+load whose return is at the reference. 80 pF between the windings (`c_winding`) and 100 pF from each
+switching node to the heat sink let the common-mode current flow. No filter: a starting point for the
+filter assistant. A bridge with a transformer agrees with ngspice in the tests of `jouleon-core`
+(`tests/emc_real_edges.rs`).
