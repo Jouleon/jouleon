@@ -207,7 +207,7 @@ Own circuit: phase leg at ±300 V with 10 kHz sine PWM and 50 Hz output, two `ex
 an inductor of 2 mH that saturates softly (30 % less at 80 A). The heat sink is drawn in the schematic: 0.1 K/W
 (IGBT) and 0.2 K/W (diode) from each case to the sink, 0.25 K/W and 400 J/K from the sink to 40 °C. The project
 calculates the junction temperatures over three output periods (`study.analysis.junction_over_time`), started
-in the steady state: about 80 W of losses, the sink at 60 °C, each IGBT at 73 °C on average with a peak
-of 83 °C in every output period. The page "Plot" shows them as `T(S1)`, `T(S1.diode)`, … The conduction losses
+in the steady state: about 80 W of losses, the sink at 60 °C, each IGBT at 74 °C on average, between
+68 °C and 84 °C in every output period. The page "Plot" shows them as `T(S1)`, `T(S1.diode)`, … The conduction losses
 agree with the application-note formula for sine PWM and the mean temperatures with the drawn resistances
 (`crates/jouleon-cli/tests/example_projects.rs`).
