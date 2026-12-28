@@ -34,7 +34,7 @@ yet. Modules are named as in the crate (`sparse` is the `solve` row below).
 | `fe` | P1 triangles (P2 later): shape functions, element matrices, axisymmetric weighting |
 | `formulation` | F1–F4 (then F5, F6), each as one assembler on the same mesh and DOF map |
 | `circuit` | Conductor constraints: imposed total current per conductor (Lagrange multiplier or voltage-driven with circuit equation) |
-| `sparse` (solve) | Own CSR matrices, no dependency: Jacobi-preconditioned CG for the real SPD systems (Laplace, F2, F4) and Jacobi-preconditioned COCG for the complex symmetric systems K + jω·M of F3 (real and imaginary parts as separate `f64` arrays on one pattern); phasors as `num_complex::Complex64`. `faer` is not used. A direct sparse solver is an option later if iteration counts become a problem |
+| `sparse`, `direct` (solve) | Own CSR matrices and own direct solver, no dependency: nested dissection and a multifrontal LDLᵀ factorisation for the real SPD systems (Laplace, F2, F4, F5, thermal) and the complex symmetric systems K + jω·M of F3; one factorisation serves all right-hand sides and time steps with the same matrix, one analysis all matrices with the same pattern. Above a memory limit (256 MB, 48 MB on Android and in the browser): CG and COCG with an IC(0) preconditioner. Phasors as `num_complex::Complex64`. `faer` is not used |
 | `post` | Flux linkage → L matrix; ohmic loss integral → R_ac; charge → C matrix (energy method as cross-check); field values at points; B-H Newton residuals |
 | `io` | Mesh/result export for the app (vertex + triangle arrays + scalar per vertex/element), Gmsh `.msh` v4 read/write (file format only) |
 

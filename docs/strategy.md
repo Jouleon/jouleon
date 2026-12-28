@@ -232,7 +232,7 @@ conductor, or the R/L matrix of several conductors, follow directly from this.
 |----------------|----------------|
 | Elements | Linear triangles (P1), later quadratic (P2) for more accurate fields in conductors |
 | Meshing | Constrained Delaunay triangulation in Rust (`spade`), adaptive refinement by skin depth δ = √(2/(ωμσ)) and error estimator |
-| Linear systems of equations | own CSR matrices with CG (today); sparse LU of the network core or `faer` for complex-valued systems (F3) if needed |
+| Linear systems of equations | own CSR matrices with an own direct solver (nested dissection, LDLᵀ, real and complex); CG and COCG with IC(0) above a memory limit |
 | Nonlinearity | Newton-Raphson with B-H curve (spline), damping |
 | Open boundaries | large air region with Dirichlet boundary, later Kelvin transformation |
 | Geometry import | DXF (crate `dxf`), Gmsh `.msh` as exchange format (file only, no integration of GPL code) |

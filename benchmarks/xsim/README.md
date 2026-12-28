@@ -178,6 +178,52 @@ exceeds the limit is killed and the tool is reported as `timeout after … s`; a
 cannot do yet), an accuracy miss of a finished run does. `--mem-limit-gb` sets an address-space limit per
 tool command.
 
+### 8. Time at equal accuracy
+
+`run.py` gives every tool the same tolerance (rel_tol 1e-6), but the same tolerance does not mean the same
+error: its times compare different accuracies. [`work_precision.py`](work_precision.py) runs each case with a
+series of settings per tool, measures error and solver time of every run, and reports the fastest setting that
+reaches a target error (the "work-precision" comparison of Hairer & Wanner, *Solving Ordinary Differential
+Equations II*, §IV.10).
+
+- Tools with error control: `rel_tol` 1e-2 … 1e-6 (`abs_tol` = `rel_tol`/1000), each with the maximum step
+  `dt_max` of the case and with 10 times that. GeckoCIRCUITS: fixed steps `dt_max` … `dt_max`/40.
+- Error: against the closed form, or for a converter against the tool's **own** run at a much tighter
+  setting (rel_tol 1e-8, `dt_max`/10; GeckoCIRCUITS `dt_max`/320). So the small differences between the circuit
+  models do not count as solver error. The converged runs are compared with each other as a check.
+
+Solver time in ms (2026-12-28, 4-core cloud container, median of 3 runs, Jouleon with the changes after 3.15.2,
+ngspice 42 with a clock of 1 ms):
+
+| case | tool | error ≤ 1e-2 | error ≤ 1e-3 | error ≤ 1e-4 |
+|---|---|---|---|---|
+| `flyback` | Jouleon | 56 | 56 | 96 |
+| | ngspice | 76 | 147 | 221 |
+| | GeckoCIRCUITS | 26 | 205 | not reached |
+| `sync-buck` | Jouleon | 9 | 9 | 9 |
+| | ngspice | 59 | 59 | 61 |
+| | GeckoCIRCUITS | 15 | 45 | 279 |
+| `diode-buck` | Jouleon | 10 | 10 | 10 |
+| | ngspice | 56 | 56 | 56 |
+| | GeckoCIRCUITS | 19 | 64 | 375 |
+| `igbt-half-bridge` | Jouleon | 4 | 4 | 5 |
+| | ngspice | 52 | 58 | 79 |
+| | GeckoCIRCUITS | 4 | 14 | 91 |
+
+The converged runs agree within 2.3e-5. The only case where Jouleon is not the fastest is the flyback at a coarse
+target: with an allowed error of 1 % the fixed steps of GeckoCIRCUITS need half the time (its error there is
+9e-3, that of Jouleon 5e-4). OpenModelica and Julia were not installed for this measurement.
+
+**Which tolerance to use.** The converters above reach an error below 1e-3 with rel_tol 1e-3 to 1e-4 (the
+default of the kernel is 1e-4). rel_tol 1e-6 costs the flyback more than twice the time of 1e-4 and
+improves the error from 9e-5 to 2e-5.
+
+### 9. Guard on the solver work
+
+`crates/jouleon-cli/tests/solver_work.rs` runs with every `cargo test` and counts steps, factorisations, linear
+solves and period integrations of benchmark and reference cases. The counts do not depend on the machine, so
+it finds a change that makes the solver work more without measuring any time.
+
 ## Cases
 
 | Case | What it checks | Reference | Tolerance |
@@ -404,6 +450,10 @@ On every `v*` tag the release workflow (`release.yml`, job `xsim`) calls this wo
 report to the web demo as the page `benchmark/` (`scripts/web/add_benchmark.py`: report.html with a
 version bar, report.md, results.json), published on GitHub Pages at
 `https://jouleon.github.io/jouleon/benchmark/` and linked from the demo's banner.
+
+```bash
+python3 benchmarks/xsim/work_precision.py                        # time at equal accuracy (section 8), about 4 min
+```
 
 ## Known limits
 
