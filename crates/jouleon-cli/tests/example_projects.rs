@@ -113,7 +113,7 @@ fn no_example_has_a_saturated_core() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 19);
+    assert_eq!(checked, 20);
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
@@ -204,7 +204,10 @@ fn controlled_buck_holds_the_output_voltage_through_the_load_step() {
 ///   Î = m·300 V/|R + jωL| with m = 0.9, R = 4 Ω, L = 2 mH; the 1 V of the devices and the saturation change
 ///   Î by less than 1 %;
 /// - mean temperatures from the drawn resistances: sink = 40 °C + 0.25 K/W·ΣP, T_j = sink + (R_cs + R_jc)·P
-///   with 0.1 K/W and 0.3 K/W for an IGBT, 0.2 K/W and 0.5 K/W for a diode;
+///   with 0.1 K/W and 0.3 K/W for an IGBT, 0.2 K/W and 0.5 K/W for a diode. The run starts in the steady
+///   state of the losses at the mean temperatures; its own losses are 0.8 % higher (r and the switching
+///   energies rise with T_j while the current is high), which the heat sink does not follow within three
+///   periods: up to 0.2 K;
 /// - the junction swings with 50 Hz, so its peak lies clearly above the mean.
 #[test]
 fn inverter_leg_temperatures_match_the_hand_calculation() {
@@ -228,7 +231,7 @@ fn inverter_leg_temperatures_match_the_hand_calculation() {
         let r_th = if diode { 0.2 + 0.5 } else { 0.1 + 0.3 };
         let (t_j, p) = (get(k, "t_j_c"), get(k, "total_w"));
         let expected = sink + r_th * p;
-        assert!((t_j - expected).abs() < 1.0, "{k}: {t_j} != {expected} °C");
+        assert!((t_j - expected).abs() < 0.25, "{k}: {t_j} != {expected} °C");
         let ripple = get(k, "t_j_peak_c") - t_j;
         assert!(ripple > 2.0 && ripple < 15.0, "{k}: {ripple} K");
         if !diode {
