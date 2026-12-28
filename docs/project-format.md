@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 18
+# Jouleon project format (`.jouleon`), version 19
 
-Version 18 is the project format of Jouleon 3.15 (version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 19 is the project format of Jouleon 3.15.1 (version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -13,8 +13,9 @@ version 14 (Jouleon 3.6) the controller script of an own circuit (see
 converters and the series resistance of the output capacitor (see
 [Version 15 additions](#version-15-additions)), version 16 the EMC analysis of an own circuit
 (see [Version 16 additions](#version-16-additions)), version 17 the EMC filter (see
-[Version 17 additions](#version-17-additions)) and version 18 the estimate of the radiated emission
-(see [Version 18 additions](#version-18-additions)).
+[Version 17 additions](#version-17-additions)), version 18 the estimate of the radiated emission
+(see [Version 18 additions](#version-18-additions)) and version 19 its currents from the schematic
+(see [Version 19 additions](#version-19-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -22,12 +23,12 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 15 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 18 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 16); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 19); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -462,6 +463,15 @@ error. The estimate needs no schematic of the EMC setup: it starts from a given 
 | `study.analysis.emc.radiated.limits` | array of ids | Built-in limits, e.g. `un-r10-component-1m`; each is compared only at its own distance |
 | `study.analysis.emc.radiated.own_limits` | array of limit records | As `emc.own_limits`, with levels in dBµV/m and the `setup` that the limit belongs to |
 
+## Version 19 additions
+
+A current from the schematic for the estimate of the radiated emission, optional. A file of version 1 to 18
+that has it is an error.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `study.analysis.emc.radiated.sources[].circuit` | object, optional | Calculates the current from the circuit instead of `current`; only one of the two can be given. `from`: `supply_cable` (common-mode current of the cable between the artificial network and the converter; for one source of type `cable`, whose `far_end` is absent or `low`) or `element` (current of the part `element`, for a `loop`). Needs an artificial network and `study.analysis.emc.edges` |
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -486,6 +496,7 @@ when the user saves.
 | 15 → 16 | Only the version (version 16 adds the symbol kind `lisn`, `symbol.parasitics` and `study.analysis.emc`); a file of version 1 to 15 that uses one of them is an error |
 | 16 → 17 | Only the version (version 17 adds the symbol kind `cm_choke`, more parasitic values, `study.analysis.passives`, IGBTs and `r_th` in `study.analysis.emc.edges`, and `study.analysis.emc.filter`); a file of version 1 to 16 that uses one of them is an error |
 | 17 → 18 | Only the version (version 18 adds `study.analysis.emc.radiated`); a file of version 1 to 17 that has it is an error |
+| 18 → 19 | Only the version (version 19 adds `circuit` to the sources of `study.analysis.emc.radiated`); a file of version 1 to 18 that has it is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

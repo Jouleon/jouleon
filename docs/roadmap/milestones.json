@@ -468,7 +468,7 @@
       ],
       "due_on": "2026-12-28",
       "state": "open",
-      "description": "Estimate from 30 MHz to 300 MHz: allowed common-mode current of a cable and allowed current of a loop at 1 m, 3 m and 10 m, field strength from a measured current, limits of UN R10, CISPR 11 and the FCC. No 3D field solver and no pass/fail verdict. Steps 5 and 6 of #453 (receiver with 120 kHz, current from the schematic up to 300 MHz) follow later. Requested by Lukas 2026-12-28.",
+      "description": "Estimate from 30 MHz to 300 MHz: allowed common-mode current of a cable and allowed current of a loop at 1 m, 3 m and 10 m, field strength from a measured current, limits of UN R10, CISPR 11 and the FCC. No 3D field solver and no pass/fail verdict. Steps 5 and 6 of #453 (receiver with 120 kHz, current from the schematic up to 300 MHz) follow in v3.15.1. Requested by Lukas 2026-12-28.",
       "issues": [
         453
       ]
