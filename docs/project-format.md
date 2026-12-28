@@ -455,7 +455,7 @@ error. The estimate needs no schematic of the EMC setup: it starts from a given 
 | Key | Type / unit | Meaning |
 |---|---|---|
 | `study.analysis.emc.radiated.sources[]` | array, at most 8 | Cables and loops, each calculated for itself: unique `name` and `type` (`cable` or `loop`) |
-| … of a `cable` | object | `length` (m, at most 10), optional `height` (m above the floor or the plane), `route` (`horizontal` or `down`, on a test site) and `far_end` (`low`, `open` or `matched`). What is absent is not known: every case is calculated and the result is a band |
+| … of a `cable` | object | `length` (m, 0.01 to 10), optional `height` (m above the floor or the plane), `route` (`horizontal` or `down`, on a test site) and `far_end` (`low`, `open` or `matched`). What is absent is not known: every case is calculated and the result is a band |
 | … of a `loop` | object | `area` (m²), optional `height` (m) |
 | `sources[].current` | object, optional | `f` (Hz, ascending) and `level` (dBµA, RMS; cable: total common-mode current of all conductors, the largest along the cable), `detector` (`peak`, `quasi_peak` or `average`; default `peak`). Absent: only the allowed current is calculated |
 | `study.analysis.emc.radiated.setups[]` | array, at most 6 | `distance` of the antenna (m) and `site` (`bench` or `test_site`); default: 1 m on a bench, 3 m and 10 m on a test site |
