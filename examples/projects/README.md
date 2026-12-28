@@ -13,7 +13,7 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 (real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
-`controlled-buck.jouleon` and the three `emc-*.jouleon`, own circuits that run in the time domain.
+`controlled-buck.jouleon`, the three `emc-*.jouleon` and `mains-rectifier.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
 Jouleon), not from running Jouleon. Each project with such results is also a reference case in
@@ -188,3 +188,12 @@ load whose return is at the reference. 80 pF between the windings (`c_winding`) 
 switching node to the heat sink let the common-mode current flow. No filter: a starting point for the
 filter assistant. A bridge with a transformer agrees with ngspice in the tests of `jouleon-core`
 (`tests/emc_real_edges.rs`).
+
+## `mains-rectifier.jouleon` (harmonics of the mains current)
+
+Own circuit: bridge rectifier at 230 V and 50 Hz with 0.5 Ω and 1 mH in the line, 220 µF and 300 Ω. The
+capacitor draws the current in short pulses: at 340 W the power factor is only 0.53 although cos φ₁ is
+almost 1, and the THD (relative to the fundamental) is 160 %. The page "Plot" shows the spectrum of
+`I(L1)`, and under "Power" the voltage `V(ac)` and the current `I(L1)` next to the limits of
+IEC 61000-3-2. An own integration in Python gives the same values within 0.3 %
+([`tests/reference/emc/mains-rectifier`](../../tests/reference/emc/mains-rectifier/)).

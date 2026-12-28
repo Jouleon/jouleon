@@ -40,9 +40,9 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 }
 
 /// The example projects are files of the current format; the stored schematic of a template study
-/// is the current layout of the study (`controlled-buck` and
-/// `emc-*` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of a layout,
-/// then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
+/// is the current layout of the study (`controlled-buck`, `emc-*` and `mains-rectifier` are own
+/// circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
+/// a layout, then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -78,7 +78,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 4));
+    assert_eq!((templates, own), (14, 5));
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas

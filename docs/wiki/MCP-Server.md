@@ -144,9 +144,10 @@ Good to know:
 | Parts and switching | `list_components`, `get_component`, `import_plecs_model`, `propose_component`, `double_pulse_test`, `switching_edge` |
 | Inductors, transformers, filters | `magnetics_design`, `magnetics_losses`, `transformer_design`, `converter_filter_design`, `lc_from_parameters` |
 | Conducted emission (EMC) and its filter | `conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off` |
+| Harmonics, THD, power factor, mains harmonics | `signal_analysis` |
 | Control | `controller_design`; `schematic_simulate` with a controller |
 | Heat and lifetime | `thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`, `buck_thermal`, `b6_thermal`, `simulate_mission`, `rainflow`, `lifetime_estimate` |
-| 2D field | `field2d_extract_rl`, `field2d_capacitance`, `field2d_current_flow`, `field2d_field_map`, `field2d_rac_sweep`, `field2d_convergence`, `field2d_thermal`, `field2d_transient` |
+| 2D field | `field2d_extract_rl`, `field2d_capacitance`, `field2d_current_flow`, `field2d_field_map`, `field2d_rac_sweep`, `field2d_convergence`, `field2d_stray_field`, `field2d_thermal`, `field2d_transient` |
 | Measurement | `measurement_chain` |
 
 **Prompts** are ready-made requests. In Claude Code they are commands such as `/mcp__jouleon__loss_balance`:

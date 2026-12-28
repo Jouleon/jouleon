@@ -59,7 +59,7 @@ designer, lifetime models in the load profile, F_R models in `magnetics_losses`)
 `field2d_extract_rl` must name its frequencies (0 = DC); the surrogate-assisted search of
 `optimize_design` (`surrogate`, `surrogate_model`, `max_rounds`, since v2.13.0) is only in
 the full set. The tools themselves and the MCP schemas are unchanged. Projects of the other topologies go through `evaluate_project`; the
-schematic tools, `propose_schematic` (schematic from a picture of a drawn circuit, v3.11.0), `switching_edge`, `double_pulse_test`, `conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off`, `import_plecs_model`, mission and lifetime tools, `transformer_design`, `measurement_chain`, `workspace_changes_since_tag` and the other field tools
+schematic tools, `propose_schematic` (schematic from a picture of a drawn circuit, v3.11.0), `switching_edge`, `double_pulse_test`, `conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off`, `signal_analysis`, `import_plecs_model`, mission and lifetime tools, `transformer_design`, `measurement_chain`, `workspace_changes_since_tag` and the other field tools
 need a cloud model or `--tools full`. The local context window defaults to 12 288 tokens
 (`--n-ctx` on the command line).
 
