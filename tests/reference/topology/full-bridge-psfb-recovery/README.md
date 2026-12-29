@@ -10,8 +10,9 @@ Oracle: [`tests/oracle/v40_commutation_losses.py`](../../../oracle/v40_commutati
 
 ## Model
 
-While the bridge freewheels all four rectifier diodes conduct. When the bridge applies +V_in, the primary current
-reverses, and two diodes give their current to the other two; at −V_in it is the other way round. Each diode turns off once
+While the bridge freewheels, one diagonal pair of the rectifier diodes still carries the whole output current. When the
+bridge applies the next voltage, +V_in, the primary current reverses, all four diodes conduct for this commutation, and the
+pair gives its current to the other one; at −V_in it is the other way round. Each diode turns off once
 per period. It commutates the current of the output inductor at the start of the commutation, I_0, against V_in/n.
 The datasheet E_rec is used unchanged. It belongs to the di/dt of the datasheet; here it is n·V_in/L_lk or less.
 
