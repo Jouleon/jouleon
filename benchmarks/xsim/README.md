@@ -216,6 +216,23 @@ The converged runs agree within 2.3e-5. The only case where Jouleon is not the f
 target: with an allowed error of 1 % the fixed steps of GeckoCIRCUITS need half the time (its error there is
 9e-3, that of Jouleon 5e-4). OpenModelica and Julia were not installed for this measurement.
 
+Jouleon 3.16.2 needs less time per step. Solver time in ms of both versions, one after the other on one machine
+(2026-12-29, 4-core cloud container, faster than that of the table above, median of 3 runs):
+
+| case | version | error ≤ 1e-2 | error ≤ 1e-3 | error ≤ 1e-4 |
+|---|---|---|---|---|
+| `flyback` | 3.16.1 | 37 | 37 | 61 |
+| | 3.16.2 | 18 | 18 | 27 |
+| `sync-buck` | 3.16.1 | 9 | 9 | 9 |
+| | 3.16.2 | 7 | 7 | 7 |
+| `diode-buck` | 3.16.1 | 7 | 7 | 7 |
+| | 3.16.2 | 5 | 5 | 5 |
+| `igbt-half-bridge` | 3.16.1 | 4 | 4 | 4 |
+| | 3.16.2 | 2 | 2 | 3 |
+
+The flyback takes about half the time. In the first table GeckoCIRCUITS needs half the time of Jouleon at an allowed
+error of 1 %, so the two are probably about equal there now; the other tools were not measured again.
+
 **Which tolerance to use.** The converters above reach an error below 1e-3 with rel_tol 1e-3 to 1e-4 (the
 default of the kernel is 1e-4). rel_tol 1e-6 costs the flyback more than twice the time of 1e-4 and
 improves the error from 9e-5 to 2e-5.

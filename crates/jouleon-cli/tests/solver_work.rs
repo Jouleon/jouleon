@@ -5,7 +5,9 @@
 //! computer. Run times are compared in `benchmarks/xsim` (`run.py --baseline`,
 //! `work_precision.py`).
 //!
-//! The limits are the counts of 2026-12-28 (version 3.15.2) and not a physical expectation. After a change that needs
+//! The limits are the counts of 2026-12-28 (version 3.15.2), for steady states those of 2026-12-29
+//! (jouleon-core 3.14.0, which counts the work of the whole search; before, of its last two periods),
+//! and not a physical expectation. After a change that needs
 //! less work, lower them; raise one only with a reason in the commit message (for example a more
 //! accurate method).
 
@@ -104,12 +106,12 @@ fn transient_runs_need_no_more_steps_and_factorisations() {
 #[test]
 fn steady_states_need_no_more_period_integrations() {
     for (case, periods, factorizations, solves) in [
-        ("transient/buck-ideal-ss", 8, 9, 2012),
-        ("transient/half-bridge-ss", 6, 8, 2012),
-        ("transient/buck-mode1-vs-mode3", 3, 9, 2012),
-        ("topology/cllc-time-domain", 52, 153, 2288),
-        ("topology/bidirectional-cll-time-domain", 68, 161, 2312),
-        ("topology/bidirectional-cll-time-domain-po", 190, 173, 2946),
+        ("transient/buck-ideal-ss", 3, 9, 3044),
+        ("transient/half-bridge-ss", 3, 8, 3040),
+        ("transient/buck-mode1-vs-mode3", 3, 9, 3044),
+        ("topology/cllc-time-domain", 6, 438, 7409),
+        ("topology/bidirectional-cll-time-domain", 5, 389, 6262),
+        ("topology/bidirectional-cll-time-domain-po", 10, 573, 15104),
     ] {
         let input = read(&format!("tests/reference/{case}/case.json"))["input"].clone();
         let r = jouleon_ai::tools::call("periodic_steady_state", &input).unwrap();
