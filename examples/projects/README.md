@@ -13,7 +13,8 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 (real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
-`controlled-buck.jouleon`, the three `emc-*.jouleon` and `mains-rectifier.jouleon`, own circuits that run in the time domain.
+`controlled-buck.jouleon`, the three `emc-*.jouleon`, `mains-rectifier.jouleon` and
+`inverter-leg-temperature.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
 Jouleon), not from running Jouleon. Each project with such results is also a reference case in
@@ -204,3 +205,14 @@ almost 1, and the THD (relative to the fundamental) is 160 %. The page "Plot" sh
 `I(L1)`, and under "Power" the voltage `V(ac)` and the current `I(L1)` next to the limits of
 IEC 61000-3-2. An own integration in Python gives the same values within 0.3 %
 ([`tests/reference/emc/mains-rectifier`](../../tests/reference/emc/mains-rectifier/)).
+
+## `inverter-leg-temperature.jouleon` (junction temperature over time)
+
+Own circuit: phase leg at ±300 V with 10 kHz sine PWM and 50 Hz output, two `example-igbt-1200v-100a`, 4 Ω and
+an inductor of 2 mH that saturates softly (30 % less at 80 A). The heat sink is drawn in the schematic: 0.1 K/W
+(IGBT) and 0.2 K/W (diode) from each case to the sink, 0.25 K/W and 400 J/K from the sink to 40 °C. The project
+calculates the junction temperatures over three output periods (`study.analysis.junction_over_time`), started
+in the steady state: about 80 W of losses, the sink at 60 °C, each IGBT at 74 °C on average, between
+68 °C and 84 °C in every output period. The page "Plot" shows them as `T(S1)`, `T(S1.diode)`, … The conduction losses
+agree with the application-note formula for sine PWM and the mean temperatures with the drawn resistances
+(`crates/jouleon-cli/tests/example_projects.rs`).
