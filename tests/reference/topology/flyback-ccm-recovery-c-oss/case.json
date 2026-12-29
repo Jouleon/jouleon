@@ -1,0 +1,63 @@
+{
+  "id": "topology/flyback-ccm-recovery-c-oss",
+  "description": "flyback-ccm-clamp-reset at 125 °C with a rectifier that recovers and 4 nF at the drain: turn-on energy that the leakage leaves, recovery of the diode, and ½·C_oss·V² above the counted turn-off energy.",
+  "source": "Inductive divider with the current rise of a square-law MOSFET (Baliga, Fundamentals of Power Semiconductor Devices, 2nd ed., ch. 6), energy of the output capacitance, hand arithmetic in README.md; oracle tests/oracle/v40_commutation_losses.py",
+  "status": "active",
+  "tool": "flyback_losses",
+  "input": {
+    "v_in": 48.0,
+    "v_out": 12.0,
+    "i_out": 4.0,
+    "n": 2.0,
+    "l_m": 0.0001,
+    "l_lk": 1e-06,
+    "v_clamp": 60.0,
+    "f_sw": 100000.0,
+    "switch_device": {
+      "r_ds_on_25": 0.02,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 6e-05,
+      "e_off_ref": 4e-05,
+      "i_ref": 50.0,
+      "v_ref": 50.0,
+      "e_on_tc": 0.0036
+    },
+    "rectifier_diode": {
+      "v_f0": 0.4,
+      "r_f": 0.02,
+      "e_rec_ref": 2e-05,
+      "i_ref": 20.0,
+      "v_ref": 50.0
+    },
+    "t_j": 125.0,
+    "c_oss": 4e-09
+  },
+  "expected": [
+    {
+      "path": "/i_m_valley_a",
+      "value": 2.248821998954072,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/i_m_peak_a",
+      "value": 3.843506384336132,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/i_m_turn_on_a",
+      "value": 2.2563180722839187,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switch/switching_w",
+      "value": 1.1108549546723918,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/rectifier/switching_w",
+      "value": 0.32490980240888434,
+      "rel_tol": 1e-09
+    }
+  ],
+  "slow": false
+}

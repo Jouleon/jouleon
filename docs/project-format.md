@@ -221,7 +221,8 @@ omits the section when there are no components.
 | `v_ds_max` | V | Maximum drain-source voltage |
 | `electrical.r_ds_on_25` | Ω | On-state resistance at 25 °C |
 | `electrical.r_ds_on_tc` | 1/K | Linear temperature coefficient of R_DS(on) |
-| `electrical.e_on_ref`, `electrical.e_off_ref` | J | Turn-on / turn-off energy at the reference point |
+| `electrical.e_on_ref`, `electrical.e_off_ref` | J | Turn-on / turn-off energy at the reference point and 25 °C. A turn-on energy that the datasheet measured with a body diode contains the recovery of that diode |
+| `electrical.e_on_tc`, `electrical.e_off_tc` | 1/K | Relative temperature coefficients of the energies above 25 °C, optional (0), since library format 5 |
 | `electrical.i_ref` | A | Reference current of the energies |
 | `electrical.v_ref` | V | Reference voltage of the energies |
 | `z_th_jc.elements[]` | – | Junction-to-case Foster network, `r` in K/W, `tau` in s |
@@ -319,7 +320,7 @@ secondary bridge of a `dab`, `cllc` or `bidirectional_cll` has the same order.
 | `boost` | `v_in`, `v_out` (V), `i_out`, `i_ripple` (A, peak to peak, 0 = no ripple), `f_sw` (Hz) | `high_side` (`mosfet` = synchronous, or `diode`), `low_side` (`mosfet`) | `v_out` > `v_in`; with a diode rectifier the converter enters DCM when the valley current would be negative |
 | `dab` (dual active bridge, single phase shift) | `v_in`, `v_out` (V), `n` (1), `l_s` (H, referred to the primary), `phase_shift` (rad), `f_sw` (Hz) | `primary`: 4, `secondary`: 4 (`mosfet`) | −π/2 ≤ `phase_shift` ≤ π/2; > 0: power from primary to secondary, < 0 back |
 | `full_bridge` (isolated phase-shifted full bridge) | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_lk` (H, referred to the primary), `i_ripple` (A, output inductor, peak to peak), `f_sw` (Hz); optional `c_oss` (F, energy-equivalent output capacitance per primary switch, default 0, written only when not 0) | `primary`: 4 (`mosfet`), `rectifier`: 4 (`diode` or `mosfet`) | `n`·`v_out` < `v_in`; output inductor in CCM (`i_out` ≥ `i_ripple`/2) |
-| `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) | `v_clamp` > `n`·`v_out`; CCM or DCM follows from `l_m`; `l_lk` = 0: no clamp loss; modes 2 and 3 need `l_lk` > 0 |
+| `flyback` | `v_in`, `v_out` (V), `i_out` (A), `n` (1), `l_m`, `l_lk` (H, referred to the primary), `v_clamp` (V, RCD clamp), `f_sw` (Hz), optional `c_oss` (F) | `switch` (`mosfet`), `rectifier` (`diode` or `mosfet`) | `v_clamp` > `n`·`v_out`; CCM or DCM follows from `l_m`; `l_lk` = 0: no clamp loss; modes 2 and 3 need `l_lk` > 0 |
 | `push_pull` | `v_in`, `v_out` (V), `i_out` (A), `n` (1, one primary half winding to one secondary half winding), `i_ripple` (A, output inductor, peak to peak), `f_sw` (Hz, of each switch) | `switches`: 2 (positions a, b; `mosfet`), `rectifier`: 2 (positions a, b; `diode` or `mosfet`) | `v_out` < `v_in`/`n` (duty < ½); output inductor in CCM |
 | `cllc` (symmetric bidirectional CLLC) | `v_in`, `v_out` (V), `n` (1), `l_r1` (H), `c_r1` (F), `l_r2` (H), `c_r2` (F, both on the secondary side, not referred), `l_m` (H, referred to the primary), `f_sw` (Hz), optional `direction` (`forward`, the default, omitted when written; `reverse`: the secondary bridge drives) | `primary`: 4, `secondary`: 4 (`mosfet`) | all values > 0 |
 | `bidirectional_cll` (C_s–L_s series tank, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz), optional `direction` as for `cllc` | `primary`: 4, `secondary`: 4 (`mosfet`, secondary rectifies synchronously) | all values > 0 |
@@ -534,13 +535,15 @@ symbols in the columns after `channels`. Of the project parameters only `ambient
 
 ## Version 22 additions
 
-One optional key of the push-pull study. A file of version 1 to 21 that has it is `IoError::Invalid`
+Optional keys. A file of version 1 to 21 that has one of them is `IoError::Invalid`
 ("… added in version 22; set format_version to 22 to keep it"). Migration of a version-21 file: nothing but the
 version.
 
 | Key | Type / unit | Meaning |
 |---|---|---|
 | `study.operating_point.l_lk` (`push_pull`) | H, > 0, optional | Total leakage inductance referred to one primary half. It lowers the turn-on energy of the switches and sets the loss of the drain clamps in every simulation mode. Without the key: 10⁻³·n²·L_out with L_out from the current ripple, at most 5·10⁻⁴·V_in·n/(I_out·f_sw) |
+| `study.operating_point.c_oss` (`flyback`) | F, ≥ 0, optional | Energy-equivalent output capacitance of the switch and any external capacitance across it. Its energy that `e_off_ref` does not contain is lost at every turn-on. Without the key: 0, no such loss |
+| `components.parts[].electrical.e_on_tc`, `e_off_tc` | 1/K, optional | Relative change of the turn-on and turn-off energy per kelvin of junction temperature above 25 °C. Without the key: 0. Also in library files since format 5 |
 
 ## Migration chain
 
@@ -568,7 +571,7 @@ when the user saves.
 | 17 → 18 | Only the version (version 18 adds `study.analysis.emc.radiated`); a file of version 1 to 17 that has it is an error |
 | 18 → 19 | Only the version (version 19 adds `circuit` to the sources of `study.analysis.emc.radiated`); a file of version 1 to 18 that has it is an error |
 | 19 → 20 | Only the version (version 20 adds non-linear inductors and capacitors, the thermal symbols, `junction_over_time` and `circuit_channels`); a file of version 1 to 19 that has one of them is an error |
-| 21 → 22 | Only the version (version 22 adds `study.operating_point.l_lk` of the push-pull); a file of version 1 to 21 that has it is an error |
+| 21 → 22 | Only the version (version 22 adds `study.operating_point.l_lk` of the push-pull, `c_oss` of the flyback and `electrical.e_on_tc` / `e_off_tc` of an embedded MOSFET); a file of version 1 to 21 that has one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

@@ -34,6 +34,15 @@ struct DeviceArgs {
     /// MOSFET turn-off energy at `--i-ref` and `--v-ref` in J.
     #[arg(long, default_value_t = 0.0)]
     e_off: f64,
+    /// Change of the turn-on energy per K above 25 °C, relative (1/K).
+    #[arg(long, default_value_t = 0.0)]
+    e_on_tc: f64,
+    /// Change of the turn-off energy per K above 25 °C, relative (1/K).
+    #[arg(long, default_value_t = 0.0)]
+    e_off_tc: f64,
+    /// Rectifier diode reverse-recovery energy at `--i-ref` and `--v-ref` in J.
+    #[arg(long, default_value_t = 0.0)]
+    e_rec: f64,
     /// Test current of the switching energies in A.
     #[arg(long, default_value_t = 50.0)]
     i_ref: f64,
@@ -54,10 +63,12 @@ struct DeviceArgs {
 impl DeviceArgs {
     fn mosfet(&self) -> serde_json::Value {
         serde_json::json!({ "r_ds_on_25": self.r_ds_on, "e_on_ref": self.e_on,
-            "e_off_ref": self.e_off, "i_ref": self.i_ref, "v_ref": self.v_ref })
+            "e_off_ref": self.e_off, "e_on_tc": self.e_on_tc, "e_off_tc": self.e_off_tc,
+            "i_ref": self.i_ref, "v_ref": self.v_ref })
     }
     fn diode(&self) -> serde_json::Value {
-        serde_json::json!({ "v_f0": self.v_f0, "r_f": self.r_f })
+        serde_json::json!({ "v_f0": self.v_f0, "r_f": self.r_f, "e_rec_ref": self.e_rec,
+            "i_ref": self.i_ref, "v_ref": self.v_ref })
     }
     /// `<role>_device` (synchronous) or `<role>_diode` into `args`.
     fn rectifier(&self, args: &mut serde_json::Value, role: &str, sync: bool) {
@@ -310,6 +321,9 @@ enum Command {
         /// RCD clamp voltage in V (needed with `--l-lk`).
         #[arg(long, default_value_t = 0.0)]
         v_clamp: f64,
+        /// Energy-equivalent output capacitance of the switch in F (0: no capacitive turn-on loss).
+        #[arg(long, default_value_t = 0.0)]
+        c_oss: f64,
         /// Switching frequency in Hz.
         #[arg(long)]
         f_sw: f64,
@@ -1194,13 +1208,15 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             l_m,
             l_lk,
             v_clamp,
+            c_oss,
             f_sw,
             sync_rectifier,
             dev,
             json,
         } => {
             let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out, "n": n,
-                "l_m": l_m, "l_lk": l_lk, "v_clamp": v_clamp, "f_sw": f_sw,
+                "l_m": l_m, "l_lk": l_lk, "v_clamp": v_clamp, "c_oss": c_oss,
+                "f_sw": f_sw,
                 "switch_device": dev.mosfet(), "t_j": dev.t_j });
             dev.rectifier(&mut a, "rectifier", sync_rectifier);
             run_topology(

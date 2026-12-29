@@ -73,6 +73,7 @@ you add or change a case.
 | `v23_resonant_switching.py` | Switched current of the resonant converters in mode 1 (V23-CORE-08): FHA tank current at the switching instant against the exact circuit and the magnetizing peak at three points (no case; checks the deviations stated in `topology/resonant.rs`) |
 | `v32_resonant_resistive.py` | CLLC and bidirectional CLL with R_DS(on) in the tank, exact steady state in flux linkages (cases `topology/*-exact*`) |
 | `v32_push_pull_leakage.py` | Turn-on energy of the push-pull through the leakage (`topology/push-pull-leakage`) |
+| `v40_commutation_losses.py` | Switching energies over the temperature, turn-on, recovery and capacitive loss of the flyback, recovery of the full bridge (cases `topology/boost-switching-temperature`, `buck-shared-heatsink-switching-tc`, `flyback-ccm-recovery-c-oss`, `full-bridge-psfb-recovery*`; switching loss of `flyback-ccm-clamp-reset`) |
 | `v23_transformer.py` | Oracle of the `transformer/*` cases: eigen solution or phasors, RK4 and matrix-exponential cross-checks, trapezoidal error budget at the case's `dt_max` |
 | `v38_control_design.py` | Oracle of the `control/*` cases and of `tests/control_design.rs` in jouleon-core: finite-difference linearisation of the switched converter, eigenvalues of the closed loop, frequency sweep |
 

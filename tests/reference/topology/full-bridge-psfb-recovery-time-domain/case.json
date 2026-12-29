@@ -1,0 +1,58 @@
+{
+  "id": "topology/full-bridge-psfb-recovery-time-domain",
+  "description": "full-bridge-psfb-duty-loss with rectifier diodes that recover: each one turns off once per period while the output-inductor current at the start of the commutation commutates against V_in/n; simulated steady state (mode 3).",
+  "source": "Ideal-circuit intervals of full-bridge-psfb-duty-loss, hand arithmetic in README.md; oracle tests/oracle/v40_commutation_losses.py",
+  "status": "active",
+  "tool": "periodic_steady_state",
+  "input": {
+    "v_in": 400.0,
+    "v_out": 48.0,
+    "i_out": 20.0,
+    "n": 4.0,
+    "l_lk": 5e-06,
+    "i_ripple": 4.0,
+    "f_sw": 100000.0,
+    "primary_device": {
+      "r_ds_on_25": 0.05,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 1.5e-05,
+      "e_off_ref": 5e-06,
+      "i_ref": 15.0,
+      "v_ref": 400.0
+    },
+    "rectifier_diode": {
+      "v_f0": 0.5,
+      "r_f": 0.01,
+      "e_rec_ref": 2e-05,
+      "i_ref": 20.0,
+      "v_ref": 200.0
+    },
+    "t_j": 25.0,
+    "template": "full_bridge",
+    "c_out": 0.0001,
+    "dt_max": 2e-08
+  },
+  "expected": [
+    {
+      "path": "/losses/devices/4/switching_w",
+      "value": 0.9087599414800834,
+      "rel_tol": 0.02
+    },
+    {
+      "path": "/losses/devices/5/switching_w",
+      "value": 0.9087599414800834,
+      "rel_tol": 0.02
+    },
+    {
+      "path": "/losses/devices/6/switching_w",
+      "value": 0.9087599414800834,
+      "rel_tol": 0.02
+    },
+    {
+      "path": "/losses/devices/7/switching_w",
+      "value": 0.9087599414800834,
+      "rel_tol": 0.02
+    }
+  ],
+  "slow": false
+}
