@@ -80,7 +80,8 @@ O'Hagan 2000, Forrester et al. 2007). The deviation is much smoother than the lo
 - Per output (objective, constraints) the RBF learns the value, the difference or the ratio to the analytic mode, whichever
   has the smallest leave-one-out error.
 - The start sample is a quarter: the max(10, 5·d) points of the full sample that are spread out best. If the analytic
-  mode does not help for the objective, the rest of the sample follows and the call goes on exactly as before.
+  mode does not help for the objective, the rest of the sample follows. If it helps for no constraint either, the call then goes on
+  exactly as before.
 - A round checks 4 best and 2 uncertain points and ranks 1000 candidates, because each candidate needs an analytic run.
 
 Measured on the example projects (4 threads, total loss, f_sw ± 50 %, V_in ± 10 %, I_out ± 30 %; same optimum in all cases):

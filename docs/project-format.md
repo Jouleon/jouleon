@@ -599,7 +599,7 @@ version.
 
 | Key | Type / unit | Meaning |
 |---|---|---|
-| `study.operating_point.l_lk` (`push_pull`) | H, > 0, optional | Total leakage inductance referred to one primary half. It lowers the turn-on energy of the switches and sets the loss of the drain clamps in every simulation mode. Without the key: 10⁻³·n²·L_out with L_out from the current ripple, at most 5·10⁻⁴·V_in·n/(I_out·f_sw) |
+| `study.operating_point.l_lk` (`push_pull`) | H, > 0, optional | Total leakage inductance referred to one primary half. It lowers the turn-on energy of the switches and sets the loss of the drain clamps in every simulation mode. Without the key: 10⁻³·n²·L_out with L_out from the current ripple, at most 10⁻³·V_in·n/(I_out·f_sw) |
 | `study.operating_point.c_oss` (`flyback`) | F, ≥ 0, optional | Energy-equivalent output capacitance of the switch and any external capacitance across it. Its energy that `e_off_ref` does not contain is lost at every turn-on. Without the key: 0, no such loss |
 | `components.parts[].electrical.e_on_tc`, `e_off_tc` | 1/K, optional | Relative change of the turn-on and turn-off energy per kelvin of junction temperature above 25 °C. Without the key: 0. Also in library files since format 5 |
 
@@ -645,8 +645,8 @@ Since Jouleon 3.0 (Git support G1/G2, #352, #353) projects and the user's own pa
 live in a **Git workspace**: an ordinary Git repository with a fixed layout, which the app syncs
 between devices (user guide, chapter "Sync and versions with Git" in
 [jouleon-app](https://github.com/jouleon/jouleon-app/blob/main/docs/user/README.md)). The project
-format was unchanged by it; the library file format is version 4, which adds the record
-file. Layout, manifest and merge: `jouleon_io::workspace`
+format was unchanged by it; the library file format is version 5 (version 4 added the record
+file). Layout, manifest and merge: `jouleon_io::workspace`
 ([jouleon-io](https://github.com/jouleon/jouleon-io), `src/workspace.rs`); record files:
 `jouleon_library` (`src/file.rs`); Git operations: [jouleon-vcs](https://github.com/jouleon/jouleon-vcs).
 
@@ -703,14 +703,14 @@ gives the same bytes (save → load → save is identical for every example proj
 one value changes one line. Project files use `ProjectDocument::to_json` (no trailing newline,
 compatibility promise 4 above); manifest and record files end with a newline.
 
-### Library record files (library format 4)
+### Library record files (since library format 4)
 
 One record per file, the record's fields after `format_version` and `kind`
 (`jouleon_library::write_record` / `read_record`):
 
 ```json
 {
-  "format_version": 4,
+  "format_version": 5,
   "kind": "mosfet",
   "id": "example-fixture-si-60v",
   "description": "Generic 60 V silicon MOSFET (example values, test fixture)",
