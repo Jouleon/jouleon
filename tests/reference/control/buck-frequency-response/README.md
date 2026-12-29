@@ -24,4 +24,4 @@ chapter 8). The tool does not use an averaged model: it takes the switched circu
 off-state resistance r_off = 1 GΩ: it changes the circuit by r/r_off = 4·10⁻¹² of a value, about 10⁻¹⁰ dB.
 
 The case does not depend on the duty cycle, because both switches have the same resistance. The tests of `jouleon-core`
-(`tests/frequency_response.rs`) cover converters whose response depends on the operating point.
+(`tests/circuit_frequency_response.rs`) cover converters whose response depends on the operating point.
