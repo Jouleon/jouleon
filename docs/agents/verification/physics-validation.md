@@ -108,6 +108,8 @@ Cases written test first (`pending`, P4-VER-01); proposed tools `transient_simul
 | ✓ `transient/energy-balance` | Buck with R_on, R_L, ESR: ∫ p_in − ∫ p_out − Σ losses per period ≤ 1e-6·P_in | conservation |
 | ✓ `transient/buck-mode1-vs-mode3` | `example-si-100v` buck: mode-3 losses and T_j = mode-1 `buck_losses`, rel 1e-3 (T_j abs 1e-3 K) | mode-1 closed form |
 | ✓ `transient/buck-mode3-inductor-ccm` | Inductor core (iGSE on the simulated flux) and winding loss (spectrum of the simulated current, Dowell) in CCM = analytic triangle model, rel 1 % (pending, BETA-CORE-01) | closed form |
+| ✓ `transient/thyristor-half-wave-rl` | Thyristor with α = 60° on R-L: current up to its end at β, abs 1e-4 A; hold-off time (2π − β)/ω, rel 1e-5 (V3.17, jouleon/jouleon#426) | closed form |
+| ✓ `control/buck-frequency-response` | Switched buck, duty cycle to v_out = V_in·Z/(r + jωL + Z) from 100 Hz to 80 kHz, 1e-6 dB and 1e-6° (V3.17, jouleon/jouleon#427) | closed form |
 | ○ `transient/b6-*` | B6 template vs. mode-1 `b6_losses` (P4-CORE-04) | mode-1 closed form |
 
 ### V2.3: transformer element and new topologies (V23-VER-02, #239)

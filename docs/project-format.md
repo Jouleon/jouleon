@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 20
+# Jouleon project format (`.jouleon`), version 21
 
-Version 20 is the project format of Jouleon 3.16.0 (version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 21 is the project format of Jouleon 3.17.0 (version 20: Jouleon 3.16, version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -15,8 +15,10 @@ converters and the series resistance of the output capacitor (see
 (see [Version 16 additions](#version-16-additions)), version 17 the EMC filter (see
 [Version 17 additions](#version-17-additions)), version 18 the estimate of the radiated emission
 (see [Version 18 additions](#version-18-additions)), version 19 its currents from the schematic
-(see [Version 19 additions](#version-19-additions)) and version 20 non-linear inductors and capacitors, the
-thermal network in the schematic and temperatures over time (see [Version 20 additions](#version-20-additions)).
+(see [Version 19 additions](#version-19-additions)), version 20 non-linear inductors and capacitors, the
+thermal network in the schematic and temperatures over time (see [Version 20 additions](#version-20-additions))
+and version 21 more outputs of the controller, the thyristor and the frequency response (see
+[Version 21 additions](#version-21-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -532,6 +534,62 @@ symbols in the columns after `channels`. Of the project parameters only `ambient
   "time": [0, 10, 20], "values": [[25, 50], [25, 10], [25, 10]] }   // s; °C, A
 ```
 
+## Version 21 additions
+
+Version 21 is version 20 plus outputs of the controller for more than duty cycles, the thyristor and the
+frequency response of an own circuit. Everything in it is optional. A file of version 1 to 20 that has one of
+these inputs is `IoError::Invalid` ("… added in version 21; set format_version to 21 to keep it"). Migration of
+a version-20 file: nothing but the version.
+
+**Controller** (jouleon/jouleon#425): `kind` of an output, `comparators` that call the script between the
+samples, their delay, and the signal `t(<symbol>)`.
+
+```jsonc
+"controller": {
+  "inputs": [ { "name": "t_j", "signal": "t(Q1)" } ],       // °C, needs a library part and junction_over_time
+  "outputs": [
+    { "name": "duty", "gates": ["Q1", "Q2"] },                // no kind: duty cycle
+    { "name": "f", "kind": { "type": "frequency", "min": 1e5, "max": 2.5e5 }, "gates": ["Q1", "Q2"] },  // Hz
+    { "name": "ph", "kind": { "type": "phase", "min": 0, "max": 0.25 }, "gates": ["Q3", "Q4"] },  // periods
+    { "name": "on", "kind": { "type": "state" }, "gates": ["Q1", "Q2"] },   // 1 on, 0 off
+    { "name": "i_max", "kind": { "type": "level" }, "gates": [] } ],        // threshold, unit of the signal
+  "comparators": [
+    { "name": "upper", "signal": "i(L1)", "level": "i_max",   // name of a level, or a number
+      "slope": -1e5,                                          // per s from each sample on; absent: 0
+      "edge": "rising" } ],                                   // or "falling", "both"
+  "t_comparator": 5e-8 }                                      // s until the result acts; absent: 0
+```
+
+A phase shift is added to the drawn phase; at a thyristor it is α/2π.
+
+**Thyristor** (jouleon/jouleon#426), pins `anode` and `cathode`; library parts: `find_thyristor` of
+`jouleon-library`.
+
+```jsonc
+{ "kind": "thyristor", "params": {
+    "r_on": 0.006, "r_off": 1e6, "v_t0": 0.85,                // Ω, Ω, V
+    "t_q": 1.5e-4,                                            // s; 0: no check of the turn-off time
+    "firing": { "f_line": 50, "natural": 0,                   // Hz; rad, natural commutation point
+                "alpha": 0.785, "width": 2.09,                // rad, firing angle and pulse width
+                "follows": "T1" } } }                         // f_line, alpha and width of T1; absent: its own
+```
+
+**Frequency response** (jouleon/jouleon#427): `study.analysis.frequency_response`.
+
+```jsonc
+"frequency_response": { "f_min": 100, "f_max": 1e5, "points": 100,   // Hz
+  "quantity": <one of> }
+{ "type": "response", "input": <signal>, "outputs": ["v(out)", "i(L1)"] }
+{ "type": "input_impedance", "source": "V1" }
+{ "type": "output_impedance", "at": "v(out)" }
+{ "type": "loop_gain", "output": "duty", "amplitude": 0.002, "t_settle": 1e-3 } // unit of the output, s
+// <signal>
+{ "type": "source", "symbol": "V1" }
+{ "type": "duty", "gates": ["Q1", "Q2"],                     // also "phase"
+  "sampling": "natural" }                                    // absent: "natural"; or "period_start"
+{ "type": "frequency", "gates": ["Q1", "Q2"] }
+```
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -558,6 +616,7 @@ when the user saves.
 | 17 → 18 | Only the version (version 18 adds `study.analysis.emc.radiated`); a file of version 1 to 17 that has it is an error |
 | 18 → 19 | Only the version (version 19 adds `circuit` to the sources of `study.analysis.emc.radiated`); a file of version 1 to 18 that has it is an error |
 | 19 → 20 | Only the version (version 20 adds non-linear inductors and capacitors, the thermal symbols, `junction_over_time` and `circuit_channels`); a file of version 1 to 19 that has one of them is an error |
+| 20 → 21 | Only the version (version 21 adds `kind` of a controller output, comparators, the symbol kind `thyristor` and `study.analysis.frequency_response`); a file of version 1 to 20 that has one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the
