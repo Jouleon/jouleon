@@ -28,7 +28,8 @@
 ## Fable review
 
 <!-- Done on the committed branch before this PR was created (docs/agents/README.md of
-     jouleon/jouleon, "Fable review"). List each finding and the commit that fixes it,
+     jouleon/jouleon, "Fable review"; by Claude Opus when Fable is not available, then say so).
+     List each finding and the commit that fixes it,
      or "No findings". External contributors: leave empty, a maintainer adds it. -->
 
 ## Requests to other areas

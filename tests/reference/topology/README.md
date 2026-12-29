@@ -36,8 +36,19 @@ is V23-VER-02 part 2.
 | `cllc-fha` | pending | `cllc_losses` | CLLC FHA (template tank) |
 | `cllc-fha-n2` | pending | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
 | `cllc-time-domain` | pending | `periodic_steady_state` (template `cllc`) | exact ideal CLLC: 1721.5 W instead of 2986.4 W |
+| `push-pull-leakage` | active | `push_pull_losses` | turn-on energy with 100 nH leakage: loop 0.75·L_lk, factor 0.307194 at 6 A, 24 V; clamp loss |
+| `boost-switching-temperature` | active | `boost_losses` | switching energies at 125 °C with `e_on_tc`, `e_off_tc` |
+| `buck-shared-heatsink-switching-tc` | active | `buck_thermal` | the same in the thermal feedback: linear system in T_j |
+| `flyback-ccm-recovery-c-oss` | active | `flyback_losses` | turn-on energy that the leakage leaves, recovery of the rectifier, energy of C_oss |
+| `full-bridge-psfb-recovery` | active | `full_bridge_losses` | recovery of the rectifier diodes at the commutated inductor current |
+| `full-bridge-psfb-recovery-time-domain` | active | `periodic_steady_state` (template `full_bridge`) | the same in the simulated steady state |
+| `cllc-exact` | active | `cllc_losses` | exact steady state with R_DS(on) in the tank, below resonance, hard turn-on |
+| `bidirectional-cll-exact` | active | `bidirectional_cll_losses` | the same for the CLL at 450 V → 48 V, where the FHA has no solution |
+| `bidirectional-cll-exact-reverse` | active | `bidirectional_cll_losses` | 40 V → 450 V, power back |
 
-Oracles: `tests/oracle/v23_{boost,dab,full_bridge,flyback,push_pull,resonant}.py`
+Oracles: `tests/oracle/v32_resonant_resistive.py` (the `-exact` cases), `tests/oracle/v32_push_pull_leakage.py`,
+`tests/oracle/v40_commutation_losses.py` (temperature, turn-on, recovery and capacitive losses),
+`tests/oracle/v23_{boost,dab,full_bridge,flyback,push_pull,resonant}.py`
 (helpers `v23_common.py`, `v23_resonant_lib.py`) and
 `full-bridge-psfb-duty-loss-zero-ripple/oracle.py`. Each recomputes every expected value of its
 cases by a second route (simulated waveform, numerical integration, shooting on the exact
@@ -76,7 +87,9 @@ paths: `f_r_hz` (primary series resonance), `p_out_w` (into `v_out`, signed), `i
 `i_in_avg_a`, `primary_tank_rms_a` / `secondary_tank_rms_a` (CLLC) or `tank_rms_a` /
 `transformer_secondary_rms_a` (CLL), `magnetizing_rms_a` and the positions `primary/*`,
 `secondary/*` (`i_rms_a`, `i_on_a`, `i_off_a`, `v_block_v`, `conduction_w`, `switching_w`).
-Optional input `direction` (`forward` default, `reverse`). The time-domain cases pass
+Optional input `direction` (`forward` default, `reverse`). The two loss tools take `method`: `exact` (default,
+steady state of the switched circuit with the on-resistances) or `fha` (first-harmonic approximation, the
+`-fha` cases). The time-domain cases pass
 `k_snubber` (and, for the CLL, `secondary_leakage_rel`): numerical parameters of the circuit
 templates that the case READMEs explain.
 

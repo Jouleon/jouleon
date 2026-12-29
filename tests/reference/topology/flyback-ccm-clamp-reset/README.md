@@ -42,10 +42,15 @@ switch current (the clamp current returns to the input rail), so V_in·I_sw,avg 
    I_mid·D_eff·T)/T = **1.025646773 A**, P_in = 48·I_sw,avg = **49.231045111 W** = 48 W + P_cl.
 5. Switch I_rms = √((I_min²·t_c/3 + (I_min² + I_min·I_pk + I_pk²)/3·D_eff·T)/T) =
    **1.786047153 A**, on at 0, off at I_pk, blocking 108 V; conduction 0.02 Ω·I_rms² =
-   **63.79929 mW**; turn-off 40 µJ·(I_pk/50 A)·(108 V/50 V)·100 kHz = **0.664158 W**.
+   **63.79929 mW**; turn-off 40 µJ·(I_pk/50 A)·(108 V/50 V)·100 kHz = 0.664158 W; turn-on at I_min against 72 V with the
+   part 0.140125 that the leakage leaves (derivation in
+   [`../flyback-ccm-recovery-c-oss`](../flyback-ccm-recovery-c-oss/)): 60 µJ·(I_min/50 A)·(72 V/50 V)·0.140125·100 kHz =
+   0.054452 W; together **0.718610 W**.
 6. Rectifier (×n): 0 → n·(I_pk − 24·t_r/L_m) over t_r, → n·I_on over (1 − D)·T − t_r, → 0 over
    t_c: I_avg = **4 A** = I_out (check), I_rms = **4.976341109 A**, blocking 36 V, conduction
    0.4·4 + 0.02·I_rms² = **2.095279 W**.
+
+Until jouleon-core 4.0.0 the turn-on energy was missing (0.664158 W), because the ideal switch turns on at zero current.
 
 The values in `case.json` carry the full double-precision closed form (rel 1e-9).
 

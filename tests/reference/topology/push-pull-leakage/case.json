@@ -1,0 +1,77 @@
+{
+  "id": "topology/push-pull-leakage",
+  "description": "The push-pull of push-pull-diode with a leakage inductance of 100 nH: the turn-on energy at 6 A and 24 V falls to 1/(1 + 0.75·L_lk·(di/dt)/V_in) = 0.307194 of the hard value, the currents stay; the clamps take 0.605 W.",
+  "source": "Inductive divider with the current rise of a square-law MOSFET (Baliga, Fundamentals of Power Semiconductor Devices, 2nd ed., ch. 6), hand arithmetic in README.md; oracle tests/oracle/v32_push_pull_leakage.py; the model against simulated edges: jouleon-core tests/push_pull_leakage.rs",
+  "status": "active",
+  "tool": "push_pull_losses",
+  "input": {
+    "v_in": 24.0,
+    "v_out": 12.0,
+    "i_out": 10.0,
+    "n": 1.5,
+    "i_ripple": 2.0,
+    "f_sw": 100000.0,
+    "switches_device": {
+      "r_ds_on_25": 0.01,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 6e-05,
+      "e_off_ref": 4e-05,
+      "i_ref": 50.0,
+      "v_ref": 50.0
+    },
+    "rectifier_diode": {
+      "v_f0": 0.4,
+      "r_f": 0.01
+    },
+    "t_j": 25.0,
+    "l_lk": 1e-07
+  },
+  "expected": [
+    {
+      "path": "/l_lk_h",
+      "value": 1e-07,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/duty",
+      "value": 0.375,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/a/i_rms_a",
+      "value": 4.089281382128433,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/a/i_on_a",
+      "value": 6.0,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/a/i_off_a",
+      "value": 7.333333333333333,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/a/conduction_w",
+      "value": 0.16722222222222222,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/a/switching_w",
+      "value": 0.669366162382157,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/switches/b/switching_w",
+      "value": 0.669366162382157,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/clamp_w",
+      "value": 0.6049999999999999,
+      "rel_tol": 1e-09
+    }
+  ],
+  "slow": false
+}

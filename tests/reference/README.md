@@ -67,6 +67,15 @@ Owner: the `physics-verifier` role.
 | `topology/cllc-fha` | active | `cllc_losses` | CLLC template tank, FHA: 2986.4 W (V23-AI-03) |
 | `topology/cllc-fha-n2` | active | `cllc_losses` | n = 2, secondary tank on the secondary side: same referred circuit, same power |
 | `topology/cllc-time-domain` | active | `periodic_steady_state` | exact ideal CLLC: 1721.5 W (`k_snubber` 1e-8) |
+| `topology/push-pull-leakage` | active | `push_pull_losses` | turn-on energy with 100 nH leakage: loop 0.75·L_lk, factor 0.307194 at 6 A, 24 V; clamp loss |
+| `topology/boost-switching-temperature` | active | `boost_losses` | switching energies at 125 °C with `e_on_tc`, `e_off_tc` |
+| `topology/buck-shared-heatsink-switching-tc` | active | `buck_thermal` | the same in the thermal feedback: linear system in T_j |
+| `topology/flyback-ccm-recovery-c-oss` | active | `flyback_losses` | turn-on energy that the leakage leaves, recovery of the rectifier, energy of C_oss |
+| `topology/full-bridge-psfb-recovery` | active | `full_bridge_losses` | recovery of the rectifier diodes at the commutated inductor current |
+| `topology/full-bridge-psfb-recovery-time-domain` | active | `periodic_steady_state` (template `full_bridge`) | the same in the simulated steady state |
+| `topology/cllc-exact` | active | `cllc_losses` | exact steady state with R_DS(on) in the tank, below resonance, hard turn-on |
+| `topology/bidirectional-cll-exact` | active | `bidirectional_cll_losses` | the same for the CLL at 450 V → 48 V, where the FHA has no solution |
+| `topology/bidirectional-cll-exact-reverse` | active | `bidirectional_cll_losses` | 40 V → 450 V, power back |
 | `thermal/coupled-closed-form` | active | `buck_losses` (low side) | linear-TC fixed point, loop gain 0.40 |
 | `thermal/foster-step` | active | `thermal_impedance` | Z_th(t) of a Foster network, limits |
 | `thermal/rc-step` | active | `thermal_step_response` | single RC step response |

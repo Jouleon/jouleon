@@ -1,0 +1,58 @@
+{
+  "id": "topology/boost-switching-temperature",
+  "description": "boost-ccm-sync at a junction temperature of 125 °C with switching energies that grow with it: E_on·1.36 and E_off·1.08.",
+  "source": "Linear temperature law of the switching energies (Wintrich et al., Application Manual Power Semiconductors, 2nd ed., SEMIKRON 2015, section 3.3), hand arithmetic in README.md; oracle tests/oracle/v40_commutation_losses.py",
+  "status": "active",
+  "tool": "boost_losses",
+  "input": {
+    "v_in": 12.0,
+    "v_out": 48.0,
+    "i_out": 5.0,
+    "i_ripple": 4.0,
+    "f_sw": 200000.0,
+    "high_side_device": {
+      "r_ds_on_25": 0.004,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 6e-05,
+      "e_off_ref": 4e-05,
+      "i_ref": 50.0,
+      "v_ref": 50.0,
+      "e_on_tc": 0.0036,
+      "e_off_tc": 0.0008
+    },
+    "low_side_device": {
+      "r_ds_on_25": 0.004,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 6e-05,
+      "e_off_ref": 4e-05,
+      "i_ref": 50.0,
+      "v_ref": 50.0,
+      "e_on_tc": 0.0036,
+      "e_off_tc": 0.0008
+    },
+    "t_j": 125.0
+  },
+  "expected": [
+    {
+      "path": "/low_side/i_on_a",
+      "value": 18.0,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/low_side/i_off_a",
+      "value": 22.0,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/low_side/switching_w",
+      "value": 9.289728,
+      "rel_tol": 1e-09
+    },
+    {
+      "path": "/high_side/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    }
+  ],
+  "slow": false
+}

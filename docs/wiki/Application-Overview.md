@@ -32,7 +32,7 @@ circuit simulation modes 2 and 3:
 | Isolated phase-shifted full bridge | |
 | Flyback | |
 | Push-pull | |
-| CLLC and bidirectional CLL | Resonant; mode 1 uses the first-harmonic approximation |
+| CLLC and bidirectional CLL | Resonant; mode 1 solves the exact steady state with R_DS(on) |
 | B6 inverter | Sine PWM, f_sw is an integer multiple of f_out |
 | Own circuit | A project built from the schematic editor or imported from a SPICE netlist |
 

@@ -1,0 +1,73 @@
+{
+  "id": "topology/buck-shared-heatsink-switching-tc",
+  "description": "buck-shared-heatsink with switching energies that grow with the junction temperature: the loss heats the switch and grows with it, a linear system in the two junction temperatures.",
+  "source": "Closed form of a linear thermal feedback, hand arithmetic in README.md; oracle tests/oracle/v40_commutation_losses.py",
+  "status": "active",
+  "tool": "buck_thermal",
+  "input": {
+    "v_in": 48,
+    "v_out": 12,
+    "i_out": 20,
+    "i_ripple": 4,
+    "f_sw": 200000.0,
+    "device": {
+      "id": "example-si-100v-e-tc",
+      "r_ds_on_25": 0.004,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 6e-05,
+      "e_off_ref": 4e-05,
+      "i_ref": 50.0,
+      "v_ref": 50.0,
+      "e_on_tc": 0.0036,
+      "e_off_tc": 0.0008
+    },
+    "t_ambient": 40,
+    "r_th_sink_ambient": 0.5,
+    "high_side_thermal": {
+      "r_th_jc": 0.4,
+      "r_th_case_sink": 0.2
+    },
+    "low_side_thermal": {
+      "r_th_jc": 0.5,
+      "r_th_case_sink": 0.2
+    }
+  },
+  "expected": [
+    {
+      "path": "/high_side/conduction_w",
+      "value": 0.4013333333333333,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/high_side/switching_w",
+      "value": 7.963769046297566,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/high_side/t_j_c",
+      "value": 49.80361261759399,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/low_side/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/low_side/t_j_c",
+      "value": 45.62735118981545,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/total_w",
+      "value": 9.5691023796309,
+      "rel_tol": 1e-06
+    },
+    {
+      "path": "/t_sink_c",
+      "value": 44.78455118981545,
+      "rel_tol": 1e-06
+    }
+  ],
+  "slow": false
+}

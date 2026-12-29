@@ -1,0 +1,114 @@
+{
+  "id": "topology/cllc-exact",
+  "description": "CLLC of cllc-fha below the resonance, 400 V to 380 V at 140 kHz, R_DS(on) = 50 mΩ at 25 °C with 0.4 %/K at T_j = 100 °C in the tank: exact steady state of the switched circuit.",
+  "source": "Independent state-space solution in currents and flux linkages, tests/oracle/v32_resonant_resistive.py; derivation in README.md",
+  "status": "active",
+  "tool": "cllc_losses",
+  "input": {
+    "method": "exact",
+    "v_in": 400.0,
+    "v_out": 380.0,
+    "n": 1.0,
+    "l_r1": 3e-05,
+    "c_r1": 3.75e-08,
+    "l_r2": 3e-05,
+    "c_r2": 3.75e-08,
+    "l_m": 0.00015,
+    "f_sw": 140000.0,
+    "primary_device": {
+      "r_ds_on_25": 0.05,
+      "r_ds_on_tc": 0.004,
+      "e_on_ref": 1.5e-05,
+      "e_off_ref": 5e-06,
+      "i_ref": 15.0,
+      "v_ref": 400.0
+    },
+    "secondary_device": {
+      "r_ds_on_25": 0.05,
+      "r_ds_on_tc": 0.004,
+      "e_on_ref": 1.5e-05,
+      "e_off_ref": 5e-06,
+      "i_ref": 15.0,
+      "v_ref": 400.0
+    },
+    "t_j": 100.0
+  },
+  "expected": [
+    {
+      "path": "/p_out_w",
+      "value": 6970.191709008597,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/i_out_a",
+      "value": 18.34260976054894,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/i_in_avg_a",
+      "value": 17.70354652271242,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary_tank_rms_a",
+      "value": 20.57741961930369,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary_tank_rms_a",
+      "value": 20.788490586408546,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/magnetizing_rms_a",
+      "value": 2.638226469311434,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/i_rms_a",
+      "value": 14.550432952130743,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/i_on_a",
+      "value": 4.14117539170452,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/conduction_w",
+      "value": 13.761481441139393,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/switching_w",
+      "value": 0.5797645548386328,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/i_rms_a",
+      "value": 14.69968266428219,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/i_on_a",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/secondary/a_upper/conduction_w",
+      "value": 14.045243577988893,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/total_w",
+      "value": 113.54595829586768,
+      "rel_tol": 1e-07
+    }
+  ],
+  "slow": false
+}

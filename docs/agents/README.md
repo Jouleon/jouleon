@@ -128,7 +128,7 @@ cargo-semver-checks), and the same task fixes the call sites in every repository
    it for "Requests to other areas" of the PR; the planner creates a task for it.
 4. **Self-check.** `scripts/check.sh` of that repository passes (each repository has its own).
    Unit tests and at least one verification test exist. Everything is committed.
-5. **Fable review, then the pull request.** A Claude Fable model reviews the committed branch,
+5. **Fable review, then the pull request.** A Claude Fable model (Claude Opus when Fable is not available) reviews the committed branch,
    the findings are fixed in commits of their own, and only then the PR
    `[<task-id>] <title>` is created ([Fable review](#fable-review)).
 6. **Verify.** For tasks that touch physics, the `physics-verifier` reviews
@@ -216,8 +216,12 @@ screen and a reference case.
 Every pull request is reviewed by a Claude Fable model before it is created (rule by Lukas since
 2026-12-23, all repositories). The implementation itself is not done with Fable.
 
+When Fable is not available, for example without usage credits, a Claude Opus model does the review in its place
+(rule by Lukas since 2026-12-29). The reviewer is a separate agent, never the implementing session itself, and the PR says which
+model reviewed. Everything below stays the same.
+
 1. The implementation is finished, `scripts/check.sh` passes and all of it is committed.
-2. Fable reviews the diff `origin/main...HEAD` of the branch, for a cross-repo task the diffs of
+2. The reviewer reads the diff `origin/main...HEAD` of the branch, for a cross-repo task the diffs of
    all repositories together: errors, lost data, wrong units, missing tests, broken rules of
    `AGENTS.md`. The reviewer gets the task and the code, not the implementer's own judgement.
 3. Each finding is fixed in a commit of its own after the implementation (subject

@@ -503,6 +503,15 @@
       ]
     },
     {
+      "title": "v3.17.2 – Turn-on energy matches the freewheeling device",
+      "due_on": null,
+      "state": "open",
+      "description": "Turn-on energy of a MOSFET without the recovery of a body diode where the converter has none (SiC Schottky diode, GaN HEMT), no recovery counted twice, a note where the datasheet does not say enough. Asked for by Lukas 2026-12-29. Started only by Lukas.",
+      "issues": [
+        466
+      ]
+    },
+    {
       "title": "v3.18.0 – Offline recognition of hand-drawn parts",
       "former_titles": [
         "v3.17.0 – Offline recognition of hand-drawn parts",
