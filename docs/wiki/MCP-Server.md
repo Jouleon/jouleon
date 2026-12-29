@@ -127,7 +127,7 @@ Good to know:
 - Switches and diodes are simulated with their on-state values. **Switching losses are not included** in
   this simulation; `switching_edge`, `double_pulse_test` and the loss tools of the templates calculate them, and for a
   project of your own circuit with parts from the library `circuit_losses`.
-- Resistors, capacitors, inductors, sources, switches, MOSFETs, IGBTs, diodes and transformers are placed
+- Resistors, capacitors, inductors, sources, switches, MOSFETs, IGBTs, diodes, thyristors and transformers are placed
   automatically. Controlled sources and operational amplifiers can be simulated, but you draw them yourself.
 - Claude chooses the values you do not give. Ask it to list them.
 - With a picture of a drawn circuit in the conversation, Claude can use `propose_schematic`. Compare the
@@ -141,13 +141,13 @@ Good to know:
 |-----|-------|
 | New circuits | `transient_simulate`, `schematic_create`, `schematic_simulate`, `schematic_to_netlist`, `propose_schematic` |
 | Converter losses | `buck_losses`, `boost_losses`, `half_bridge_losses`, `b6_losses`, `full_bridge_losses`, `dab_losses`, `flyback_losses`, `push_pull_losses`, `cllc_losses`, `bidirectional_cll_losses`, `periodic_steady_state` |
-| Your projects | `validate_project`, `evaluate_project`, `optimize_design`, `load_profile_simulate`, `circuit_losses`, `workspace_changes_since_tag` |
+| Your projects | `validate_project`, `evaluate_project`, `optimize_design`, `load_profile_simulate`, `circuit_losses`, `circuit_frequency_response`, `workspace_changes_since_tag` |
 | Parts and switching | `list_components`, `get_component`, `import_plecs_model`, `propose_component`, `double_pulse_test`, `switching_edge` |
 | Inductors, transformers, filters | `magnetics_design`, `magnetics_losses`, `transformer_design`, `converter_filter_design`, `lc_from_parameters`, `nonlinear_characteristic` |
 | Conducted emission (EMC) and its filter | `conducted_emission`, `emc_filter_design`, `emc_filter_response`, `emc_trade_off` |
 | Estimate of the radiated emission | `radiated_emission` |
 | Harmonics, THD, power factor, mains harmonics | `signal_analysis` |
-| Control | `controller_design`; `schematic_simulate` with a controller |
+| Control | `controller_design`; `schematic_simulate` with a controller; Bode plot and margins: `circuit_frequency_response` |
 | Heat and lifetime | `thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`, `buck_thermal`, `b6_thermal`, `simulate_mission`, `rainflow`, `lifetime_estimate` |
 | 2D field | `field2d_extract_rl`, `field2d_capacitance`, `field2d_current_flow`, `field2d_field_map`, `field2d_rac_sweep`, `field2d_convergence`, `field2d_stray_field`, `field2d_thermal`, `field2d_transient` |
 | Measurement | `measurement_chain` |

@@ -40,7 +40,8 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 }
 
 /// The example projects are files of the current format; the stored schematic of a template study
-/// is the current layout of the study (`controlled-buck`, `emc-*`, `mains-rectifier` and
+/// is the current layout of the study (`controlled-buck`, `hysteresis-buck`,
+/// `cllc-frequency-control`, `dab-phase-control`, `emc-*`, `mains-rectifier`, `thyristor-bridge*` and
 /// `inverter-leg-temperature` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
 /// a layout, then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
@@ -70,7 +71,7 @@ fn example_projects_carry_a_current_schematic() {
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
         );
-        assert!(fresh.contains("\"format_version\": 20"), "{name:?}");
+        assert!(fresh.contains("\"format_version\": 21"), "{name:?}");
         if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
             own += 1;
         } else {
@@ -78,7 +79,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 6));
+    assert_eq!((templates, own), (14, 11));
 }
 
 /// No example opens with a saturated core, whose results the app itself calls not valid (#454).
@@ -113,7 +114,7 @@ fn no_example_has_a_saturated_core() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 20);
+    assert_eq!(checked, 25);
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas

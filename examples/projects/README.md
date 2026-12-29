@@ -13,8 +13,9 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 (real SiC MOSFETs of the library) they use only generic `example-*` parts and the generic
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
-`controlled-buck.jouleon`, the three `emc-*.jouleon`, `mains-rectifier.jouleon` and
-`inverter-leg-temperature.jouleon`, own circuits that run in the time domain.
+`controlled-buck.jouleon`, the three `emc-*.jouleon`, `mains-rectifier.jouleon`,
+`inverter-leg-temperature.jouleon`, `hysteresis-buck.jouleon`, `cllc-frequency-control.jouleon`,
+`dab-phase-control.jouleon` and the two `thyristor-bridge*.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
 Jouleon), not from running Jouleon. Each project with such results is also a reference case in
@@ -216,3 +217,28 @@ in the steady state: about 80 W of losses, the sink at 60 °C, each IGBT at 74 �
 68 °C and 84 °C in every output period. The page "Plot" shows them as `T(S1)`, `T(S1.diode)`, … The conduction losses
 agree with the application-note formula for sine PWM and the mean temperatures with the drawn resistances
 (`crates/jouleon-cli/tests/example_projects.rs`).
+
+## `hysteresis-buck.jouleon` (hysteresis control)
+
+Own circuit: synchronous buck 48 V → 12 V with 4.7 µH, 10 A and a load step to 20 A. Two comparators call the script when the inductor
+current reaches the upper or the lower limit, 8 A apart, and the script switches the leg at once
+(outputs of the kinds `state` and `level`). A voltage controller moves both limits. The switching frequency follows from the circuit:
+f = V_out·(V_in − V_out)/(L·ΔI·V_in) = 239 kHz (`tests/v21.rs` of jouleon-io).
+
+## `cllc-frequency-control.jouleon` (frequency control)
+
+Own circuit: the CLLC resonant converter at 400 V → 380 V. A PI controller sets the switching frequency of the primary bridge between
+140 kHz and 250 kHz; the synchronous rectifier follows the current. A load step from 60 Ω to 40 Ω shows the closed loop.
+
+## `dab-phase-control.jouleon` (phase-shift control)
+
+Own circuit: dual active bridge 800 V → 400 V, 100 kHz. A PI controller sets the phase of the secondary bridge. The load steps from
+25 Ω to 16.7 Ω. In the settled state the phase shift φ satisfies
+P = n·V₁·V₂·φ·(1 − 2φ)/(f·L) with φ in periods and L on the primary side.
+
+## `thyristor-bridge.jouleon` and `thyristor-bridge-three-phase.jouleon` (line commutation)
+
+Own circuits: fully controlled thyristor bridges at the 230 V, 50 Hz mains with 0.3 mH in each line, a smoothing inductor and a
+resistor. The firing angle (45° and 30°) is entered at `T1`; the others follow. The mean output voltage is
+V_d = V_d0·cos α − k·f·L_s·I_d − 2·V_T with V_d0 = 2·V̂/π and k = 4 for one phase, V_d0 = 3·√3·V̂/π and k = 6 for three phases: the
+second term is the commutation notch, V_T the on-state voltage of a thyristor.

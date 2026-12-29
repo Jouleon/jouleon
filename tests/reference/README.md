@@ -21,7 +21,7 @@ Owner: the `physics-verifier` role.
 | `library/` | Datasheet import: `propose_component` unit conversion and plausibility (P6-LIB-01); fictional fixture values only |
 | `examples/` | The example projects of `examples/projects/` through `evaluate_project` |
 | `measurement/` | Measurement-chain blocks (#308 A4, tool `measurement_chain`): sensor pole, sinc filter, aliasing, quantisation, noise |
-| `control/` | Digital controller design (3.8, tool `controller_design`): crossover, margins and load-step answer of given gains |
+| `control/` | Digital controller design (3.8, tool `controller_design`): crossover, margins and load-step answer of given gains; frequency response of a switched converter (3.17, tool `circuit_frequency_response`) |
 | `emc/` | Conducted emission (3.12, tool `conducted_emission`): levels at an artificial network against ngspice; frequency response of an EMC filter (3.13, tool `emc_filter_response`) against its closed form; harmonics and power of a mains current (3.14, tool `signal_analysis`); field strength of a cable (3.15, tool `radiated_emission`) |
 | `switching/` | Real switching edges (3.9, tool `double_pulse_test`): energies, slopes and peaks of a double pulse against ngspice |
 
@@ -89,6 +89,8 @@ Owner: the `physics-verifier` role.
 | `transient/capacitive-divider-sine` | active | `transient_simulate` | loop of a source and capacitors only (#303): sine on a capacitive divider, amplitude 86.45 V, source current, rel 2e-7 |
 | `transient/capacitive-divider-pulse` | active | `transient_simulate` | charge redistribution in a capacitor loop (#303): pulse on a capacitive divider, jumps ±ΔV·C1/(C1 + C2) at the start and at every edge, rel 1e-6 |
 | `transient/opamp-charge-amplifier` | active | `transient_simulate` | charge amplifier with an ideal amplifier (capacitor loop through the virtual short, #303): −(C_s/C_f)·jωτ/(1 + jωτ), 1.548 V, rel 2e-7 |
+| `transient/thyristor-half-wave-rl` | active | `transient_simulate` | thyristor with firing angle 60° on R-L: current to its end at β, hold-off time (2π − β)/ω (jouleon/jouleon#426) |
+| `control/buck-frequency-response` | active | `circuit_frequency_response` | switched buck, duty cycle to v_out = V_in·Z/(r + jωL + Z), no delay, 100 Hz to 80 kHz (jouleon/jouleon#427) |
 | `transient/buck-mode3-inductor-ccm` | active | `periodic_steady_state` | mode-3 inductor core + winding loss from the simulated current = analytic triangle model within 1 % (CCM, BETA-CORE-01) |
 | `transformer/step-resistive-load` | active | `schematic_simulate` | DC step on winding 1, 2.5 Ω on winding 2: eigen solution of L·di/dt = u − R·i, τ = 0.39 µs and 1.03 ms, rel 1e-3 (V23-VER-02) |
 | `transformer/sine-steady-state` | active | `schematic_simulate` | 50 kHz sine, phasor steady state from the winding `i0`, abs 1e-3 of the peak |

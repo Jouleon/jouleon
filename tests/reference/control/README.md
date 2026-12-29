@@ -9,6 +9,7 @@ the design searches for its gains.
 | `buck-pid` | PID at 48 V to 12 V, 20 A, 200 kHz: crossover 7.35 kHz, phase margin 68.9°, gain margin 5.71 |
 | `buck-pi-light-load` | PI at 10 A: crossover only 306 Hz, gain margin 2.82 set by the resonance of the output filter |
 | `boost-pid` | PID at 24 V to 48 V, 5 A, 100 kHz with the right half-plane zero of the boost |
+| `buck-frequency-response` | Tool `circuit_frequency_response` (3.17): duty cycle to output voltage of a switched buck from 100 Hz to 80 kHz against V_in times the filter; derivation in its own README |
 
 ## Derivation
 

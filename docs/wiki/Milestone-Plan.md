@@ -72,10 +72,11 @@ gantt
     v3.13.0 EMC filter design :milestone, m3130, 2026-12-28, 0d
     v3.14.0 EMC receiver, mains harmonics :milestone, m3140, 2026-12-28, 0d
     v3.15.0 Radiated emission estimate :milestone, m3150, 2026-12-28, 0d
+    v3.17.0 Control, thyristors, Bode :milestone, m3170, 2026-12-29, 0d
     v3.18.0 Recognition on device :milestone, m3180, 2027-03-26, 0d
 ```
 
-*Milestones without a date (v2.5.0, v2.6.0 done; v3.17.0, v3.19.0 and electric drives planned;
+*Milestones without a date (v2.5.0, v2.6.0, v3.16.0 done; v3.19.0 and electric drives planned;
 Windows signing and v4.0.0 on hold) are not in
 the chart.*
 
@@ -128,7 +129,7 @@ the chart.*
 | **v3.14.0 – EMC receiver, mains harmonics and stray field** | 28 Dec 2026 | 🟢 built 28 Dec, release notes 3.14.0 ready | Calculated receiver for sine PWM, PFC and rectifiers, spectrum and THD, power factor, mains harmonics next to IEC 61000-3-2 and -3-12, stray field from the 2D field | EMC work complete; open: comparison with a measured converter |
 | **v3.15.0 – Radiated emission estimate** | 28 Dec 2026 | 🟢 built 28 Dec, release notes 3.15.0, 3.15.1 and 3.15.2 (bug fixes) ready | Allowed current of cables and loops at 1 m, 3 m and 10 m from 30 MHz to 300 MHz, field strength from a measured current or (3.15.1) one from the schematic, limits of UN R10, CISPR 11 and the FCC | Agrees with an own calculation within 0.1 dB and with NEC-2 within about 1 dB up to 150 MHz; open: comparison with a measurement |
 | **v3.16.0 – Junction temperature over time and non-linear passives** | 28 Dec 2026 | 🟢 built 28 Dec, release notes 3.16.0, 3.16.1 (faster field solver and EMC analysis) and 3.16.2 (faster simulation of switched circuits) ready | T_j(t) of own circuits in a transient, the steady state and load profiles, own thermal networks in the schematic, saturating inductors, voltage-dependent capacitors | Agrees with independent calculations of two chips on one heat sink and of a phase leg of an inverter |
-| **v3.17.0 – Control beyond the duty cycle and thyristors** | – | 📅 planned | Controllers for frequency, phase and switch states, thyristor, Bode plot of the simulated circuit | See issues #425–#427 |
+| **v3.17.0 – Control beyond the duty cycle and thyristors** | 29 Dec 2026 | 🟢 built 29 Dec, release notes 3.17.0 ready | Controllers for frequency, phase shift, switch states and comparators, thyristor with firing angle, Bode plot with impedances and loop gain of the simulated circuit; the same tools for the assistant, MCP and Python | Hysteresis buck, thyristor bridges and a switched buck agree with closed forms |
 | **v3.18.0 – Offline recognition of hand-drawn parts** | 26 Mar 2027 | 📅 planned | Own small detector for the parts, on desktop and Android | Targets of the plan met without a network connection |
 | **v3.19.0 – Larger schematics** | – | 📅 planned | Global parameters, subcircuits, control blocks | See issues #428–#431 |
 | **Electric drives (version open)** | – | 📅 planned | Motor operating point for the B6 inverter, electric machines as parts | See issues #432, #433 |
