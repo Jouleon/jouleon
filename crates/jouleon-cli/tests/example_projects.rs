@@ -40,8 +40,8 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 }
 
 /// The example projects are files of the current format; the stored schematic of a template study
-/// is the current layout of the study (`controlled-buck`, `emc-*` and `mains-rectifier` are own
-/// circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
+/// is the current layout of the study (`controlled-buck`, `emc-*`, `mains-rectifier` and
+/// `inverter-leg-temperature` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
 /// a layout, then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
@@ -70,7 +70,7 @@ fn example_projects_carry_a_current_schematic() {
             &fresh,
             &format!("{name:?}: stale (JOULEON_UPDATE_EXAMPLES=1 rewrites it)"),
         );
-        assert!(fresh.contains("\"format_version\": 19"), "{name:?}");
+        assert!(fresh.contains("\"format_version\": 20"), "{name:?}");
         if matches!(doc.project.study, jouleon_io::Study::Circuit { .. }) {
             own += 1;
         } else {
@@ -78,7 +78,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 5));
+    assert_eq!((templates, own), (14, 6));
 }
 
 /// No example opens with a saturated core, whose results the app itself calls not valid (#454).
@@ -113,7 +113,7 @@ fn no_example_has_a_saturated_core() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 19);
+    assert_eq!(checked, 20);
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
@@ -193,6 +193,58 @@ fn controlled_buck_holds_the_output_voltage_through_the_load_step() {
     let dip = v[step..].iter().copied().fold(f64::INFINITY, f64::min);
     assert!((11.0..11.6).contains(&dip), "dip to {dip} V");
     assert_eq!(run.devices.len(), 2);
+}
+
+/// `inverter-leg-temperature.jouleon`: phase leg with sine PWM at a saturating inductor, on a drawn heat
+/// sink; junction temperatures over three periods of 50 Hz, started in the steady state.
+///
+/// Expected values without the code under test, with the data of `example-igbt-1200v-100a`:
+/// - conduction loss of an IGBT with sine PWM (application-note formula):
+///   V_0·Î·(1/(2π) + m·cos φ/8) + r·Î²·(1/8 + m·cos φ/(3π)), V_0 and r at the mean T_j,
+///   Î = m·300 V/|R + jωL| with m = 0.9, R = 4 Ω, L = 2 mH; the 1 V of the devices and the saturation change
+///   Î by less than 1 %;
+/// - mean temperatures from the drawn resistances: sink = 40 °C + 0.25 K/W·ΣP, T_j = sink + (R_cs + R_jc)·P
+///   with 0.1 K/W and 0.3 K/W for an IGBT, 0.2 K/W and 0.5 K/W for a diode. The run starts in the steady
+///   state of the losses at the mean temperatures; its own losses are 0.8 % higher (r and the switching
+///   energies rise with T_j while the current is high), which the heat sink does not follow within three
+///   periods: up to 0.2 K;
+/// - the junction swings with 50 Hz, so its peak lies clearly above the mean.
+#[test]
+fn inverter_leg_temperatures_match_the_hand_calculation() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/projects/inverter-leg-temperature.jouleon");
+    let project: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let r = jouleon_ai::tools::call(
+        "circuit_losses",
+        &serde_json::json!({"project": project, "max_points": 0}),
+    )
+    .unwrap();
+    let get = |k: usize, name: &str| r["devices"][k][name].as_f64().unwrap();
+    let sink = 40.0 + 0.25 * r["device_loss_w"].as_f64().unwrap();
+    let pi = std::f64::consts::PI;
+    let (m, x) = (0.9, 2.0 * pi * 50.0 * 2e-3);
+    let z = f64::hypot(4.0, x);
+    let (i, m_cos) = (m * 300.0 / z, m * 4.0 / z);
+    for k in 0..4 {
+        let diode = k % 2 == 1;
+        let r_th = if diode { 0.2 + 0.5 } else { 0.1 + 0.3 };
+        let (t_j, p) = (get(k, "t_j_c"), get(k, "total_w"));
+        let expected = sink + r_th * p;
+        assert!((t_j - expected).abs() < 0.25, "{k}: {t_j} != {expected} °C");
+        let ripple = get(k, "t_j_peak_c") - t_j;
+        assert!(ripple > 2.0 && ripple < 15.0, "{k}: {ripple} K");
+        if !diode {
+            let (v_0, r_on) = (
+                0.8 - 1e-3 * (t_j - 25.0),
+                0.01 * (1.0 + 0.004 * (t_j - 25.0)),
+            );
+            let p =
+                v_0 * i * (0.5 / pi + m_cos / 8.0) + r_on * i * i * (0.125 + m_cos / (3.0 * pi));
+            let got = get(k, "conduction_w");
+            assert!((got - p).abs() < 0.02 * p, "{k}: {got} != {p} W");
+        }
+    }
 }
 
 /// `emc-half-bridge.jouleon`: half bridge at a 50 µH network, about 35 dB above class A.

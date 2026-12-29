@@ -196,3 +196,59 @@ def shared_sink_coupled(inp: dict) -> dict:
                      "power_w": p[i]} for i in range(n)],
     }
 
+
+
+def drawn_two_chips(inp: dict) -> dict:
+    """Two chips on a drawn heat sink (tool ``circuit_losses``), each heated by a diode that conducts a
+    constant current I: P(T_j) = V_0(T_j)·I + r(T_j)·I², linear in T_j.
+
+    Nodes: chip 1, chip 2, sink; R1, R2 chip to sink, Rlat between the chips, Rsa sink to ambient,
+    C1, C2, Csink to ambient. With P = p + s·(T − T_a) the rise θ over the ambient temperature obeys
+    C·θ' = −(G − diag s)·θ + p. Steady state: a linear solve. From ambient: matrix exponential.
+    The values of the parts come from the schematic, the data of the diode from its record.
+    """
+    project = inp["project"]
+    study = project["study"]
+    sym = {s["name"]: s["params"] for s in study["schematic"]["symbols"] if "params" in s}
+    # Diode of the library record example-igbt-1200v-100a (reference 25 °C).
+    v_0, v_tc, r_0, r_tc = 1.0, -2e-3, 0.008, 0.002
+    t_a = project["thermal"]["t_ambient"]
+    i = np.array([sym[k]["waveform"]["Dc"]["value"] for k in ("I1", "I2")] + [0.0])
+    p = (v_0 + v_tc * (t_a - 25.0)) * i + r_0 * (1.0 + r_tc * (t_a - 25.0)) * i**2
+    s = v_tc * i + r_0 * r_tc * i**2
+    g = np.zeros((3, 3))
+    for a, b, name in ((0, 2, "R1"), (1, 2, "R2"), (0, 1, "Rlat"), (2, None, "Rsa")):
+        cond = 1.0 / sym[name]["r_th"]
+        g[a, a] += cond
+        if b is not None:
+            g[b, b] += cond
+            g[a, b] -= cond
+            g[b, a] -= cond
+    m = g - np.diag(s)
+    analysis = study["analysis"]
+    over_time = analysis["junction_over_time"]
+    if over_time["start"]["type"] == "steady_state":
+        end = np.linalg.solve(m, p)
+        mean = end
+    else:
+        c = np.array([sym[k]["c_th"] for k in ("C1", "C2", "Csink")])
+        # Van Loan: the columns of the block exponential hold θ(t) and its integral.
+        big = np.zeros((5, 5))
+        big[:3, :3] = -m / c[:, None]
+        big[:3, 3] = p / c
+        big[3, 4] = 1.0
+        stop, window = analysis["t_stop"], analysis["period"]
+        assert np.linalg.eigvals(big[:3, :3]).real.max() < 0.0
+        rise = lambda t: expm(big * t)[:3, 3]  # noqa: E731
+        area = lambda t: expm(big * t)[:3, 4]  # noqa: E731
+        end = rise(stop)
+        mean = (area(stop) - area(stop - window)) / window
+    loss = p + s * mean
+    t_mean, t_end = t_a + mean, t_a + end
+    idle = {"total_w": 0.0}
+    chips = [{"total_w": loss[k], "t_j_c": t_mean[k], "t_j_peak_c": t_end[k]} for k in (0, 1)]
+    return {
+        "device_loss_w": loss[0] + loss[1],
+        "devices": [idle, chips[0], idle, chips[1]],
+        "t_sink_mean": t_mean[2],
+    }
