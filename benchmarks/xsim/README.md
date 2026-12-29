@@ -109,7 +109,7 @@ the step: with `dt_max` itself `rc-step` would be at 5.0e-3 (limit 1e-3) and `fl
 
   | Tool | Total time covers | Solver time covers |
   |---|---|---|
-  | Jouleon | process start, read + parse the JSON input, solve, write the JSON result | `compute_time_s` the CLI measures with `--timing` around the tool call: input conversion, transient solve, building the result (sampled probes, statistics); SPICE-import cases also turn the schematic into nets |
+  | Jouleon | process start, read + parse the JSON input, solve, write the JSON result | `compute_time_s` the CLI measures with `--timing` around the tool call: input conversion, transient solve, building the result (sampled probes, statistics); SPICE-import cases also turn the schematic into nets. Since v3.16.1 without the tool descriptions, which the CLI builds once per process (about 4 ms); older reports contain them |
   | ngspice | process start, read the deck, transient analysis, `wrdata` output | "Transient analysis time" (`rusage trantime`): the time-step loop only, in steps of 1 ms |
   | OpenModelica | `omc` translation + C compilation (*build*, also shown separately) plus the run of the executable (start, initialisation, integration, CSV output) | "simulation" from `-lv=LOG_STATS`: the DASSL integration only |
   | Julia/MTK | process start, package load, system build, ODE problem, first solve incl. JIT, warm repeats, CSV output | warm `solve` in the running session (`@elapsed`, median of the repeats); first solve incl. JIT shown in brackets |
@@ -186,11 +186,13 @@ series of settings per tool, measures error and solver time of every run, and re
 reaches a target error (the "work-precision" comparison of Hairer & Wanner, *Solving Ordinary Differential
 Equations II*, §IV.10).
 
+- The time of a tool is that of its fastest setting: out of 10 for the tools with error control, out of 6 for
+  GeckoCIRCUITS. With the maximum step `dt_max` of the case, that step decides most of the time of ngspice.
 - Tools with error control: `rel_tol` 1e-2 … 1e-6 (`abs_tol` = `rel_tol`/1000), each with the maximum step
   `dt_max` of the case and with 10 times that. GeckoCIRCUITS: fixed steps `dt_max` … `dt_max`/40.
 - Error: against the closed form, or for a converter against the tool's **own** run at a much tighter
-  setting (rel_tol 1e-8, `dt_max`/10; GeckoCIRCUITS `dt_max`/320). So the small differences between the circuit
-  models do not count as solver error. The converged runs are compared with each other as a check.
+  setting (rel_tol 1e-8, `dt_max`/10; GeckoCIRCUITS `dt_max`/320). So the error says how far a run has converged, and the
+  small differences between the circuit models do not count. The converged runs are compared with each other as a check.
 
 Solver time in ms (2026-12-28, 4-core cloud container, median of 3 runs, Jouleon with the changes after 3.15.2,
 ngspice 42 with a clock of 1 ms):
