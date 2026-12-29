@@ -230,8 +230,8 @@ Jouleon 3.16.2 needs less time per step. Solver time in ms of both versions, one
 | `igbt-half-bridge` | 3.16.1 | 4 | 4 | 4 |
 | | 3.16.2 | 2 | 2 | 3 |
 
-The flyback takes about half the time, which is what GeckoCIRCUITS was ahead at an allowed error of 1 %. The other
-tools were not measured again.
+The flyback takes about half the time. In the first table GeckoCIRCUITS needs half the time of Jouleon at an allowed
+error of 1 %, so the two are probably about equal there now; the other tools were not measured again.
 
 **Which tolerance to use.** The converters above reach an error below 1e-3 with rel_tol 1e-3 to 1e-4 (the
 default of the kernel is 1e-4). rel_tol 1e-6 costs the flyback more than twice the time of 1e-4 and
