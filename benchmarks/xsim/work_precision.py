@@ -175,7 +175,9 @@ def main() -> int:
     versions = {n: TOOLS[n].version() for n in wanted}
     env = report.environment(versions, Options(repeat=args.repeat))
     lines = ["Tools: " + ", ".join(f"{n} {v}" for n, v in versions.items()) + ".",
-             f"Solver time, median of {args.repeat} runs, without process start (README, \"Metrics\")."]
+             f"Solver time, median of {args.repeat} runs, without process start (README, \"Metrics\").",
+             "Error against the closed form where there is one, else against the converged run of the same tool; the "
+             "reference that the text of a case names is that of the main report."]
     (args.out / "work-precision.json").write_text(json.dumps(
         {"environment": env, "targets": args.targets, "cases": [
             {**r, "points": {n: [dataclasses.asdict(p) for p in ps] for n, ps in r["points"].items()}} for r in rows
