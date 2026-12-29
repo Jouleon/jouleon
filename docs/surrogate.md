@@ -71,6 +71,30 @@ milliseconds instead of seconds (an MLP fit of 5 members takes about 0.5 s per m
 ~100 points). **The default is therefore the RBF**; the MLP stays selectable for larger data
 sets and for comparison.
 
+## Learning the deviation from the closed form
+
+Since v3.17.1 the surrogate of a **simulated** full bridge or push-pull (modes `switching` and `shooting`) learns how far
+the simulation is from the analytic mode (`surrogate_minimize_with_cheap_model`, multi-fidelity surrogate: Kennedy and
+O'Hagan 2000, Forrester et al. 2007). The deviation is much smoother than the loss, so fewer simulations are enough.
+
+- Per output (objective, constraints) the RBF learns the value, the difference or the ratio to the analytic mode, whichever
+  has the smallest leave-one-out error.
+- The start sample is a quarter: the max(10, 5·d) points of the full sample that are spread out best. If the analytic
+  mode does not help for the objective, the rest of the sample follows and the call goes on exactly as before.
+- A round checks 4 best and 2 uncertain points and ranks 1000 candidates, because each candidate needs an analytic run.
+
+Measured on the example projects (4 threads, total loss, f_sw ± 50 %, V_in ± 10 %, I_out ± 30 %; same optimum in all cases):
+
+| Project | Parameters | Simulations before → now | Time before → now |
+|---|---|---|---|
+| Full bridge | 2 | 70 → 22 | 0.90 s → 0.40 s |
+| Full bridge | 3 | 120 → 27 | 1.03 s → 0.60 s |
+| Push-pull | 2 | 70 → 22 | 0.99 s → 0.57 s |
+
+The other converters stay as they were. A buck, boost, half bridge, flyback or DAB simulates in about 1 ms, less than the
+analytic runs of the search take. For the CLLC and the bidirectional CLL fewer simulations are enough as well (22 instead of
+70), but their exact analytic mode is not much faster than the simulation, and the whole run took four times longer.
+
 ## Limits
 
 - 1 to 6 parameters (`MAX_PARAMETERS`), continuous or integer; the search stays inside the
