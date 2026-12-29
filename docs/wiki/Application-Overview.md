@@ -56,6 +56,8 @@ circuit simulation modes 2 and 3:
 | IGBT + diode | V_CE0 + r_CE·I (temperature dependent); E_on/E_off/E_rec maps |
 | Inductors and transformers | Core loss with Steinmetz / iGSE; winding loss with skin and proximity effect (Dowell) or an F_R(f) table from the 2D field solver |
 | Capacitors | ESR(f, T), ripple current |
+| Thyristor | Since 3.17: on-state line V_T0 + r_T·I, firing angle relative to the line voltage, check of the turn-off time t_q |
+| Frequency response | Since 3.17: Bode plot, input and output impedance and loop gain of a drawn circuit with its real switching, no averaged model |
 | Saturating inductors, voltage-dependent capacitors | Since 3.16: flux over the current or charge over the voltage from data sheet values, a table or a core with air gap, in the time domain and the steady state |
 | Thermal path | Foster and Cauer networks from Z_th curves (with Foster→Cauer conversion), heat sinks, thermal interface material, shared heat sink; since 3.16 drawn in the schematic, and T_j(t) of own circuits with the ripple |
 
@@ -147,7 +149,7 @@ desktop and Android app only, the MCP server in the desktop app.
 Tools available through all paths include converter losses for every template
 (`buck_losses`, `boost_losses`, `dab_losses`, `flyback_losses`, …), thermal tools
 (`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`), losses and junction temperatures of own circuits, also over time
-(`circuit_losses`), inductors that saturate and voltage-dependent capacitors (`nonlinear_characteristic`),
+(`circuit_losses`), Bode plots, impedances and loop gain of own circuits (`circuit_frequency_response`), inductors that saturate and voltage-dependent capacitors (`nonlinear_characteristic`),
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), new
 schematics (`schematic_create`), real
 switching edges (`switching_edge`, `double_pulse_test`; not for a local model in the app),

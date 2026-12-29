@@ -110,8 +110,10 @@ fn steady_states_need_no_more_period_integrations() {
         ("transient/half-bridge-ss", 3, 8, 3040),
         ("transient/buck-mode1-vs-mode3", 3, 9, 3044),
         ("topology/cllc-time-domain", 6, 438, 7409),
-        ("topology/bidirectional-cll-time-domain", 5, 389, 6262),
-        ("topology/bidirectional-cll-time-domain-po", 10, 573, 15104),
+        // These two take one period more since jouleon-core 3.15.0, which joins the currents of inductors that meet at
+        // blocking rectifiers: the search takes another path to the same losses (within 1e-8).
+        ("topology/bidirectional-cll-time-domain", 6, 465, 7508),
+        ("topology/bidirectional-cll-time-domain-po", 11, 649, 16649),
     ] {
         let input = read(&format!("tests/reference/{case}/case.json"))["input"].clone();
         let r = jouleon_ai::tools::call("periodic_steady_state", &input).unwrap();
