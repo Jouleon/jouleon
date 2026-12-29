@@ -325,8 +325,8 @@ secondary bridge of a `dab`, `cllc` or `bidirectional_cll` has the same order.
 | `bidirectional_cll` (C_s–L_s series tank, L_p magnetizing; Hillers, Christen, Biela, EPE-PEMC 2012) | `v_in`, `v_out` (V), `n` (1), `c_s` (F), `l_s` (H), `l_p` (H, referred to the primary), `f_sw` (Hz), optional `direction` as for `cllc` | `primary`: 4, `secondary`: 4 (`mosfet`, secondary rectifies synchronously) | all values > 0 |
 
 All seven studies are calculated in all simulation modes (`registry.implemented`). Mode 1 of the
-resonant templates (`cllc`, `bidirectional_cll`) is the first-harmonic approximation (FHA);
-modes 2 and 3 solve the exact circuit. For the resonant templates both DC sides are fixed and
+resonant templates (`cllc`, `bidirectional_cll`) is the exact steady state of the circuit with the
+on-resistances (up to v3.17 the first-harmonic approximation); modes 2 and 3 simulate the circuit. For the resonant templates both DC sides are fixed and
 `f_sw` sets the transferred power (frequency control). Template-specific limits of the models
 are in the [release notes](releases/v2.3.0.md#known-limitations).
 
@@ -532,6 +532,16 @@ symbols in the columns after `channels`. Of the project parameters only `ambient
   "time": [0, 10, 20], "values": [[25, 50], [25, 10], [25, 10]] }   // s; °C, A
 ```
 
+## Version 22 additions
+
+One optional key of the push-pull study. A file of version 1 to 21 that has it is `IoError::Invalid`
+("… added in version 22; set format_version to 22 to keep it"). Migration of a version-21 file: nothing but the
+version.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `study.operating_point.l_lk` (`push_pull`) | H, > 0, optional | Total leakage inductance referred to one primary half. It lowers the turn-on energy of the switches and sets the loss of the drain clamps in every simulation mode. Without the key: 10⁻³·n²·L_out with L_out from the current ripple, at most 5·10⁻⁴·V_in·n/(I_out·f_sw) |
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -558,6 +568,7 @@ when the user saves.
 | 17 → 18 | Only the version (version 18 adds `study.analysis.emc.radiated`); a file of version 1 to 17 that has it is an error |
 | 18 → 19 | Only the version (version 19 adds `circuit` to the sources of `study.analysis.emc.radiated`); a file of version 1 to 18 that has it is an error |
 | 19 → 20 | Only the version (version 20 adds non-linear inductors and capacitors, the thermal symbols, `junction_over_time` and `circuit_channels`); a file of version 1 to 19 that has one of them is an error |
+| 21 → 22 | Only the version (version 22 adds `study.operating_point.l_lk` of the push-pull); a file of version 1 to 21 that has it is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

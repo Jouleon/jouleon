@@ -1,0 +1,113 @@
+{
+  "id": "topology/bidirectional-cll-exact-reverse",
+  "description": "The same CLL from the 40 V battery to 450 V at 150 kHz, R_DS(on) at 100 °C: exact steady state in reverse.",
+  "source": "Independent state-space solution in currents and flux linkages, tests/oracle/v32_resonant_resistive.py; derivation in README.md",
+  "status": "active",
+  "tool": "bidirectional_cll_losses",
+  "input": {
+    "method": "exact",
+    "v_in": 450.0,
+    "v_out": 40.0,
+    "n": 12.5,
+    "c_s": 7.5e-09,
+    "l_s": 0.000172,
+    "l_p": 0.000172,
+    "f_sw": 150000.0,
+    "primary_device": {
+      "r_ds_on_25": 0.1,
+      "r_ds_on_tc": 0.004,
+      "e_on_ref": 2e-05,
+      "e_off_ref": 6e-06,
+      "i_ref": 10.0,
+      "v_ref": 450.0
+    },
+    "secondary_device": {
+      "r_ds_on_25": 0.002,
+      "r_ds_on_tc": 0.004,
+      "e_on_ref": 1e-06,
+      "e_off_ref": 1e-06,
+      "i_ref": 50.0,
+      "v_ref": 48.0
+    },
+    "t_j": 100.0,
+    "direction": "reverse"
+  },
+  "expected": [
+    {
+      "path": "/p_out_w",
+      "value": -3103.8728828053686,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/i_out_a",
+      "value": -77.59682207013421,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/i_in_avg_a",
+      "value": -6.724026755733576,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/tank_rms_a",
+      "value": 7.375084499002054,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/transformer_secondary_rms_a",
+      "value": 110.86977476179368,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/magnetizing_rms_a",
+      "value": 2.763580982821358,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/i_rms_a",
+      "value": 5.2149722610681435,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/i_on_a",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/primary/a_upper/conduction_w",
+      "value": 3.5354716388823246,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/primary/a_upper/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-12
+    },
+    {
+      "path": "/secondary/a_upper/i_rms_a",
+      "value": 78.39676956268944,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/i_on_a",
+      "value": -122.60917532781082,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/conduction_w",
+      "value": 15.979739042450122,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/secondary/a_upper/switching_w",
+      "value": 0.30652293831952704,
+      "rel_tol": 1e-07
+    },
+    {
+      "path": "/total_w",
+      "value": 79.2869344786079,
+      "rel_tol": 1e-07
+    }
+  ],
+  "slow": false
+}

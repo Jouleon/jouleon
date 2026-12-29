@@ -146,6 +146,8 @@ V23-VER-02 part 2; interface in
 | ✓ `topology/push-pull-diode`, `push-pull-sync` | V_out = 2DV_in/n, freewheeling split I/2 per half, rectifier RMS √((I² + ΔI²/12)(D/2 + ¼)); rel 1e-9 | Erickson & Maksimović ch. 6 |
 | ✓ `topology/bidirectional-cll-fha`, `cllc-fha`, `cllc-fha-n2` | FHA gain M = 1/\|1 + (1/k)(1 − 1/f_n²) + jQ(f_n − 1/f_n)\|, R_ac = 8n²R_L/π², CLLC T network with the secondary tank referred by n²; rel 1e-9 (CLL), 1e-6 (CLLC, root of \|H(R_ac)\| = M) (labelled approximation) | Steigerwald 1988 |
 | ✓ `topology/bidirectional-cll-time-domain(-po)`, `cllc-time-domain` | Exact ideal circuit (matrix exponential per rectifier mode, Newton shooting): P differs from FHA by −37 % / −42 %; PO mode at the paper's 450 V/48 V where FHA has no solution; rel 1e-3 / 5e-3 from the sensitivity (f/P)·dP/df = −46 / −226 / −33 | exact time domain, Fang et al. 2012 (modes) |
+| ✓ `topology/cllc-exact`, `bidirectional-cll-exact(-reverse)` | Mode 1 exact with 2·R_DS(on) per bridge: half-wave shooting on the piecewise linear circuit, against an oracle in flux linkages (other state variables, RK4 and power balance as self-checks); rel 1e-7 | exact time domain |
+| ✓ `topology/push-pull-leakage` | E_on(L)/E_on = V/(V + L·di/dt) with the current rise of a square-law MOSFET and the loop L = 0.75·L_lk; clamp loss; rel 1e-9. Estimate: within 0.12 of simulated switching edges at 24 V, up to 0.3 too high otherwise (jouleon-core `tests/push_pull_leakage.rs`) | Baliga, 2nd ed., ch. 6 |
 
 ### Real switching edges (v3.9.0)
 

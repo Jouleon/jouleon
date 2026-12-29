@@ -87,6 +87,24 @@ impl Direction {
     }
 }
 
+/// Steady state behind the losses of the resonant converters.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum ResonantMethod {
+    /// Exact steady state of the switched circuit with the on-resistances in the tank.
+    Exact,
+    /// First-harmonic approximation.
+    Fha,
+}
+
+impl ResonantMethod {
+    fn as_str(self) -> &'static str {
+        match self {
+            ResonantMethod::Exact => "exact",
+            ResonantMethod::Fha => "fha",
+        }
+    }
+}
+
 /// Runs a loss tool and prints its summary (or the JSON result).
 fn run_topology(
     title: &str,
@@ -104,6 +122,8 @@ fn run_topology(
         ("mode", "mode"),
         ("duty", "duty"),
         ("direction", "direction"),
+        ("method", "method"),
+        ("l_lk_h", "L_lk (H)"),
         ("p_out_w", "P_out (W)"),
     ] {
         if let Some(v) = r.get(k) {
@@ -322,6 +342,10 @@ enum Command {
         /// Switching frequency of each switch in Hz.
         #[arg(long)]
         f_sw: f64,
+        /// Leakage inductance of the transformer in H, referred to one primary half. It lowers the
+        /// turn-on energy of the switches. Default: a value assumed from the output inductor.
+        #[arg(long)]
+        l_lk: Option<f64>,
         /// Synchronous MOSFET rectifier instead of diodes.
         #[arg(long)]
         sync_rectifier: bool,
@@ -331,7 +355,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Mode-1 (first-harmonic) losses of a symmetric bidirectional CLLC resonant converter.
+    /// Mode-1 losses of a symmetric bidirectional CLLC resonant converter.
     Cllc {
         /// Primary DC voltage in V.
         #[arg(long)]
@@ -363,13 +387,16 @@ enum Command {
         /// Power flow direction.
         #[arg(long, value_enum, default_value_t = Direction::Forward)]
         direction: Direction,
+        /// Steady state: exact circuit with R_DS(on), or the first-harmonic approximation.
+        #[arg(long, value_enum, default_value_t = ResonantMethod::Exact)]
+        method: ResonantMethod,
         #[command(flatten)]
         dev: DeviceArgs,
         /// Print the tool result as JSON.
         #[arg(long)]
         json: bool,
     },
-    /// Mode-1 (first-harmonic) losses of a bidirectional CLL resonant converter.
+    /// Mode-1 losses of a bidirectional CLL resonant converter.
     BidirectionalCll {
         /// Primary DC voltage in V.
         #[arg(long)]
@@ -395,6 +422,9 @@ enum Command {
         /// Power flow direction.
         #[arg(long, value_enum, default_value_t = Direction::Forward)]
         direction: Direction,
+        /// Steady state: exact circuit with R_DS(on), or the first-harmonic approximation.
+        #[arg(long, value_enum, default_value_t = ResonantMethod::Exact)]
+        method: ResonantMethod,
         #[command(flatten)]
         dev: DeviceArgs,
         /// Print the tool result as JSON.
@@ -1190,12 +1220,16 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             n,
             i_ripple,
             f_sw,
+            l_lk,
             sync_rectifier,
             dev,
             json,
         } => {
             let mut a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "i_out": i_out, "n": n,
                 "i_ripple": i_ripple, "f_sw": f_sw, "switches_device": dev.mosfet(), "t_j": dev.t_j });
+            if let Some(l_lk) = l_lk {
+                a["l_lk"] = l_lk.into();
+            }
             dev.rectifier(&mut a, "rectifier", sync_rectifier);
             run_topology(
                 &format!(
@@ -1218,13 +1252,15 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             l_m,
             f_sw,
             direction,
+            method,
             dev,
             json,
         } => {
             let a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "n": n, "l_r1": l_r1,
                 "c_r1": c_r1, "l_r2": l_r2, "c_r2": c_r2, "l_m": l_m, "f_sw": f_sw,
-                "direction": direction.as_str(), "primary_device": dev.mosfet(),
-                "secondary_device": dev.mosfet(), "t_j": dev.t_j });
+                "direction": direction.as_str(), "method": method.as_str(),
+                "primary_device": dev.mosfet(), "secondary_device": dev.mosfet(),
+                "t_j": dev.t_j });
             run_topology(
                 &format!(
                     "CLLC {v_in} V / {v_out} V, {:.1} kHz, {}",
@@ -1245,12 +1281,14 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
             l_p,
             f_sw,
             direction,
+            method,
             dev,
             json,
         } => {
             let a = serde_json::json!({ "v_in": v_in, "v_out": v_out, "n": n, "c_s": c_s,
                 "l_s": l_s, "l_p": l_p, "f_sw": f_sw, "direction": direction.as_str(),
-                "primary_device": dev.mosfet(), "secondary_device": dev.mosfet(),
+                "method": method.as_str(), "primary_device": dev.mosfet(),
+                "secondary_device": dev.mosfet(),
                 "t_j": dev.t_j });
             run_topology(
                 &format!(

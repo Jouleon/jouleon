@@ -113,35 +113,38 @@ fn invalid_input_fails_with_a_message() {
 #[test]
 fn cllc_and_bidirectional_cll_run_in_both_directions() {
     // Tanks of tests/reference/topology/{cllc-fha,bidirectional-cll-fha}.
-    let cllc = |dir: &'static str, v_out: &'static str, f_sw: &'static str| {
-        run(&[
-            "cllc",
-            "--v-in",
-            "400",
-            "--v-out",
-            v_out,
-            "--n",
-            "1",
-            "--l-r1",
-            "30e-6",
-            "--c-r1",
-            "37.5e-9",
-            "--l-r2",
-            "30e-6",
-            "--c-r2",
-            "37.5e-9",
-            "--l-m",
-            "150e-6",
-            "--f-sw",
-            f_sw,
-            "--direction",
-            dir,
-            "--r-ds-on",
-            "0.05",
-            "--json",
-        ])
-    };
-    let (ok, out, err) = cllc("forward", "380", "162e3");
+    let cllc =
+        |dir: &'static str, v_out: &'static str, f_sw: &'static str, method: &'static str| {
+            run(&[
+                "cllc",
+                "--v-in",
+                "400",
+                "--v-out",
+                v_out,
+                "--n",
+                "1",
+                "--l-r1",
+                "30e-6",
+                "--c-r1",
+                "37.5e-9",
+                "--l-r2",
+                "30e-6",
+                "--c-r2",
+                "37.5e-9",
+                "--l-m",
+                "150e-6",
+                "--f-sw",
+                f_sw,
+                "--direction",
+                dir,
+                "--method",
+                method,
+                "--r-ds-on",
+                "0.05",
+                "--json",
+            ])
+        };
+    let (ok, out, err) = cllc("forward", "380", "162e3", "fha");
     assert!(ok, "{err}");
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
     // Case topology/cllc-fha (oracle: |H(R_ac)| = 0.95): P = 2986.38 W.
@@ -170,6 +173,8 @@ fn cllc_and_bidirectional_cll_run_in_both_directions() {
         "162e3",
         "--direction",
         "reverse",
+        "--method",
+        "fha",
         "--r-ds-on",
         "0.05",
         "--json",
@@ -203,9 +208,50 @@ fn cllc_and_bidirectional_cll_run_in_both_directions() {
     assert!(ok, "{err}");
     assert!(out.contains("Total switch losses"), "{out}");
     assert!(out.contains("P_out (W)"), "{out}");
+    assert!(out.contains("method: \"exact\""), "{out}");
 
     // Gain not reachable at f_sw: the core's message passes through, exit code 1.
-    let (ok, _, err) = cllc("forward", "400", "400e3");
+    let (ok, _, err) = cllc("forward", "400", "400e3", "fha");
     assert!(!ok);
     assert!(err.contains("first-harmonic"), "{err}");
+    let (ok, _, err) = cllc("forward", "400", "400e3", "exact");
+    assert!(!ok);
+    assert!(err.contains("no power"), "{err}");
+}
+
+/// `--l-lk` reaches the tool: a larger leakage lowers the switching loss of the push-pull.
+#[test]
+fn push_pull_takes_the_leakage() {
+    let loss = |l_lk: &'static str| {
+        let (ok, out, err) = run(&[
+            "push-pull",
+            "--v-in",
+            "24",
+            "--v-out",
+            "12",
+            "--i-out",
+            "10",
+            "--n",
+            "1.5",
+            "--i-ripple",
+            "2",
+            "--f-sw",
+            "1e5",
+            "--l-lk",
+            l_lk,
+            "--e-on",
+            "6e-5",
+            "--e-off",
+            "4e-5",
+            "--i-ref",
+            "50",
+            "--v-ref",
+            "50",
+            "--json",
+        ]);
+        assert!(ok, "{err}");
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        v["switches"]["a"]["switching_w"].as_f64().unwrap()
+    };
+    assert!(loss("1e-7") < loss("1e-9"));
 }
