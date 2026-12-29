@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
+import work_precision  # noqa: E402
 from xsim import baseline  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
 from xsim import compare, references  # noqa: E402
@@ -31,6 +32,48 @@ CASES = HERE / "cases"
 
 def load(name: str):
     return case_mod.load(CASES / f"{name}.json")[0]
+
+
+class WorkPrecision(unittest.TestCase):
+    def test_fastest_run_within_the_target(self):
+        P = work_precision.Point
+        points = [P("a", 5e-3, 0.010), P("b", 9e-4, 0.030), P("c", 2e-4, 0.025), P("d", 1e-6, 0.200)]
+        self.assertEqual(work_precision.fastest(points, 1e-2).setting, "a")
+        # The tighter run c is the faster of the two that reach 1e-3.
+        self.assertEqual(work_precision.fastest(points, 1e-3).setting, "c")
+        self.assertEqual(work_precision.fastest(points, 1e-4).setting, "d")
+        self.assertIsNone(work_precision.fastest(points, 1e-7))
+
+    def test_error_is_the_worst_probe_and_no_common_point_is_no_result(self):
+        case = load("rc-step")
+        names = [p["name"] for p in case.probes]
+        ref = {n: np.array([0.0, 2.0, 4.0]) for n in names}
+        samples = {n: np.array([0.0, 2.0, 4.0]) for n in names}
+        samples[names[-1]] = np.array([0.0, 2.1, 4.0])
+        self.assertAlmostEqual(work_precision.error(case, samples, ref), 0.1 / 4.0)
+        samples[names[0]] = np.full(3, np.nan)
+        self.assertEqual(work_precision.error(case, samples, ref), math.inf)
+
+    def test_settings_per_tool(self):
+        s = work_precision.settings("jouleon", [1e-3, 1e-4])
+        self.assertEqual([x[0] for x in s], ["rel_tol 1e-03", "rel_tol 1e-04",
+                                             "rel_tol 1e-03, 10 dt_max", "rel_tol 1e-04, 10 dt_max"])
+        for _, factor, options in work_precision.settings("geckocircuits", [1e-3]):
+            self.assertEqual((factor, list(options)), (1, ["step_divisor"]))
+
+    def test_fixed_step_of_geckocircuits_hits_the_gate_edges(self):
+        # sync-buck: the switch turns off after 0.25 * 5 us = 12.5 * dt_max, so k has to be even.
+        case = load("sync-buck")
+        for k, usable in ((1, 2), (2, 2), (5, 6), (10, 10)):
+            self.assertEqual(geckocircuits.time_step(case, k), case.dt_max / usable)
+        self.assertEqual(geckocircuits.time_step(case), case.dt_max / 10)
+
+    def test_table_names_missed_targets(self):
+        row = {"id": "x", "description": "d", "deviation": {"ngspice": 2e-5},
+               "points": {"jouleon": [work_precision.Point("rel_tol 1e-03", 5e-4, 0.0123)]}}
+        md = work_precision.markdown([], [row], [1e-3, 1e-5])
+        self.assertIn("| jouleon | 12.30 ms (rel_tol 1e-03, error 5.0e-04) | not reached |", md)
+        self.assertIn("ngspice 2.0e-05", md)
 
 
 class GateWindow(unittest.TestCase):

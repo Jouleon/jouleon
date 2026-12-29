@@ -63,7 +63,7 @@ from .ngspice import _inductances
 NAME = "geckocircuits"
 DRIVER = Path(__file__).resolve().parents[2] / "gecko" / "GeckoBatch.java"
 SOLVER = 1  # `solverType` of the circuit file: 0 backward Euler, 1 trapezoidal, 2 Gear-Shichman
-MIN_STEP_DIVISOR, MAX_STEP_DIVISOR = 10, 1000  # range of k for the time step dt_max / k
+MAX_STEP_DIVISOR = 1000  # largest k for the time step dt_max / k; the smallest is Options.step_divisor
 NONE = "NIX_NIX_NIX"  # the file format's word for an empty entry
 MAX_ELEMENTS = 300  # joining 2001 components to a netlist takes the program more than 100 s
 COMMAND_TIMEOUT = 120.0  # s; a run takes a few seconds, a hanging program must not eat the time of a CI job
@@ -121,10 +121,10 @@ def _display() -> str:
     return f":{number}"
 
 
-def time_step(case) -> float:
-    """Largest step dt_max / k (k = 10, 11, ...) in s that has every gate edge on the step grid."""
+def time_step(case, k_min: int = Options.step_divisor) -> float:
+    """Largest step dt_max / k (k = k_min, k_min + 1, ...) in s that has every gate edge on the step grid."""
     windows = [gate_window(e["gate"]) for e in case.elements() if e["kind"] in GATED_KINDS]
-    for k in range(MIN_STEP_DIVISOR, MAX_STEP_DIVISOR + 1):
+    for k in range(k_min, MAX_STEP_DIVISOR + 1):
         dt = case.dt_max / k
         if all(abs(x / dt - round(x / dt)) < 1e-6 for w in windows for x in w):
             return dt
@@ -281,7 +281,7 @@ def _times(log: str) -> list:
 
 def run(case, workdir: Path, opts: Options) -> ToolResult:
     res = ToolResult(NAME, version=version())
-    dt = time_step(case)
+    dt = time_step(case, opts.step_divisor)
     steps = math.ceil(case.t_stop / dt - 1e-6) + 3  # the program does not hand out the last points
     (workdir / "circuit.txt").write_text(circuit(case, dt, steps))
     with gzip.open(workdir / "circuit.ipes", "wt", encoding="utf-8") as f:

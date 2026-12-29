@@ -20,6 +20,7 @@ class Options:
     abs_tol: float = 1e-9  # absolute local error tolerance in V or A
     repeat: int = 3  # timed repetitions; the median is reported
     timeout: float = 1800.0  # per command in s
+    step_divisor: int = 10  # GeckoCIRCUITS only: its fixed step is dt_max / k with the smallest usable k >= this
 
 
 @dataclass
