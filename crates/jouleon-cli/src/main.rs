@@ -52,7 +52,7 @@ struct DeviceArgs {
     /// The MOSFETs conduct in reverse without recovery (GaN HEMT).
     #[arg(long)]
     recovery_free: bool,
-    /// Kind of the rectifier diode: a SiC Schottky diode is `without-recovery`.
+    /// Kind of the rectifier diode: a SiC Schottky diode is `without-recovery`. Needs a rectifier diode.
     #[arg(long, value_enum)]
     diode_recovery: Option<Recovery>,
     /// Rectifier diode reverse-recovery energy at `--i-ref` and `--v-ref` in J.
@@ -163,7 +163,16 @@ fn run_topology(
     tool: &str,
     args: serde_json::Value,
     json: bool,
+    dev: &DeviceArgs,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    let has_diode = args
+        .as_object()
+        .is_some_and(|a| a.keys().any(|k| k.ends_with("_diode")));
+    if dev.diode_recovery.is_some() && !has_diode {
+        return Err("--diode-recovery needs a rectifier diode; this circuit is calculated with MOSFETs only \
+             (boost: add --diode; isolated converters: leave out --sync-rectifier)"
+            .into());
+    }
     let r = jouleon_ai::tools::call(tool, &args)?;
     if json {
         println!("{r:#}");
@@ -1190,6 +1199,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "boost_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::Dab {
@@ -1213,6 +1223,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "dab_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::FullBridge {
@@ -1239,6 +1250,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "full_bridge_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::Flyback {
@@ -1268,6 +1280,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "flyback_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::PushPull {
@@ -1296,6 +1309,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "push_pull_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::Cllc {
@@ -1327,6 +1341,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "cllc_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::BidirectionalCll {
@@ -1356,6 +1371,7 @@ fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
                 "bidirectional_cll_losses",
                 a,
                 json,
+                &dev,
             )?;
         }
         Command::Check { dir, json } => return Ok(ExitCode::from(check(&dir, json))),

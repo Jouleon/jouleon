@@ -298,6 +298,7 @@ fn boost_takes_the_turn_on_energy_of_its_diode() {
             "40",
             "--v-ref",
             "800",
+            "--diode",
             "--diode-recovery",
             "without-recovery",
             "--e-on-diode",
@@ -318,6 +319,24 @@ fn boost_takes_the_turn_on_energy_of_its_diode() {
     let w = missing["low_side"]["switching_w"].as_f64().unwrap();
     assert!((w - 11.0).abs() < 1e-9, "{w}");
     assert!(missing["warnings"].to_string().contains("too high"));
+
+    // Without a diode in the circuit its kind would be ignored.
+    let (ok, _, err) = run(&[
+        "boost",
+        "--v-in",
+        "400",
+        "--v-out",
+        "800",
+        "--i-out",
+        "10",
+        "--i-ripple",
+        "8",
+        "--f-sw",
+        "5e4",
+        "--diode-recovery",
+        "without-recovery",
+    ]);
+    assert!(!ok && err.contains("--diode"), "{err}");
 
     // The second energy needs to know which one the first is.
     let (ok, _, err) = run(&["boost", "--e-on-other", "2e-4"]);
