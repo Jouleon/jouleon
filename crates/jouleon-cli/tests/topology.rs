@@ -272,3 +272,75 @@ fn push_pull_takes_the_leakage() {
     };
     assert!(loss("1e-7") < loss("1e-9"));
 }
+
+/// The options for the freewheeling device reach the tool: a Schottky diode takes the second energy, and without it
+/// a warning says so.
+#[test]
+fn boost_takes_the_turn_on_energy_of_its_diode() {
+    let boost = |more: &[&str]| {
+        let mut args = vec![
+            "boost",
+            "--v-in",
+            "400",
+            "--v-out",
+            "800",
+            "--i-out",
+            "10",
+            "--i-ripple",
+            "8",
+            "--f-sw",
+            "5e4",
+            "--e-on",
+            "4e-4",
+            "--e-off",
+            "1e-4",
+            "--i-ref",
+            "40",
+            "--v-ref",
+            "800",
+            "--diode",
+            "--diode-recovery",
+            "without-recovery",
+            "--e-on-diode",
+            "with-recovery",
+            "--json",
+        ];
+        args.extend(more);
+        let (ok, out, err) = run(&args);
+        assert!(ok, "{err}");
+        serde_json::from_str::<serde_json::Value>(&out).unwrap()
+    };
+    // On at 16 A, off at 24 A: 50 kHz·(E_on·16/40 + 100 µJ·24/40).
+    let known = boost(&["--e-on-other", "2e-4"]);
+    let w = known["low_side"]["switching_w"].as_f64().unwrap();
+    assert!((w - 7.0).abs() < 1e-9, "{w}");
+    assert!(!known["warnings"].to_string().contains("too high"));
+    let missing = boost(&[]);
+    let w = missing["low_side"]["switching_w"].as_f64().unwrap();
+    assert!((w - 11.0).abs() < 1e-9, "{w}");
+    assert!(missing["warnings"].to_string().contains("too high"));
+
+    // Without a diode in the circuit its kind would be ignored.
+    let (ok, _, err) = run(&[
+        "boost",
+        "--v-in",
+        "400",
+        "--v-out",
+        "800",
+        "--i-out",
+        "10",
+        "--i-ripple",
+        "8",
+        "--f-sw",
+        "5e4",
+        "--diode-recovery",
+        "without-recovery",
+    ]);
+    assert!(!ok && err.contains("--diode"), "{err}");
+
+    // The second energy needs to know which one the first is, its coefficient needs the energy.
+    let (ok, _, err) = run(&["boost", "--e-on-other", "2e-4"]);
+    assert!(!ok && err.contains("--e-on-diode"), "{err}");
+    let (ok, _, err) = run(&["boost", "--e-on-other-tc", "1e-3"]);
+    assert!(!ok && err.contains("--e-on-other"), "{err}");
+}

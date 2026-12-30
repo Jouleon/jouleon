@@ -42,12 +42,17 @@ is V23-VER-02 part 2.
 | `flyback-ccm-recovery-c-oss` | active | `flyback_losses` | turn-on energy that the leakage leaves, recovery of the rectifier, energy of C_oss |
 | `full-bridge-psfb-recovery` | active | `full_bridge_losses` | recovery of the rectifier diodes at the commutated inductor current |
 | `full-bridge-psfb-recovery-time-domain` | active | `periodic_steady_state` (template `full_bridge`) | the same in the simulated steady state |
+| `boost-schottky-turn-on` | active | `boost_losses` | second turn-on energy for a diode without recovery, own temperature coefficient |
+| `boost-schottky-turn-on-missing` | active | `boost_losses` | only the body-diode energy known: it counts, and a warning says "too high" |
+| `boost-schottky-turn-on-time-domain` | active | `periodic_steady_state` (template `boost`) | the same as the first in the simulated steady state |
+| `buck-gan-turn-on` | active | `buck_thermal` | GaN HEMTs that conduct in reverse without recovery |
 | `cllc-exact` | active | `cllc_losses` | exact steady state with R_DS(on) in the tank, below resonance, hard turn-on |
 | `bidirectional-cll-exact` | active | `bidirectional_cll_losses` | the same for the CLL at 450 V → 48 V, where the FHA has no solution |
 | `bidirectional-cll-exact-reverse` | active | `bidirectional_cll_losses` | 40 V → 450 V, power back |
 
 Oracles: `tests/oracle/v32_resonant_resistive.py` (the `-exact` cases), `tests/oracle/v32_push_pull_leakage.py`,
 `tests/oracle/v40_commutation_losses.py` (temperature, turn-on, recovery and capacitive losses),
+`tests/oracle/v50_freewheel_turn_on.py` (turn-on energy that fits the freewheeling device),
 `tests/oracle/v23_{boost,dab,full_bridge,flyback,push_pull,resonant}.py`
 (helpers `v23_common.py`, `v23_resonant_lib.py`) and
 `full-bridge-psfb-duty-loss-zero-ripple/oracle.py`. Each recomputes every expected value of its
