@@ -115,6 +115,8 @@ the step: with `dt_max` itself `rc-step` would be at 5.0e-3 (limit 1e-3) and `fl
   | Julia/MTK | process start, package load, system build, ODE problem, first solve incl. JIT, warm repeats, CSV output | warm `solve` in the running session (`@elapsed`, median of the repeats); first solve incl. JIT shown in brackets |
   | GeckoCIRCUITS | start of the Java machine and the program, opening the circuit file, netlist, first simulation, writing the signals | the time-step loop, measured by the driver: median of warm repeats in one process; first simulation incl. JIT shown in brackets |
 
+  In both reports a ★ marks the fastest tool of each case. Only tools within the case tolerance count, and
+  several are marked where the 1 ms steps of ngspice do not tell them apart (`fastest` in `xsim/report.py`).
   Compare solver times between tools for the kernels and total times for the user's view. The
   texts come from `TIME_SCOPE` in `xsim/report.py` (Markdown and HTML report).
 - **Solver statistics**: accepted/rejected steps (Jouleon, Julia), time points and Newton

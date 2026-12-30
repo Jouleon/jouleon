@@ -89,6 +89,39 @@ def solver_cell(t: str, tm: dict) -> str:
     return s
 
 
+# Legend of the mark in the run time tables.
+FASTEST_NOTE = ("{mark} = fastest tool of the case among those within the case tolerance. More than one is marked "
+                "where the times cannot be told apart (ngspice reports its solver time in steps of 1 ms).")
+
+# Resolution of a solver time in s, for tools that report it in coarse steps.
+SOLVE_RESOLUTION_S = {"ngspice": 1e-3}
+
+
+def fastest(row: dict, tools: list, key: str) -> list:
+    """The tools with the shortest time `key` ("solve_s" or "total_wall_s") in one case.
+
+    Only a tool that ran without an error and met the case tolerance on every probe counts, and at
+    least two such tools are needed (else an empty list). More than one tool comes back where the
+    resolution of a reported time does not tell them apart."""
+    spans = {}
+    for t in tools:
+        tr = row["tools"].get(t)
+        if tr is None or tr.get("error"):
+            continue
+        # No error value (None, NaN) means no reference to compare with, not a miss.
+        if any(e is not None and e > row["tolerance"] for e in tr.get("errors", {}).values()):
+            continue
+        v = tr["timings"].get(key)
+        if v is None or not math.isfinite(v):
+            continue
+        half = SOLVE_RESOLUTION_S.get(t, 0.0) / 2 if key == "solve_s" else 0.0
+        spans[t] = (v - half, v + half)
+    if len(spans) < 2:
+        return []
+    best = min(hi for _, hi in spans.values())
+    return [t for t, (lo, _) in spans.items() if lo <= best]
+
+
 def _e(x) -> str:
     return "–" if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:.1e}"
 
@@ -190,12 +223,14 @@ def markdown(env: dict, rows: list, tools: list) -> str:
                "measures it itself. Compare solver times between tools for the kernels, total times for "
                "the user's view (process start, compilation and file output included).")
     out.append("")
+    out.append(FASTEST_NOTE.format(mark="★ and bold"))
+    out.append("")
     out.append("| Tool | Total time covers | Solver time covers |")
     out.append("|---|---|---|")
     for t in tools:
         total, solver = TIME_SCOPE.get(t, ("wall time of the command-line run", "time reported by the tool"))
         out.append(f"| {t} | {total} | {solver} |")
-    for title, cell in (("Solver time", solver_cell), ("Total time", total_cell)):
+    for title, cell, key in (("Solver time", solver_cell, "solve_s"), ("Total time", total_cell, "total_wall_s")):
         out.append("")
         out.append(f"### {title}")
         out.append("")
@@ -203,9 +238,11 @@ def markdown(env: dict, rows: list, tools: list) -> str:
         out.append("|---|---|" + "---|" * len(tools))
         for r in rows:
             cells = []
+            best = fastest(r, tools, key)
             for t in tools:
                 tr = r["tools"].get(t)
-                cells.append("–" if tr is None or tr.get("error") else cell(t, tr["timings"]))
+                text = "–" if tr is None or tr.get("error") else cell(t, tr["timings"])
+                cells.append(f"★ **{text}**" if t in best else text)
             out.append(f"| {r['id']} | {r['size']} | " + " | ".join(cells) + " |")
     errs = [(r["id"], t, tr["error"]) for r in rows for t, tr in r["tools"].items() if tr.get("error")]
     if errs:

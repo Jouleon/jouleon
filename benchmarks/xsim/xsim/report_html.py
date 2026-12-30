@@ -11,7 +11,7 @@ import re
 
 import numpy as np
 
-from .report import TIME_SCOPE, solver_cell, total_cell
+from .report import FASTEST_NOTE, TIME_SCOPE, fastest, solver_cell, total_cell
 
 # Fixed colour per simulator (identity follows the tool, never its position in a run).
 COLORS = {
@@ -56,6 +56,7 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
                    "dark": COLORS.get(t, OTHER_COLOR)[1]} for t in tools],
         "cases": [],
         # What total and solver time cover per tool (Markdown backticks as <code>).
+        "fastestNote": FASTEST_NOTE.format(mark="★"),
         "timeScope": {t: [_md_html(x) for x in TIME_SCOPE[t]] for t in tools if t in TIME_SCOPE},
     }
     for r in rows:
@@ -85,6 +86,7 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
             "timings": {t: r["tools"][t]["timings"] for t in r["tools"]},
             "timeCells": {t: {"total": total_cell(t, r["tools"][t]["timings"]),
                               "solver": solver_cell(t, r["tools"][t]["timings"])} for t in r["tools"]},
+            "fastest": {"total": fastest(r, tools, "total_wall_s"), "solver": fastest(r, tools, "solve_s")},
             "errorsText": {t: (r["tools"][t]["error"] or "").splitlines()[0][:200] for t in r["tools"] if r["tools"][t]["error"]},
         })
     head = (
@@ -114,9 +116,9 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jouleon cross-simulator comparison</title>
 <style>
-:root{--surface:#ffffff;--page:#f6f6f4;--text:#191919;--text2:#666666;--grid:#e6e6e6;--axis:#bdbdbd;--ref:#191919;--ok:#006c10;--bad:#c62828;--border:#dddddd}
-@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface:#191919;--page:#111111;--text:#efefef;--text2:#9c9c9c;--grid:#2c2c2c;--axis:#555555;--ref:#efefef;--ok:#3fbf55;--bad:#ff6b6b;--border:#333333}}
-:root[data-theme=dark]{--surface:#191919;--page:#111111;--text:#efefef;--text2:#9c9c9c;--grid:#2c2c2c;--axis:#555555;--ref:#efefef;--ok:#3fbf55;--bad:#ff6b6b;--border:#333333}
+:root{--surface:#ffffff;--page:#f6f6f4;--text:#191919;--text2:#666666;--grid:#e6e6e6;--axis:#bdbdbd;--ref:#191919;--ok:#006c10;--bad:#c62828;--border:#dddddd;--fast:#dff3e3}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface:#191919;--page:#111111;--text:#efefef;--text2:#9c9c9c;--grid:#2c2c2c;--axis:#555555;--ref:#efefef;--ok:#3fbf55;--bad:#ff6b6b;--border:#333333;--fast:#16381f}}
+:root[data-theme=dark]{--surface:#191919;--page:#111111;--text:#efefef;--text2:#9c9c9c;--grid:#2c2c2c;--axis:#555555;--ref:#efefef;--ok:#3fbf55;--bad:#ff6b6b;--border:#333333;--fast:#16381f}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--text)}
 header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px}
@@ -139,6 +141,8 @@ th{color:var(--text2);font-weight:600}
 table.scope th,table.scope td{text-align:left;white-space:normal;vertical-align:top}
 table.scope td:first-child{white-space:nowrap}
 .ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}
+td.fast{background:var(--fast);font-weight:600}
+td.fast::before{content:"★ ";color:var(--ok)}
 .charts{display:grid;grid-template-columns:1fr;gap:4px}
 .chart{position:relative}
 .chart svg{width:100%;height:auto;display:block;user-select:none}
@@ -251,7 +255,7 @@ function Chart(el, t, seriesFn, yLabel, height) {
 }
 
 function table(headers, rows) {
-  return '<table><thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  return '<table><thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => c && c.fast ? `<td class="fast" title="Fastest tool of this case">${c.fast}</td>` : `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
 }
 const mark = ok => ok ? ' <span class="ok">✓</span>' : ' <span class="bad">✗</span>';
 
@@ -263,8 +267,8 @@ function render() {
   const rows = [];
   DATA.cases.forEach(c => c.probes.forEach(p => rows.push([`<a href="#case-${c.id}">${c.id}</a>`, p.name, c.reference, c.tolerance.toExponential(0), ...toolIds.map(t => p.errors[t] === undefined ? (c.errorsText[t] ? '<span class="bad">error</span>' : '–') : fmtE(p.errors[t]) + (p.errors[t] === null ? '' : mark(p.errors[t] <= c.tolerance)))])));
   ov += table(['Case', 'Probe', 'Expected from', 'Tolerance', ...toolIds.map(label)], rows);
-  const timeCell = (c, t, k) => (!c.timeCells[t] || c.errorsText[t]) ? '–' : c.timeCells[t][k];
-  ov += '<h3>Run time</h3><p class="desc">Two times per tool and case, both the median of the repeated runs. <b>Solver time</b> is the numerical work alone as the tool measures it itself; compare it between tools for the kernels. <b>Total time</b> is what a user waits for on the command line (process start, compilation and file output included).</p>';
+  const timeCell = (c, t, k) => (!c.timeCells[t] || c.errorsText[t]) ? '–' : c.fastest[k].includes(t) ? {fast: c.timeCells[t][k]} : c.timeCells[t][k];
+  ov += '<h3>Run time</h3><p class="desc">Two times per tool and case, both the median of the repeated runs. <b>Solver time</b> is the numerical work alone as the tool measures it itself; compare it between tools for the kernels. <b>Total time</b> is what a user waits for on the command line (process start, compilation and file output included).</p><p class="hint">' + DATA.fastestNote + '</p>';
   ov += table(['Tool', 'Total time covers', 'Solver time covers'], toolIds.filter(t => DATA.timeScope[t]).map(t => [label(t), DATA.timeScope[t][0], DATA.timeScope[t][1]])).replace('<table>', '<table class="scope">');
   ov += '<h3>Solver time</h3>' + table(['Case', 'Elements', ...toolIds.map(label)], DATA.cases.map(c => [c.id, c.size, ...toolIds.map(t => timeCell(c, t, 'solver'))]));
   ov += '<h3>Total time</h3>' + table(['Case', 'Elements', ...toolIds.map(label)], DATA.cases.map(c => [c.id, c.size, ...toolIds.map(t => timeCell(c, t, 'total'))]));
