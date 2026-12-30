@@ -338,7 +338,9 @@ fn boost_takes_the_turn_on_energy_of_its_diode() {
     ]);
     assert!(!ok && err.contains("--diode"), "{err}");
 
-    // The second energy needs to know which one the first is.
+    // The second energy needs to know which one the first is, its coefficient needs the energy.
     let (ok, _, err) = run(&["boost", "--e-on-other", "2e-4"]);
     assert!(!ok && err.contains("--e-on-diode"), "{err}");
+    let (ok, _, err) = run(&["boost", "--e-on-other-tc", "1e-3"]);
+    assert!(!ok && err.contains("--e-on-other"), "{err}");
 }

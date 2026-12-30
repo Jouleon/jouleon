@@ -195,9 +195,11 @@ folder), not in the compact set and not in the web demo.
    marked as coming from the assistant and are unconfirmed, like all others.
 3. Compare every value with the datasheet and press "Confirm", "Edit" or
    "Enter". Required values ("required") must be confirmed or entered.
-4. Fill in the document data (part number, manufacturer, title, revision) and an ID; IDs
+4. For a MOSFET, state the freewheeling diode of the E_on measurement and, if the datasheet has it, the E_on
+   with the other kind of diode. Leave out what the datasheet does not say.
+5. Fill in the document data (part number, manufacturer, title, revision) and an ID; IDs
    `example-*` are reserved for Jouleon's generic example parts.
-5. "Save to library" stores the part with the datasheet, revision and page as the source
+6. "Save to library" stores the part with the datasheet, revision and page as the source
    of every value in `user_library.json` in the data folder.
 
 Parts of your own library can be chosen in the part pickers of a project; the project keeps a copy.
