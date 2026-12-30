@@ -55,8 +55,8 @@ def build(env: dict, rows: list, tools: list, curves: dict) -> str:
         "tools": [{"id": t, "label": LABELS.get(t, t), "light": COLORS.get(t, OTHER_COLOR)[0],
                    "dark": COLORS.get(t, OTHER_COLOR)[1]} for t in tools],
         "cases": [],
-        # What total and solver time cover per tool (Markdown backticks as <code>).
         "fastestNote": FASTEST_NOTE.format(mark="★"),
+        # What total and solver time cover per tool (Markdown backticks as <code>).
         "timeScope": {t: [_md_html(x) for x in TIME_SCOPE[t]] for t in tools if t in TIME_SCOPE},
     }
     for r in rows:
