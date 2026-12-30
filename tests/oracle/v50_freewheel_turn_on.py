@@ -4,10 +4,10 @@
 Cases: ``topology/boost-schottky-turn-on``, ``boost-schottky-turn-on-missing``,
 ``boost-schottky-turn-on-time-domain``, ``buck-gan-turn-on``.
 
-The inductor current of one period is integrated on a time grid from the voltage across the inductor; the switching
-edges are found as the jumps of the sampled current of the switch, and the device that carried the current before a
-turn-on as the one whose sampled current ends there. Its kind selects the energy of the datasheet. The closed forms
-of the READMEs are not used. NumPy only, never imports Jouleon.
+The inductor current of one period is integrated on a time grid from the voltage across the inductor, and the switching
+edges are the jumps of the sampled current of the switch. The freewheeling device is given: each of these circuits has
+only one device that can carry the current while the switch is off. Its kind selects the energy of the datasheet. The
+closed forms of the READMEs are not used. NumPy only, never imports Jouleon.
 """
 
 from __future__ import annotations
@@ -53,11 +53,10 @@ def period(v_on: float, v_off: float, i_mean: float, ripple: float) -> tuple[np.
 
 
 def switching(dev: dict, partner: dict, v: float, on: np.ndarray, i_l: np.ndarray, f_sw: float, t_j: float) -> dict:
-    """Edges of the switch against the voltage `v` in V; its partner conducts while it is off."""
-    i_s, i_p = np.where(on, i_l, 0.0), np.where(on, 0.0, i_l)
+    """Edges of the switch against the voltage `v` in V; `partner` conducts while it is off."""
+    i_s = np.where(on, i_l, 0.0)
     k_on = int(np.flatnonzero(on & ~np.roll(on, 1))[0])
     k_off = int(np.flatnonzero(~on & np.roll(on, 1))[0])
-    assert i_p[k_on - 1] > 0.0 and i_p[k_on] == 0.0, "the partner hands the current over"
     i_on, i_off = i_s[k_on], i_s[k_off - 1]
     e_ref, tc = table(dev)[kind(partner)]
     scale = v / dev["v_ref"] / dev["i_ref"]

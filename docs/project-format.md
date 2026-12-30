@@ -616,7 +616,7 @@ the same as before.
 | Key | Type / unit | Meaning |
 |---|---|---|
 | `components.parts[].electrical.freewheel.e_on_diode` | `"with_recovery"` \| `"without_recovery"`, optional | Freewheeling device of the test that gave `e_on_ref`: a body diode or another pn diode, or a SiC Schottky diode or GaN HEMT. Without the key: not stated |
-| `components.parts[].electrical.freewheel.e_on_other` | `{ "e_ref": J ≥ 0, "tc": 1/K }`, optional | Turn-on energy at the same current and voltage with the other kind of device, `tc` (optional, 0) as `e_on_tc`. Needs `e_on_diode` |
+| `components.parts[].electrical.freewheel.e_on_other` | `{ "e_ref": J ≥ 0, "tc": 1/K }`, optional | Turn-on energy at the same current and voltage with the other kind of device, `tc` (optional, 0) as `e_on_tc`. Without `tc` this energy stays at its 25 °C value, even if `e_on_tc` is given. Needs `e_on_diode` |
 | `components.parts[].electrical.freewheel.recovery_free` | bool, optional | `true`: the part conducts in reverse without a stored charge (GaN HEMT) |
 | `components.igbts[].diode.recovery_free` | bool, optional | `true`: the diode has no reverse recovery (SiC Schottky); it must not have `recovery` data then |
 

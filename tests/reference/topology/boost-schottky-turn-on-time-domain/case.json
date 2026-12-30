@@ -48,5 +48,6 @@
       "abs_tol": 1e-09
     }
   ],
-  "slow": false
+  "slow": false,
+  "expect_warnings": []
 }
