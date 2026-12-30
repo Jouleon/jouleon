@@ -24,7 +24,7 @@ sys.path.insert(0, str(HERE))
 import work_precision  # noqa: E402
 from xsim import baseline  # noqa: E402
 from xsim import cases as case_mod  # noqa: E402
-from xsim import compare, references  # noqa: E402
+from xsim import compare, references, report, report_html  # noqa: E402
 from xsim.tools import Options, ToolResult, geckocircuits, jouleon_spice, julia_mtk, ngspice, openmodelica  # noqa: E402
 
 CASES = HERE / "cases"
@@ -499,9 +499,42 @@ if __name__ == "__main__":
 class RunTimeReportTests(unittest.TestCase):
     """Both run times per tool reach the Markdown report, with the description of what they cover."""
 
-    def test_solver_and_total_time_tables(self):
-        from xsim import report
+    def fastest_row(self, **tools):
+        """One case with tolerance 1e-3; each tool = (solver time in s, error) or an error text."""
+        return {"tolerance": 1e-3, "tools": {
+            t: {"error": v, "errors": {}, "timings": {}} if isinstance(v, str) else
+               {"error": None, "errors": {"v": v[1]}, "timings": {"solve_s": v[0], "total_wall_s": 2 * v[0]}}
+            for t, v in tools.items()}}
 
+    def test_fastest_tool_of_a_case(self):
+        tools = ["jouleon", "ngspice", "openmodelica"]
+        row = self.fastest_row(jouleon=(0.010, 1e-5), ngspice=(0.030, 1e-5), openmodelica=(0.020, 1e-5))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["jouleon"])
+        self.assertEqual(report.fastest(row, tools, "total_wall_s"), ["jouleon"])
+        # Another tool can win; the mark does not depend on the order or on the name.
+        row = self.fastest_row(jouleon=(0.030, 1e-5), ngspice=(0.010, 1e-5), openmodelica=(0.020, 1e-5))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["ngspice"])
+
+    def test_fastest_needs_a_valid_result_and_a_rival(self):
+        tools = ["jouleon", "ngspice", "openmodelica"]
+        # Too inaccurate and failed tools do not count.
+        row = self.fastest_row(jouleon=(0.001, 1e-2), ngspice=(0.030, 1e-5), openmodelica=(0.020, 1e-5))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["openmodelica"])
+        row = self.fastest_row(jouleon=(0.010, 1e-5), ngspice="failed")
+        self.assertEqual(report.fastest(row, tools, "solve_s"), [])
+        # Without a reference (NaN) the time still counts.
+        row = self.fastest_row(jouleon=(0.010, math.nan), ngspice=(0.030, math.nan))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["jouleon"])
+
+    def test_fastest_within_the_resolution_of_ngspice(self):
+        tools = ["jouleon", "ngspice"]
+        # ngspice prints 0 ms for anything below half a millisecond.
+        row = self.fastest_row(jouleon=(0.0004, 1e-5), ngspice=(0.0, 1e-5))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["jouleon", "ngspice"])
+        row = self.fastest_row(jouleon=(0.0004, 1e-5), ngspice=(0.001, 1e-5))
+        self.assertEqual(report.fastest(row, tools, "solve_s"), ["jouleon"])
+
+    def test_solver_and_total_time_tables(self):
         rows = [{"id": "rc", "size": 3, "description": "RC", "reference": "analytic", "tolerance": 1e-3,
                  "probes": [], "checks": [], "checkpoints": [], "tools": {
             "jouleon": {"error": None, "timings": {"total_wall_s": 0.003, "solve_s": 0.0004}},
@@ -512,8 +545,12 @@ class RunTimeReportTests(unittest.TestCase):
                               "abs_tol": 1e-9, "repeat": 3}, rows, ["jouleon", "openmodelica"])
         solver = md[md.index("### Solver time"):md.index("### Total time")]
         total = md[md.index("### Total time"):]
-        self.assertIn("| rc | 3 | 400 µs | 20.0 ms |", solver)
-        self.assertIn("| rc | 3 | 3.0 ms | 2.50 s (build 2.40 s + run 100.0 ms) |", total)
+        self.assertIn("| rc | 3 | ★ **400 µs** | 20.0 ms |", solver)
+        self.assertIn("| rc | 3 | ★ **3.0 ms** | 2.50 s (build 2.40 s + run 100.0 ms) |", total)
+        # The interactive report carries the same marks.
+        page = report_html.build({"cpu": "x", "cores": 1, "versions": {}, "rel_tol": 1e-6, "abs_tol": 1e-9, "repeat": 3},
+                                 rows, ["jouleon", "openmodelica"], {"rc": {"t": [0.0], "probes": {}}})
+        self.assertIn('"fastest": {"total": ["jouleon"], "solver": ["jouleon"]}', page)
         self.assertIn(report.TIME_SCOPE["jouleon"][1], md)
         self.assertIn(report.TIME_SCOPE["openmodelica"][0], md)
         # Tools with a just-in-time compiler show the first solve next to the warm one.
