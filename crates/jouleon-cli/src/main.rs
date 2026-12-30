@@ -40,6 +40,21 @@ struct DeviceArgs {
     /// Change of the turn-off energy per K above 25 °C, relative (1/K).
     #[arg(long, default_value_t = 0.0)]
     e_off_tc: f64,
+    /// Freewheeling device of the test that gave `--e-on`; without it: not stated.
+    #[arg(long, value_enum)]
+    e_on_diode: Option<Recovery>,
+    /// Second turn-on energy in J, measured with the other kind of freewheeling device; needs `--e-on-diode`.
+    #[arg(long, requires = "e_on_diode")]
+    e_on_other: Option<f64>,
+    /// Change of the second turn-on energy per K above 25 °C, relative (1/K).
+    #[arg(long, default_value_t = 0.0)]
+    e_on_other_tc: f64,
+    /// The MOSFETs conduct in reverse without recovery (GaN HEMT).
+    #[arg(long)]
+    recovery_free: bool,
+    /// Kind of the rectifier diode: a SiC Schottky diode is `without-recovery`.
+    #[arg(long, value_enum)]
+    diode_recovery: Option<Recovery>,
     /// Rectifier diode reverse-recovery energy at `--i-ref` and `--v-ref` in J.
     #[arg(long, default_value_t = 0.0)]
     e_rec: f64,
@@ -62,13 +77,20 @@ struct DeviceArgs {
 
 impl DeviceArgs {
     fn mosfet(&self) -> serde_json::Value {
+        let mut freewheel = serde_json::json!({ "recovery_free": self.recovery_free });
+        if let Some(d) = self.e_on_diode {
+            freewheel["e_on_diode"] = d.key().into();
+        }
+        if let Some(e) = self.e_on_other {
+            freewheel["e_on_other"] = serde_json::json!({ "e_ref": e, "tc": self.e_on_other_tc });
+        }
         serde_json::json!({ "r_ds_on_25": self.r_ds_on, "e_on_ref": self.e_on,
             "e_off_ref": self.e_off, "e_on_tc": self.e_on_tc, "e_off_tc": self.e_off_tc,
-            "i_ref": self.i_ref, "v_ref": self.v_ref })
+            "i_ref": self.i_ref, "v_ref": self.v_ref, "freewheel": freewheel })
     }
     fn diode(&self) -> serde_json::Value {
         serde_json::json!({ "v_f0": self.v_f0, "r_f": self.r_f, "e_rec_ref": self.e_rec,
-            "i_ref": self.i_ref, "v_ref": self.v_ref })
+            "i_ref": self.i_ref, "v_ref": self.v_ref, "recovery": self.diode_recovery.map(Recovery::key) })
     }
     /// `<role>_device` (synchronous) or `<role>_diode` into `args`.
     fn rectifier(&self, args: &mut serde_json::Value, role: &str, sync: bool) {
@@ -76,6 +98,25 @@ impl DeviceArgs {
             args[format!("{role}_device")] = self.mosfet();
         } else {
             args[format!("{role}_diode")] = self.diode();
+        }
+    }
+}
+
+/// Kind of a freewheeling device.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Recovery {
+    /// Body diode or another pn diode.
+    WithRecovery,
+    /// SiC Schottky diode or GaN HEMT.
+    WithoutRecovery,
+}
+
+impl Recovery {
+    /// Name in the tool arguments.
+    fn key(self) -> &'static str {
+        match self {
+            Recovery::WithRecovery => "with_recovery",
+            Recovery::WithoutRecovery => "without_recovery",
         }
     }
 }

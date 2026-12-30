@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 22
+# Jouleon project format (`.jouleon`), version 23
 
-Version 22 is the project format of Jouleon 3.17.1 (version 21: Jouleon 3.17.0, version 20: Jouleon 3.16, version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 23 is the project format of Jouleon 3.17.2 (version 22: Jouleon 3.17.1, version 21: Jouleon 3.17.0, version 20: Jouleon 3.16, version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -16,9 +16,11 @@ converters and the series resistance of the output capacitor (see
 [Version 17 additions](#version-17-additions)), version 18 the estimate of the radiated emission
 (see [Version 18 additions](#version-18-additions)), version 19 its currents from the schematic
 (see [Version 19 additions](#version-19-additions)), version 20 non-linear inductors and capacitors, the
-thermal network in the schematic and temperatures over time (see [Version 20 additions](#version-20-additions))
-and version 21 more outputs of the controller, the thyristor and the frequency response (see
-[Version 21 additions](#version-21-additions)).
+thermal network in the schematic and temperatures over time (see [Version 20 additions](#version-20-additions)),
+version 21 more outputs of the controller, the thyristor and the frequency response (see
+[Version 21 additions](#version-21-additions)), version 22 leakage, output capacitance and temperature
+coefficients of the switching energies (see [Version 22 additions](#version-22-additions)) and version 23 the
+freewheeling device of the turn-on energy (see [Version 23 additions](#version-23-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -26,12 +28,12 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 
 ## Compatibility promise
 
-1. **Every Jouleon reads every older file.** Files of versions 1 to 19 open and are
+1. **Every Jouleon reads every older file.** Files of versions 1 to 22 open and are
    migrated in memory to the current version (chain below). Saving writes the current version.
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 19); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 23); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -224,6 +226,7 @@ omits the section when there are no components.
 | `electrical.r_ds_on_25` | Ω | On-state resistance at 25 °C |
 | `electrical.r_ds_on_tc` | 1/K | Linear temperature coefficient of R_DS(on) |
 | `electrical.e_on_ref`, `electrical.e_off_ref` | J | Turn-on / turn-off energy at the reference point and 25 °C. A turn-on energy that the datasheet measured with a body diode contains the recovery of that diode |
+| `electrical.freewheel` | – | Optional, since library format 6: freewheeling device of the turn-on test and recovery of the part, see [Version 23 additions](#version-23-additions) |
 | `electrical.e_on_tc`, `electrical.e_off_tc` | 1/K | Relative temperature coefficients of the energies above 25 °C, optional (0), since library format 5 |
 | `electrical.i_ref` | A | Reference current of the energies |
 | `electrical.v_ref` | V | Reference voltage of the energies |
@@ -241,6 +244,7 @@ omits the section when there are no components.
 | `igbt.on_state`, `diode.on_state` | – | Linearised characteristic: `t_j_ref` (°C), `v_0_ref` (V), `v_0_tc` (V/K, absolute), `r_ref` (Ω), `r_tc` (1/K, relative) |
 | `igbt.switching` | – | Optional: `e_on_ref`, `e_off_ref` (J) and `scaling` |
 | `diode.recovery` | – | Optional: `e_rec_ref` (J) and `scaling` |
+| `diode.recovery_free` | – | Optional (`false`), since library format 6: `true` for a diode without reverse recovery (SiC Schottky) |
 | `scaling` | – | Test point `i_ref` (A), `v_ref` (V), `t_j_ref` (°C) and exponents `k_i`, `k_v` (1), `tc_e` (1/K) |
 | `igbt.e_on_table`, `igbt.e_off_table`, `diode.e_rec_table` | – | Optional sampled curves: `currents` (A), `voltages` (V), `temperatures` (°C), `energies` (J; current varies fastest, then voltage, then temperature) |
 | `igbt.r_g_on`, `igbt.r_g_off` | Ω | Optional gate resistances of the energy test |
@@ -603,6 +607,22 @@ version.
 | `study.operating_point.c_oss` (`flyback`) | F, ≥ 0, optional | Energy-equivalent output capacitance of the switch and any external capacitance across it. Its energy that `e_off_ref` does not contain is lost at every turn-on. Without the key: 0, no such loss |
 | `components.parts[].electrical.e_on_tc`, `e_off_tc` | 1/K, optional | Relative change of the turn-on and turn-off energy per kelvin of junction temperature above 25 °C. Without the key: 0. Also in library files since format 5 |
 
+## Version 23 additions
+
+Optional keys of embedded components, also in library files since format 6. A file of version 1 to 22 that has one of
+them is `IoError::Invalid`. Migration of a version-22 file: nothing but the version. Without the keys every loss is
+the same as before.
+
+| Key | Type / unit | Meaning |
+|---|---|---|
+| `components.parts[].electrical.freewheel.e_on_diode` | `"with_recovery"` \| `"without_recovery"`, optional | Freewheeling device of the test that gave `e_on_ref`: a body diode or another pn diode, or a SiC Schottky diode or GaN HEMT. Without the key: not stated |
+| `components.parts[].electrical.freewheel.e_on_other` | `{ "e_ref": J ≥ 0, "tc": 1/K }`, optional | Turn-on energy at the same current and voltage with the other kind of device, `tc` (optional, 0) as `e_on_tc`. Needs `e_on_diode` |
+| `components.parts[].electrical.freewheel.recovery_free` | bool, optional | `true`: the part conducts in reverse without a stored charge (GaN HEMT) |
+| `components.igbts[].diode.recovery_free` | bool, optional | `true`: the diode has no reverse recovery (SiC Schottky); it must not have `recovery` data then |
+
+Each hard turn-on counts the energy that was measured with the kind of device the converter has. If only the other
+energy is known, it counts unchanged and the result has a warning with the direction.
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -631,6 +651,7 @@ when the user saves.
 | 19 → 20 | Only the version (version 20 adds non-linear inductors and capacitors, the thermal symbols, `junction_over_time` and `circuit_channels`); a file of version 1 to 19 that has one of them is an error |
 | 20 → 21 | Only the version (version 21 adds `kind` of a controller output, comparators, the symbol kind `thyristor` and `study.analysis.frequency_response`); a file of version 1 to 20 that has one of them is an error |
 | 21 → 22 | Only the version (version 22 adds `study.operating_point.l_lk` of the push-pull, `c_oss` of the flyback and `electrical.e_on_tc` / `e_off_tc` of an embedded MOSFET); a file of version 1 to 21 that has one of them is an error |
+| 22 → 23 | Only the version (version 23 adds `electrical.freewheel` of an embedded MOSFET and `diode.recovery_free` of an embedded IGBT); a file of version 1 to 22 that has one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

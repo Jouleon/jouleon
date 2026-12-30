@@ -1,0 +1,52 @@
+{
+  "id": "topology/boost-schottky-turn-on-time-domain",
+  "description": "boost-schottky-turn-on in the simulated steady state (mode 3): the partner of the switch is found from the circuit.",
+  "source": "Double-pulse test: E_on contains the recovery of its freewheeling device (Wintrich et al., Application Manual Power Semiconductors, 2nd ed., SEMIKRON 2015, section 3.3), hand arithmetic in README.md; oracle tests/oracle/v50_freewheel_turn_on.py",
+  "status": "active",
+  "tool": "periodic_steady_state",
+  "input": {
+    "template": "boost",
+    "v_in": 400.0,
+    "v_out": 800.0,
+    "i_out": 10.0,
+    "i_ripple": 8.0,
+    "f_sw": 50000.0,
+    "low_side_device": {
+      "r_ds_on_25": 0.04,
+      "r_ds_on_tc": 0.0,
+      "e_on_ref": 0.0004,
+      "e_off_ref": 0.0001,
+      "i_ref": 40.0,
+      "v_ref": 800.0,
+      "e_on_tc": 0.004,
+      "freewheel": {
+        "e_on_diode": "with_recovery",
+        "e_on_other": {
+          "e_ref": 0.0002,
+          "tc": 0.001
+        }
+      }
+    },
+    "high_side_diode": {
+      "v_f0": 0.9,
+      "r_f": 0.02,
+      "recovery": "without_recovery"
+    },
+    "t_j": 125.0,
+    "c_out": 0.0001,
+    "dt_max": 2e-08
+  },
+  "expected": [
+    {
+      "path": "/losses/devices/1/switching_w",
+      "value": 7.4,
+      "rel_tol": 0.02
+    },
+    {
+      "path": "/losses/devices/0/switching_w",
+      "value": 0.0,
+      "abs_tol": 1e-09
+    }
+  ],
+  "slow": false
+}
