@@ -6,7 +6,8 @@
 //! `work_precision.py`).
 //!
 //! The limits are the counts of 2026-12-28 (version 3.15.2), for steady states those of 2026-12-29
-//! (jouleon-core 3.14.0, which counts the work of the whole search; before, of its last two periods),
+//! (jouleon-core 3.14.0, which counts the work of the whole search; before, of its last two periods), lowered on 2026-12-30 where jouleon-core
+//! 5.0.1 factorises less (factors of steps cut at an event no longer displace those of recurring steps),
 //! and not a physical expectation. After a change that needs
 //! less work, lower them; raise one only with a reason in the commit message (for example a more
 //! accurate method).
@@ -69,8 +70,8 @@ fn transient_runs_need_no_more_steps_and_factorisations() {
         ("sync-buck", 1e-6, 20422, 29, 22824),
         ("diode-buck", 1e-4, 20404, 27, 23208),
         ("diode-buck", 1e-6, 20422, 30, 23224),
-        ("igbt-half-bridge", 1e-4, 4066, 141, 5439),
-        ("igbt-half-bridge", 1e-6, 4071, 162, 5432),
+        ("igbt-half-bridge", 1e-4, 4066, 140, 5439),
+        ("igbt-half-bridge", 1e-6, 4071, 158, 5432),
         ("rc-step", 1e-4, 500, 4, 503),
         ("rc-step", 1e-6, 502, 7, 555),
         ("rlc-ringdown", 1e-4, 3000, 4, 3003),
@@ -109,11 +110,11 @@ fn steady_states_need_no_more_period_integrations() {
         ("transient/buck-ideal-ss", 3, 9, 3044),
         ("transient/half-bridge-ss", 3, 8, 3040),
         ("transient/buck-mode1-vs-mode3", 3, 9, 3044),
-        ("topology/cllc-time-domain", 6, 438, 7409),
+        ("topology/cllc-time-domain", 6, 148, 7321),
         // These two take one period more since jouleon-core 3.15.0, which joins the currents of inductors that meet at
         // blocking rectifiers: the search takes another path to the same losses (within 1e-8).
         ("topology/bidirectional-cll-time-domain", 6, 465, 7508),
-        ("topology/bidirectional-cll-time-domain-po", 11, 649, 16649),
+        ("topology/bidirectional-cll-time-domain-po", 11, 600, 16523),
     ] {
         let input = read(&format!("tests/reference/{case}/case.json"))["input"].clone();
         let r = jouleon_ai::tools::call("periodic_steady_state", &input).unwrap();
