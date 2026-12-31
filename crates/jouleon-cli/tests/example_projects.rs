@@ -114,7 +114,7 @@ fn no_example_has_a_saturated_core() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 25);
+    assert_eq!(checked, 26);
 }
 
 /// `full-bridge-dc-dc.jouleon`: 800 V to 400 V, 25 A, with the datasheet values of the two Navitas
