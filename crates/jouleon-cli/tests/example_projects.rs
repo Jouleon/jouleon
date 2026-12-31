@@ -41,8 +41,8 @@ fn assert_json_close(a: &str, b: &str, what: &str) {
 
 /// The example projects are files of the current format; the stored schematic of a template study
 /// is the current layout of the study (`controlled-buck`, `hysteresis-buck`,
-/// `cllc-frequency-control`, `dab-phase-control`, `emc-*`, `mains-rectifier`, `thyristor-bridge*` and
-/// `inverter-leg-temperature` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
+/// `cllc-frequency-control`, `dab-phase-control`, `emc-*`, `mains-rectifier`, `thyristor-bridge*`,
+/// `inverter-leg-temperature` and `heatsink-warm-up` are own circuits, drawn by hand). Run with `JOULEON_UPDATE_EXAMPLES=1` to rewrite them after a change of
 /// a layout, then `scripts/test-data.sh --sync --repo ../jouleon-app` to update the app's copies.
 #[test]
 fn example_projects_carry_a_current_schematic() {
@@ -79,7 +79,7 @@ fn example_projects_carry_a_current_schematic() {
             templates += 1;
         }
     }
-    assert_eq!((templates, own), (14, 11));
+    assert_eq!((templates, own), (14, 12));
 }
 
 /// No example opens with a saturated core, whose results the app itself calls not valid (#454).
