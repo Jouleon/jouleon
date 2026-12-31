@@ -148,7 +148,7 @@ desktop and Android app only, the MCP server in the desktop app.
 
 Tools available through all paths include converter losses for every template
 (`buck_losses`, `boost_losses`, `dab_losses`, `flyback_losses`, …), thermal tools
-(`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`), losses and junction temperatures of own circuits, also over time
+(`thermal_impedance`, `thermal_step_response`, `foster_to_cauer`, `shared_heatsink_temperatures`), losses and junction temperatures of own circuits, also over time, and thermal networks on their own
 (`circuit_losses`), Bode plots, impedances and loop gain of own circuits (`circuit_frequency_response`), inductors that saturate and voltage-dependent capacitors (`nonlinear_characteristic`),
 circuit simulation (`transient_simulate`, `periodic_steady_state`, `schematic_simulate`), new
 schematics (`schematic_create`), real

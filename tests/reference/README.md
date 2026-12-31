@@ -85,6 +85,7 @@ Owner: the `physics-verifier` role.
 | `thermal/shared-heatsink-runaway` | active | `shared_heatsink_temperatures` | coupled runaway (ρ = 1.34) → error (`expect_error`) |
 | `thermal/drawn-heatsink-two-chips` | active | `circuit_losses` | thermal network drawn in the schematic: two chips that heat each other, losses linear in T_j, 3-node linear solve (jouleon/jouleon#422) |
 | `thermal/junction-over-time-two-chips` | active | `circuit_losses` | the same from ambient: T_j after 0.2 s by matrix exponential, feedback every 1 ms (jouleon/jouleon#421) |
+| `thermal/heatsink-warm-up` | active | `circuit_losses` | thermal network without circuit and semiconductor: two heat capacities, one heat source, eigenvalues of the 2×2 system |
 | `transient/rc-step` | active | `transient_simulate` | RC charging v_c(t), i_r(t), rel 1e-4 at dt = τ/100 |
 | `transient/rl-step` | active | `transient_simulate` | RL build-up i_l(t), v_l(t), rel 1e-4 at dt = τ/100 |
 | `transient/rlc-ringdown` | active | `transient_simulate` | series RLC ω_d and α (ringdown measure), rel 1e-3 |

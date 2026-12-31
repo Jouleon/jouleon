@@ -14,7 +14,7 @@ repo [jouleon-app](https://github.com/jouleon/jouleon-app); `scripts/test-data.s
 `example-ferrite` core material (illustrative values, no real datasheet). All
 numbers are SI, temperatures in °C; every study runs in the analytic mode (mode 1), except
 `controlled-buck.jouleon`, the three `emc-*.jouleon`, `mains-rectifier.jouleon`,
-`inverter-leg-temperature.jouleon`, `hysteresis-buck.jouleon`, `cllc-frequency-control.jouleon`,
+`inverter-leg-temperature.jouleon`, `heatsink-warm-up.jouleon`, `hysteresis-buck.jouleon`, `cllc-frequency-control.jouleon`,
 `dab-phase-control.jouleon` and the two `thyristor-bridge*.jouleon`, own circuits that run in the time domain.
 
 The expected key results below come from independent Python oracles (NumPy/SciPy, no
@@ -217,6 +217,13 @@ in the steady state: about 80 W of losses, the sink at 60 °C, each IGBT at 74 �
 68 °C and 84 °C in every output period. The page "Plot" shows them as `T(S1)`, `T(S1.diode)`, … The conduction losses
 agree with the application-note formula for sine PWM and the mean temperatures with the drawn resistances
 (`crates/jouleon-cli/tests/example_projects.rs`).
+
+## `heatsink-warm-up.jouleon` (thermal network alone)
+
+Own circuit without a circuit: a heat source of 40 W, a plate of 20 J/K, 0.3 K/W to a heat sink of 400 J/K and 1.2 K/W
+to 25 °C. A transient over one hour shows `T(plate)` and `T(sink)`: the plate leads the sink by 11 K after half a
+minute, and both settle at 85 °C and 73 °C with a time constant of 504 s. Closed form in
+[`tests/reference/thermal/heatsink-warm-up`](../../tests/reference/thermal/heatsink-warm-up/).
 
 ## `hysteresis-buck.jouleon` (hysteresis control)
 
