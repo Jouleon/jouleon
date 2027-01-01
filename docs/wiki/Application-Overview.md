@@ -201,6 +201,7 @@ tags it is built from (compatibility table in the release notes).
 | [jouleon-mcp](https://github.com/jouleon/jouleon-mcp) | `jouleon-mcp` | MCP server based on `rmcp` |
 | [jouleon-python](https://github.com/jouleon/jouleon-python) | `jouleon-py` | Python bindings (PyO3 / maturin) |
 | [jouleon-app](https://github.com/jouleon/jouleon-app) | `jouleon-ffi`, `app/` | Flutter application (desktop, Android, web) and its `flutter_rust_bridge` bridge |
+| [jouleon-encyclopedia](https://github.com/jouleon/jouleon-encyclopedia) | – | Articles in English and German about how Jouleon calculates; the apps ship a copy |
 | [jouleon](https://github.com/jouleon/jouleon) | `jouleon-cli` | `jouleon` command line program, reference cases, benchmarks, release pipeline |
 
 **Ground rules.** Physics lives only in `jouleon-core` and `jouleon-fem2d`; all other crates and
