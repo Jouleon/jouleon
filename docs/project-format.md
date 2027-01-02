@@ -1,6 +1,6 @@
-# Jouleon project format (`.jouleon`), version 23
+# Jouleon project format (`.jouleon`), version 24
 
-Version 23 is the project format of Jouleon 3.17.2 (version 22: Jouleon 3.17.1, version 21: Jouleon 3.17.0, version 20: Jouleon 3.16, version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
+Version 24 is the project format of Jouleon 3.17.7 (version 23: Jouleon 3.17.2, version 22: Jouleon 3.17.1, version 21: Jouleon 3.17.0, version 20: Jouleon 3.16, version 19: Jouleon 3.15.1, version 18: Jouleon 3.15.0, version 17: Jouleon 3.13, version 16: Jouleon 3.12, version 15: Jouleon 3.10, version 14: Jouleon 3.6, version 13: Jouleon 2.11, version 12: Jouleon 2.10, version 11: Jouleon 2.3); version 7 was the format of Jouleon 1.x.
 Version 8 (Jouleon 2.0) adds three optional sections (see [Version 8 additions](#version-8-additions-jouleon-2x)),
 version 9 (Jouleon 2.1) the own-circuit study and version 10 (Jouleon 2.2) its library parts,
 thermal coupling and sweep (see [Version 9 and 10 additions](#version-9-and-10-additions-jouleon-21-and-22)),
@@ -19,8 +19,9 @@ converters and the series resistance of the output capacitor (see
 thermal network in the schematic and temperatures over time (see [Version 20 additions](#version-20-additions)),
 version 21 more outputs of the controller, the thyristor and the frequency response (see
 [Version 21 additions](#version-21-additions)), version 22 leakage, output capacitance and temperature
-coefficients of the switching energies (see [Version 22 additions](#version-22-additions)) and version 23 the
-freewheeling device of the turn-on energy (see [Version 23 additions](#version-23-additions)).
+coefficients of the switching energies (see [Version 22 additions](#version-22-additions)), version 23 the
+freewheeling device of the turn-on energy (see [Version 23 additions](#version-23-additions)) and version 24 resistors that heat the
+thermal network in the schematic (see [Version 24 additions](#version-24-additions)).
 The tables below describe the 1.x core (version 7) that every later version keeps. This document describes every field and its
 unit, the compatibility promise and the migration chain from version 1. The implementation is
 `crates/jouleon-io` (`ProjectDocument`, `Project`); the development history of each version is
@@ -33,7 +34,7 @@ in [`crates/jouleon-io/SCHEMA.md`](https://github.com/jouleon/jouleon-io/blob/ma
 2. **A newer file is refused with a clear error, never half-read.** A file whose
    `format_version` is above what this Jouleon supports gives the typed error
    `IoError::UnsupportedVersion(v)` (`IoError::is_newer_version()` is `true`) with the message
-   "project format version v is newer than this Jouleon supports (up to 23); update Jouleon to
+   "project format version v is newer than this Jouleon supports (up to 24); update Jouleon to
    open it". Version 0, a missing, negative or non-integer version is also an error.
 3. **No silent data loss.** Unknown extra keys are ignored (so a file with a key added by a
    later 1.x release still opens), but a section that this reader would drop on the next save
@@ -631,6 +632,21 @@ the same as before.
 Each hard turn-on counts the energy that was measured with the kind of device the converter has. If only the other
 energy is known, it counts unchanged and the result has a warning with the direction.
 
+## Version 24 additions
+
+A resistor as heat source of the thermal network in the schematic (jouleon/jouleon#474). A file of version 1 to 23 that has one of
+these values is `IoError::Invalid` ("… added in version 24; set format_version to 24 to keep it"). Migration of a version-23 file:
+nothing but the version.
+
+```jsonc
+{ "name": "R1", "kind": "resistor", "params": { "r": 10,   // Ω at t_ref
+  "tc": 0.004,                                             // 1/K, R = r·(1 + tc·(T − t_ref)); absent: 0, constant
+  "t_ref": 25 } }                                          // °C; absent: 25
+{ "name": "H1", "kind": "device_heat", "params": { "device": "R1" } }   // before version 24 only a semiconductor
+```
+
+The net of the `device_heat` of a resistor is its body; `at` has no effect there. Without such a symbol the resistance stays `r`.
+
 ## Migration chain
 
 Each step is applied in memory when an older file is opened; the file on disk is only changed
@@ -660,6 +676,7 @@ when the user saves.
 | 20 → 21 | Only the version (version 21 adds `kind` of a controller output, comparators, the symbol kind `thyristor` and `study.analysis.frequency_response`); a file of version 1 to 20 that has one of them is an error |
 | 21 → 22 | Only the version (version 22 adds `study.operating_point.l_lk` of the push-pull, `c_oss` of the flyback and `electrical.e_on_tc` / `e_off_tc` of an embedded MOSFET); a file of version 1 to 21 that has one of them is an error |
 | 22 → 23 | Only the version (version 23 adds `electrical.freewheel` of an embedded MOSFET and `diode.recovery_free` of an embedded IGBT); a file of version 1 to 22 that has one of them is an error |
+| 23 → 24 | Only the version (version 24 adds `tc` and `t_ref` of a resistor and a resistor as `device` of `device_heat`); a file of version 1 to 23 that has one of them is an error |
 
 Golden files of versions 1 to 8: `crates/jouleon-io/tests/golden/v1.jouleon` to `v8.jouleon`
 (all the reference case `topology/buck-48v-12v-20a-si`; v7 with an embedded copy of the

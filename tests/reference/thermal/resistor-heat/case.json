@@ -1,0 +1,159 @@
+{
+ "id": "thermal/resistor-heat",
+ "description": "Resistor of 10 Ohm (25 °C, temperature coefficient 0.004 1/K) at 10 V DC, whose losses heat a drawn thermal resistance of 5 K/W to 25 °C: temperature, loss and resistance in the steady state.",
+ "source": "closed form (root of a quadratic equation), derivation in README.md, oracle.py",
+ "status": "active",
+ "tool": "circuit_losses",
+ "input": {
+  "project": {
+   "format_version": 24,
+   "name": "Resistor as heat source",
+   "units": "si",
+   "parts": [],
+   "thermal": {
+    "type": "per_device",
+    "t_ambient": 25.0,
+    "devices": []
+   },
+   "study": {
+    "type": "circuit",
+    "schematic": {
+     "title": "Resistor as heat source",
+     "symbols": [
+      {
+       "name": "V1",
+       "kind": "voltage_source",
+       "params": {
+        "waveform": {
+         "Dc": {
+          "value": 10.0
+         }
+        }
+       },
+       "position": {
+        "x": 0,
+        "y": 2
+       },
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "name": "R1",
+       "kind": "resistor",
+       "params": {
+        "r": 10.0,
+        "tc": 0.004
+       },
+       "position": {
+        "x": 6,
+        "y": 2
+       },
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "name": "",
+       "kind": "ground",
+       "position": {
+        "x": 0,
+        "y": 4
+       },
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "name": "H1",
+       "kind": "device_heat",
+       "params": {
+        "device": "R1"
+       },
+       "position": {
+        "x": 14,
+        "y": 0
+       },
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "name": "Rth1",
+       "kind": "thermal_resistor",
+       "params": {
+        "r_th": 5.0
+       },
+       "position": {
+        "x": 14,
+        "y": 4
+       },
+       "rotation": 0,
+       "mirror": false
+      },
+      {
+       "name": "TA1",
+       "kind": "thermal_ambient",
+       "position": {
+        "x": 14,
+        "y": 6
+       },
+       "rotation": 0,
+       "mirror": false
+      }
+     ],
+     "wires": [
+      {
+       "points": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 6,
+         "y": 0
+        }
+       ]
+      },
+      {
+       "points": [
+        {
+         "x": 0,
+         "y": 4
+        },
+        {
+         "x": 6,
+         "y": 4
+        }
+       ]
+      }
+     ],
+     "junctions": []
+    },
+    "analysis": {
+     "mode": "transient",
+     "t_stop": 0.001,
+     "h_max": 1e-05,
+     "dc_start": false
+    }
+   },
+   "simulation": {
+    "mode": "analytic"
+   }
+  }
+ },
+ "expected": [
+  {
+   "path": "/resistors/0/t_c",
+   "value": 67.70509831248424,
+   "rel_tol": 1e-05
+  },
+  {
+   "path": "/resistors/0/loss_w",
+   "value": 8.541019662496847,
+   "rel_tol": 1e-05
+  },
+  {
+   "path": "/resistors/0/r_ohm",
+   "value": 11.70820393249937,
+   "rel_tol": 1e-05
+  }
+ ],
+ "slow": false
+}
