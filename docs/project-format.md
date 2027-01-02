@@ -380,7 +380,7 @@ One optional top-level section; a file of version 1 to 12 that uses it is an err
 | `sweep.axes` | array, 1 to 3 | Each axis: `target` and `range`. Evaluated on the full grid, row-major (last axis fastest), at most 1 000 000 points |
 | `sweep.axes[].target` | object | `{"project": "<parameter>"}` (a project parameter as in `optimizer.parameters`, its SI unit) or `{"circuit": {"symbol": "R1", "parameter": "r"}}` (own circuit: a symbol key in its SI unit; empty `symbol` with `t_ambient` or `t_j` in °C) |
 | `sweep.axes[].range` | object | `{"grid": {"lower", "upper", "points", "spacing": "linear" \| "log"}}` (target's unit) or `{"values": [ … ]}` (explicit values, run in this order) |
-| `sweep.outputs` | array of strings | Optional: the output keys selected for display (`total_loss`, `efficiency`, `p_out`, `t_j_max`, `loss:<device>`, `t_j:<device>`, …); does not change what is computed |
+| `sweep.outputs` | array of strings | Optional: the output keys selected for display (`total_loss`, `efficiency`, `p_out`, `t_j_max`, `loss:<device>`, `t_j:<device>`, `t:<resistor>`, …); does not change what is computed |
 
 The format-12 own-circuit `study.sweep` (`symbol`, `parameter`, `values`) moved here: it is read
 as a `sweep` with one `values` axis.
@@ -646,6 +646,8 @@ nothing but the version.
 ```
 
 The net of the `device_heat` of a resistor is its body; `at` has no effect there. Without such a symbol the resistance stays `r`.
+The EMC analysis uses `r` too, the frequency response R(T) of the operating point. A fixed `study.junction_temperature` also holds for
+these resistors when a semiconductor has a library part; without one it has no effect.
 
 ## Migration chain
 
